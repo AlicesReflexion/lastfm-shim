@@ -4,6 +4,7 @@ fake HTTP transport, so no test touches the network or real user data."""
 from __future__ import annotations
 
 import json
+import threading
 from typing import Any, Callable
 from urllib.parse import parse_qsl, urlsplit
 
@@ -21,13 +22,16 @@ class FakeClock:
     def __init__(self, t: float = NOW):
         self.t = float(t)
         self.slept: list[float] = []
+        self._lock = threading.Lock()
 
     def __call__(self) -> float:
-        return self.t
+        with self._lock:
+            return self.t
 
     def sleep(self, seconds: float) -> None:
-        self.slept.append(seconds)
-        self.t += seconds
+        with self._lock:
+            self.slept.append(seconds)
+            self.t += seconds
 
 
 class FakeTransport:
@@ -41,18 +45,22 @@ class FakeTransport:
         self.routes: list[tuple[str, str, Any]] = []
         self.calls: list[tuple[str, str, dict[str, str], bytes | None]] = []
         self.timeouts: list[float] = []
+        self._lock = threading.Lock()
 
     def add(self, url_prefix: str, response: Any, method: str = "GET") -> "FakeTransport":
-        self.routes.insert(0, (method, url_prefix, response))
+        with self._lock:
+            self.routes.insert(0, (method, url_prefix, response))
         return self
 
     def add_json(self, url_prefix: str, data: Any, status: int = 200, method: str = "GET") -> "FakeTransport":
         return self.add(url_prefix, (status, data), method)
 
     def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float):
-        self.calls.append((method, url, dict(headers), body))
-        self.timeouts.append(timeout)
-        for m, prefix, resp in self.routes:
+        with self._lock:
+            self.calls.append((method, url, dict(headers), body))
+            self.timeouts.append(timeout)
+            routes = list(self.routes)
+        for m, prefix, resp in routes:
             if m == method and _matches(url, prefix):
                 if callable(resp):
                     resp = resp(method, url, headers, body)
@@ -64,7 +72,8 @@ class FakeTransport:
         raise AssertionError(f"unexpected upstream request: {method} {url}")
 
     def urls(self, contains: str = "") -> list[str]:
-        return [u for _, u, _, _ in self.calls if contains in u]
+        with self._lock:
+            return [u for _, u, _, _ in self.calls if contains in u]
 
 
 def _matches(url: str, prefix: str) -> bool:

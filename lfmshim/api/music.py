@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import Future
 from typing import Any
 
 from ..errors import INVALID_PARAMS, LastFmError, UpstreamError, not_found
@@ -148,26 +149,83 @@ def _similar_artists(req: Request, mbid: str, limit: int, cache_only_images: boo
     return out
 
 
+def _submit(pending: list[Future[Any]], pool: Any, fn: Any, *args: Any) -> Future[Any]:
+    fut = pool.submit(fn, *args)
+    pending.append(fut)
+    return fut
+
+
+def _drain(futures: list[Future[Any]]) -> None:
+    """Cancel unstarted futures and settle running ones without hanging on executor shutdown."""
+    for f in futures:
+        f.cancel()
+    for f in futures:
+        try:
+            f.result()
+        except BaseException:
+            pass
+
+
 # ---------------------------------------------------------------------------
 # artist.*
 # ---------------------------------------------------------------------------
 @method("artist.getInfo", notes="MusicBrainz + Wikipedia bio + TheAudioDB image + ListenBrainz stats/similar")
 def artist_get_info(req: Request):
-    a = resolve_artist(req)
-    name, mbid = a["name"], a["id"]
-    pop = _popularity(req, "artist", mbid)
+    pool = req.app.pool
+    mbid_param, name_param = req.get("mbid"), req.get("artist")
+    if not mbid_param and not name_param:
+        raise not_found("artist")
+    pending: list[Future[Any]] = []
+    try:
+        if not mbid_param and name_param:
+            chosen = _resolver(req).artist_mbid(name_param)
+            if not chosen:
+                raise not_found("artist")
+            # Run fast enrichment in the pool while the handler thread handles
+            # MusicBrainz/Discogs work, keeping rate-limited MB/Discogs calls
+            # from saturating the shared pool.
+            f_pop = _submit(pending, pool, _popularity, req, "artist", chosen)
+            f_img = _submit(pending, pool, artist_image_list, req, chosen)
+            f_sim = _submit(pending, pool, _similar_artists, req, chosen, 5)
+            a = req.app.mb.artist(chosen)
+            if not a:
+                raise not_found("artist")
+            if a["id"] != chosen:
+                mbid = a["id"]
+                f_pop = _submit(pending, pool, _popularity, req, "artist", mbid)
+                f_img = _submit(pending, pool, artist_image_list, req, mbid)
+                f_sim = _submit(pending, pool, _similar_artists, req, mbid, 5)
+        else:
+            a = resolve_artist(req)
+            mbid = a["id"]
+            f_pop = _submit(pending, pool, _popularity, req, "artist", mbid)
+            f_img = _submit(pending, pool, artist_image_list, req, mbid)
+            f_sim = _submit(pending, pool, _similar_artists, req, mbid, 5)
+
+        name, mbid = a["name"], a["id"]
+        f_bio = _submit(pending, pool, req.app.wiki.summary, a)
+        tags_res = req.app.tag_sources.artist(a)
+
+        user = _user_for(req)
+        userplaycount = req.app.store.playcount(user, name) if user else None
+
+        pop = f_pop.result()
+        img = f_img.result()
+        sim = f_sim.result()
+        bio_summary = f_bio.result()
+    finally:
+        _drain(pending)
+
     stats: dict[str, Any] = {"listeners": pop["listeners"], "playcount": pop["playcount"]}
-    user = _user_for(req)
-    if user:
-        stats["userplaycount"] = req.app.store.playcount(user, name)
+    if userplaycount is not None:
+        stats["userplaycount"] = userplaycount
     out: dict[str, Any] = {
-        "name": name, "mbid": mbid, "url": lfm_url(name), "image": artist_image_list(req, mbid),
+        "name": name, "mbid": mbid, "url": lfm_url(name), "image": img,
         "streamable": "0", "ontour": "0", "stats": stats,
-        "similar": {"artist": [{k: v for k, v in s.items() if k in ("name", "url", "image")}
-                               for s in _similar_artists(req, mbid, 5)]},
-        "tags": tag_block(req, req.app.tag_sources.artist(a), 5),
+        "similar": {"artist": [{k: v for k, v in s.items() if k in ("name", "url", "image")} for s in sim]},
+        "tags": tag_block(req, tags_res, 5),
     }
-    bio = wiki(req.app.wiki.summary(a), lfm_url(name), req.app.now())
+    bio = wiki(bio_summary, lfm_url(name), req.app.now())
     out["bio"] = bio or {"links": {"link": {"#text": "", "rel": "original", "href": lfm_url(name) + "/+wiki"}},
                          "published": "", "summary": "", "content": ""}
     return {"artist": out}
@@ -279,10 +337,49 @@ def _album_names(data: dict[str, Any]) -> tuple[str, str, str, str]:
 
 @method("album.getInfo", notes="MusicBrainz release group + earliest official release; CAA cover; Wikipedia wiki")
 def album_get_info(req: Request):
-    data = resolve_album(req)
-    title, artist, release_mbid, rg_mbid = _album_names(data)
+    pool = req.app.pool
+    mbid_param, artist_param, album_param = req.get("mbid"), req.get("artist"), req.get("album")
+    if not mbid_param and not (artist_param and album_param):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    pending: list[Future[Any]] = []
+    try:
+        if not mbid_param:
+            chosen = _resolver(req).album_mbid(artist_param, album_param)
+            if not chosen:
+                raise not_found("album")
+            f_pop = _submit(pending, pool, _popularity, req, "release-group", chosen)
+            f_cover_rg = _submit(pending, pool, req.app.caa.front, "release-group", chosen)
+            data = _resolver(req).album_from_rg(chosen)
+            if not data:
+                raise not_found("album")
+            title, artist, release_mbid, rg_mbid = _album_names(data)
+            if rg_mbid and rg_mbid != chosen:
+                f_pop = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
+                f_cover_rg = _submit(pending, pool, req.app.caa.front, "release-group", rg_mbid)
+            f_wiki = _submit(pending, pool, req.app.wiki.summary, data["release_group"])
+            tags_res = req.app.tag_sources.album(data)
+            cover_dict = f_cover_rg.result()
+            if not cover_dict and release_mbid:
+                cover_dict = req.app.caa.front("release", release_mbid)
+            cover = cover_images(cover_dict)
+        else:
+            data = resolve_album(req)
+            title, artist, release_mbid, rg_mbid = _album_names(data)
+            f_pop = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
+            f_cover = _submit(pending, pool, album_cover, req, rg_mbid, release_mbid)
+            f_wiki = _submit(pending, pool, req.app.wiki.summary, data["release_group"])
+            tags_res = req.app.tag_sources.album(data)
+            cover = f_cover.result()
+
+        user = _user_for(req)
+        userplaycount = req.app.store.playcount(user, artist, album=title) if user else None
+
+        pop = f_pop.result()
+        wiki_summary = f_wiki.result()
+    finally:
+        _drain(pending)
+
     rel = data["release"] or {}
-    pop = _popularity(req, "release-group", rg_mbid)
     tracks = []
     rank = 0
     for medium in rel.get("media") or []:
@@ -300,15 +397,14 @@ def album_get_info(req: Request):
                            "@attr": {"rank": JsonInt(rank)},
                            "artist": artist_ref(pa["name"] or artist, pa["mbid"])})
     out: dict[str, Any] = {
-        "artist": artist, "mbid": release_mbid or rg_mbid, "tags": tag_block(req, req.app.tag_sources.album(data), 5),
-        "name": title, "image": album_cover(req, rg_mbid, release_mbid),
+        "artist": artist, "mbid": release_mbid or rg_mbid, "tags": tag_block(req, tags_res, 5),
+        "name": title, "image": cover,
         "tracks": {"track": tracks}, "listeners": pop["listeners"], "playcount": pop["playcount"],
         "url": lfm_url(artist, title),
     }
-    user = _user_for(req)
-    if user:
-        out["userplaycount"] = req.app.store.playcount(user, artist, album=title)
-    w = wiki(req.app.wiki.summary(data["release_group"]), lfm_url(artist, title), req.app.now())
+    if userplaycount is not None:
+        out["userplaycount"] = userplaycount
+    w = wiki(wiki_summary, lfm_url(artist, title), req.app.now())
     if w:
         out["wiki"] = {k: w[k] for k in ("published", "summary", "content")}
     return {"album": out}
@@ -349,28 +445,59 @@ def _track_core(rec: dict[str, Any]) -> tuple[str, dict[str, str]]:
 
 @method("track.getInfo", notes="MusicBrainz recording; album = canonical official album release")
 def track_get_info(req: Request):
-    rec = resolve_track(req)
-    name, artist = _track_core(rec)
-    pop = _popularity(req, "recording", rec["id"])
+    pool = req.app.pool
+    mbid_param, artist_param, track_param = req.get("mbid"), req.get("artist"), req.get("track")
+    if not mbid_param and not (artist_param and track_param):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    pending: list[Future[Any]] = []
+    try:
+        if not mbid_param:
+            chosen = _resolver(req).track_mbid(artist_param, track_param)
+            if not chosen:
+                raise not_found("track")
+            f_pop = _submit(pending, pool, _popularity, req, "recording", chosen)
+            rec = req.app.mb.recording(chosen)
+            if not rec:
+                raise not_found("track")
+            if rec["id"] != chosen:
+                f_pop = _submit(pending, pool, _popularity, req, "recording", rec["id"])
+        else:
+            rec = resolve_track(req)
+            f_pop = _submit(pending, pool, _popularity, req, "recording", rec["id"])
+
+        name, artist = _track_core(rec)
+        release = Resolver.best_release(rec, req.get("album"))
+        f_cover: Future[Any] | None = None
+        if release:
+            rg = release.get("release-group") or {}
+            f_cover = _submit(pending, pool, album_cover, req, rg.get("id", ""), release.get("id", ""))
+        wiki_summary = req.app.wiki.summary(rec)
+
+        user = _user_for(req)
+        userplaycount = req.app.store.playcount(user, artist["name"], track=name) if user else None
+        userloved = req.app.store.is_loved(user, artist["name"], name) if user else None
+
+        pop = f_pop.result()
+        cover = f_cover.result() if f_cover is not None else None
+    finally:
+        _drain(pending)
+
     out: dict[str, Any] = {
         "name": name, "mbid": rec["id"], "url": lfm_url(artist["name"], "_", name),
         "duration": rec.get("length") or 0, "streamable": dict(STREAMABLE),
         "listeners": pop["listeners"], "playcount": pop["playcount"],
         "artist": artist_ref(artist["name"], artist["mbid"]),
     }
-    release = Resolver.best_release(rec, req.get("album"))
     if release:
-        rg = release.get("release-group") or {}
         album_artist = credit_name(release.get("artist-credit")) or artist["name"]
         out["album"] = {"artist": album_artist, "title": release.get("title", ""), "mbid": release.get("id", ""),
                         "url": lfm_url(album_artist, release.get("title", "")),
-                        "image": album_cover(req, rg.get("id", ""), release.get("id", ""))}
-    user = _user_for(req)
-    if user:
-        out["userplaycount"] = req.app.store.playcount(user, artist["name"], track=name)
-        out["userloved"] = "1" if req.app.store.is_loved(user, artist["name"], name) else "0"
+                        "image": cover}
+    if userplaycount is not None:
+        out["userplaycount"] = userplaycount
+        out["userloved"] = "1" if userloved else "0"
     out["toptags"] = {"tag": toptags(merged_tags(rec), 5)}
-    w = wiki(req.app.wiki.summary(rec), out["url"], req.app.now())
+    w = wiki(wiki_summary, out["url"], req.app.now())
     if w:
         out["wiki"] = {k: w[k] for k in ("published", "summary", "content")}
     return {"track": out}

@@ -1,4 +1,5 @@
 import json
+import threading
 import unittest
 from urllib.parse import unquote
 import xml.etree.ElementTree as ET
@@ -153,6 +154,220 @@ class ArtistTests(unittest.TestCase):
         app = make_app(t)
         _, body = call(app, "artist.getInfo", artist="Cher")
         self.assertEqual(body["error"], 16)
+
+    def test_artist_get_info_parallelises_upstream_calls(self):
+        # Barrier of 4 proves mb.artist, LB popularity, TheAudioDB, and Labs similar
+        # all execute concurrently right after search_artists resolves the MBID.
+        t = F.install_cher(FakeTransport())
+        stage1 = threading.Barrier(4, timeout=3.0)
+        stage2 = threading.Barrier(2, timeout=3.0)
+
+        def wrap(orig_data, barrier):
+            def handler(m, u, h, b):
+                barrier.wait()
+                return 200, orig_data
+            return handler
+
+        t.add(f"{F.MB}/artist/{F.CHER}", wrap(F.cher_artist(), stage1))
+        t.add(f"{F.LB}/1/popularity/artist",
+              wrap([{"artist_mbid": F.CHER, "total_user_count": 900000, "total_listen_count": 25000000}], stage1),
+              method="POST")
+        t.add(f"{F.TADB}/artist-mb.php",
+              wrap({"artists": [{"strArtist": "Cher", "strArtistThumb": "https://r2.theaudiodb.com/cher.jpg"}]}, stage1))
+        t.add(f"{F.LABS}/similar-artists/json",
+              wrap([{"artist_mbid": "11111111-0000-0000-0000-000000000001", "name": "Madonna", "score": 800}], stage1))
+        # Stage 2: tag_sources (MB artist_albums) and wiki (Wikidata) also run in parallel.
+        t.add(f"{F.MB}/release-group?type=album", wrap({"release-group-count": 0, "release-groups": []}, stage2))
+        t.add("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q12003",
+              wrap({"entities": {"Q12003": {"sitelinks": {"enwiki": {"title": "Cher"}}}}}, stage2))
+
+        app = make_app(t)
+        try:
+            status, body = call(app, "artist.getInfo", artist="Cher")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["artist"]["name"], "Cher")
+            self.assertEqual(body["artist"]["stats"]["listeners"], "900000")
+            self.assertIn("Cher is an American singer", body["artist"]["bio"]["summary"])
+        finally:
+            app.close()
+
+    def test_album_and_track_get_info_parallelise_upstream_calls(self):
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        alb_barrier = threading.Barrier(3, timeout=3.0)
+        rg_orig = json.loads(t.request("GET", f"{F.MB}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        caa_orig = json.loads(t.request("GET", f"{F.CAA}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        t.calls.clear()
+
+        def gated(data, barrier):
+            def handler(m, u, h, b):
+                barrier.wait()
+                return 200, data
+            return handler
+
+        t.add(f"{F.MB}/release-group/{F.BELIEVE_RG}", gated(rg_orig, alb_barrier))
+        t.add(f"{F.LB}/1/popularity/release-group",
+              gated([{"release_group_mbid": F.BELIEVE_RG, "total_user_count": 7000, "total_listen_count": 99000}],
+                    alb_barrier),
+              method="POST")
+        t.add(f"{F.CAA}/release-group/{F.BELIEVE_RG}", gated(caa_orig, alb_barrier))
+
+        trk_barrier = threading.Barrier(2, timeout=3.0)
+        rec_orig = json.loads(t.request("GET", f"{F.MB}/recording/{F.BELIEVE_REC}", {}, None, 1)[2])
+        t.calls.clear()
+        t.add(f"{F.MB}/recording/{F.BELIEVE_REC}", gated(rec_orig, trk_barrier))
+
+        def rec_pop(m, u, h, b):
+            ids = json.loads(b)["recording_mbids"]
+            if ids == [F.BELIEVE_REC]:
+                trk_barrier.wait()
+            counts = {F.BELIEVE_REC: (500000, 3000000), F.BELIEVE_REC_LIVE: (100, 300)}
+            return 200, [{"recording_mbid": x, "total_user_count": counts.get(x, (0, 0))[0],
+                          "total_listen_count": counts.get(x, (0, 0))[1]} for x in ids]
+
+        t.add(f"{F.LB}/1/popularity/recording", rec_pop, method="POST")
+
+        app = make_app(t)
+        try:
+            astatus, abody = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(astatus, 200)
+            self.assertEqual(abody["album"]["listeners"], "7000")
+            self.assertEqual(abody["album"]["image"][0]["#text"], "https://coverartarchive.org/release/x/1-250.jpg")
+            tstatus, tbody = call(app, "track.getInfo", artist="Cher", track="Believe")
+            self.assertEqual(tstatus, 200)
+            self.assertEqual(tbody["track"]["listeners"], "500000")
+        finally:
+            app.close()
+
+    def test_merged_mbid_refetches_enrichment_for_canonical_id(self):
+        # Artist, album, and track search return an old/merged MBID, while MB
+        # lookup returns the canonical MBID; enrichment must reflect the canonical ID.
+        old_artist = "00000000-0000-0000-0000-0000000000a1"
+        old_rg = "00000000-0000-0000-0000-0000000000b1"
+        old_rec = "00000000-0000-0000-0000-0000000000c1"
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        rg_canonical = json.loads(t.request("GET", f"{F.MB}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        rec_canonical = json.loads(t.request("GET", f"{F.MB}/recording/{F.BELIEVE_REC}", {}, None, 1)[2])
+        t.calls.clear()
+
+        # Artist redirect: search returns old_artist -> lookup returns Cher (F.CHER).
+        t.add_json(f"{F.MB}/artist/{old_artist}", F.cher_artist())
+        t.add_json(f"{F.TADB}/artist-mb.php?i={old_artist}", {"artists": None})
+        t.add_json(f"{F.LABS}/similar-artists/json?artist_mbids={old_artist}", [])
+
+        # Album redirect: lookup of old_rg returns canonical BELIEVE_RG.
+        t.add_json(f"{F.MB}/release-group/{old_rg}", rg_canonical)
+        t.add_json(f"{F.CAA}/release-group/{old_rg}", {}, status=404)
+        t.add(f"{F.LB}/1/popularity/release-group", lambda m, u, h, b: (200, [
+            {"release_group_mbid": x, "total_user_count": 7000 if x == F.BELIEVE_RG else 0,
+             "total_listen_count": 99000 if x == F.BELIEVE_RG else 0}
+            for x in json.loads(b)["release_group_mbids"]]), method="POST")
+
+        # Track redirect: lookup of old_rec returns canonical BELIEVE_REC.
+        t.add_json(f"{F.MB}/recording/{old_rec}", rec_canonical)
+
+        app = make_app(t)
+        try:
+            app.store.cache_put("resolve:artist:cher", old_artist, 3600)
+            app.store.cache_put("resolve:album:cher\x1fbelieve", old_rg, 3600)
+            app.store.cache_put("resolve:track:cher\x1fbelieve", old_rec, 3600)
+
+            _, ab = call(app, "artist.getInfo", artist="Cher")
+            self.assertEqual(ab["artist"]["mbid"], F.CHER)
+            self.assertEqual(ab["artist"]["stats"]["listeners"], "900000")
+            self.assertEqual(ab["artist"]["image"][0]["#text"], "https://r2.theaudiodb.com/cher.jpg")
+            self.assertEqual(ab["artist"]["similar"]["artist"][0]["name"], "Madonna")
+
+            _, alb = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(alb["album"]["listeners"], "7000")
+            self.assertEqual(alb["album"]["image"][0]["#text"], "https://coverartarchive.org/release/x/1-250.jpg")
+
+            _, trk = call(app, "track.getInfo", artist="Cher", track="Believe")
+            self.assertEqual(trk["track"]["mbid"], F.BELIEVE_REC)
+            self.assertEqual(trk["track"]["listeners"], "500000")
+        finally:
+            app.close()
+
+    def test_parallel_error_and_404_drain_inflight_tasks(self):
+        # Required MB lookup fails (500) or 404s while an optional lookup is still running;
+        # response must carry the right error and settle in-flight tasks before returning.
+        for mb_status, expected_err in ((500, 16), (404, 6)):
+            with self.subTest(mb_status=mb_status):
+                t = F.install_cher(FakeTransport())
+                started = threading.Event()
+                allow_finish = threading.Event()
+                finished = threading.Event()
+
+                def slow_pop(m, u, h, b):
+                    started.set()
+                    allow_finish.wait(timeout=3.0)
+                    finished.set()
+                    return 200, [{"artist_mbid": F.CHER, "total_user_count": 1, "total_listen_count": 2}]
+
+                def fail_mb(m, u, h, b):
+                    started.wait(timeout=3.0)
+                    threading.Timer(0.05, allow_finish.set).start()
+                    return mb_status, {}
+
+                t.add(f"{F.LB}/1/popularity/artist", slow_pop, method="POST")
+                t.add(f"{F.MB}/artist/{F.CHER}", fail_mb)
+                app = make_app(t)
+                try:
+                    _, body = call(app, "artist.getInfo", artist="Cher")
+                    self.assertEqual(body["error"], expected_err)
+                    self.assertTrue(finished.is_set(), "_drain must settle in-flight futures before returning")
+                finally:
+                    app.close()
+
+    def test_mbid_fallback_to_name_and_offline_parallel(self):
+        t = F.install_cher(FakeTransport())
+        missing_mbid = "00000000-0000-0000-0000-000000000404"
+        t.add_json(f"{F.MB}/artist/{missing_mbid}", {}, status=404)
+        app = make_app(t)
+        try:
+            _, body = call(app, "artist.getInfo", mbid=missing_mbid, artist="Cher")
+            self.assertEqual(body["artist"]["mbid"], F.CHER)
+            self.assertEqual(body["artist"]["stats"]["listeners"], "900000")
+            # Now offline: cached response must still succeed without network.
+            app.config.upstream.offline = True
+            n = len(t.calls)
+            _, offline_body = call(app, "artist.getInfo", artist="Cher")
+            self.assertEqual(offline_body["artist"]["mbid"], F.CHER)
+            self.assertEqual(len(t.calls), n)
+        finally:
+            app.close()
+
+    def test_drain_does_not_hang_when_pool_shutdown_cancels_queued_work(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from lfmshim.api.music import _drain
+
+        gate = threading.Event()
+        started = threading.Event()
+        pool = ThreadPoolExecutor(max_workers=1)
+        f_running = pool.submit(lambda: (started.set(), gate.wait(timeout=3.0)))
+        started.wait(timeout=2.0)
+        f_queued = pool.submit(lambda: 42)
+        # Shutdown with cancel_futures=True cancels f_queued without notifying waiters.
+        shutdown_done = threading.Event()
+
+        def close_pool():
+            pool.shutdown(wait=True, cancel_futures=True)
+            shutdown_done.set()
+
+        closer = threading.Thread(target=close_pool)
+        closer.start()
+        # Wait until shutdown cancels f_queued, then release the running task.
+        deadline = threading.Event()
+        while not f_queued.cancelled() and not deadline.is_set():
+            deadline.wait(0.01)
+        gate.set()
+        closer.join(timeout=3.0)
+        self.assertTrue(shutdown_done.is_set())
+
+        drain_done = threading.Event()
+        t_drain = threading.Thread(target=lambda: (_drain([f_running, f_queued]), drain_done.set()))
+        t_drain.start()
+        t_drain.join(timeout=2.0)
+        self.assertTrue(drain_done.is_set(), "_drain hung on future cancelled by pool shutdown")
 
 
 class AlbumTrackTests(unittest.TestCase):

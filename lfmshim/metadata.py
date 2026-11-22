@@ -217,6 +217,21 @@ class Resolver:
         return self.artist(name=name)
 
     # ---- albums ------------------------------------------------------------
+    def album_mbid(self, artist: str | None, album: str, cache_only: bool = False) -> str:
+        """Resolved release-group MBID for an artist+album (one search, cached), or ''."""
+        key = "album:" + norm(artist) + "\x1f" + norm(album)
+        chosen = self._cached_choice(key)
+        if chosen is None:
+            if cache_only:
+                return ""
+            chosen = self._search_album(artist, album)
+            self._remember(key, chosen)
+        return chosen
+
+    def album_from_rg(self, rg_mbid: str, cache_only: bool = False) -> dict[str, Any] | None:
+        rg = self.mb.release_group(rg_mbid, cache_only=cache_only)
+        return self._with_release(rg, cache_only) if rg else None
+
     def album(self, artist: str | None = None, album: str | None = None, mbid: str | None = None,
               cache_only: bool = False) -> dict[str, Any] | None:
         """Returns {"release_group": rg, "release": release-with-tracks} or None."""
@@ -232,17 +247,10 @@ class Resolver:
                 return self._with_release(rg, cache_only)
         if not album:
             return None
-        key = "album:" + norm(artist) + "\x1f" + norm(album)
-        chosen = self._cached_choice(key)
-        if chosen is None:
-            if cache_only:
-                return None
-            chosen = self._search_album(artist, album)
-            self._remember(key, chosen)
+        chosen = self.album_mbid(artist, album, cache_only=cache_only)
         if not chosen:
             return None
-        rg = self.mb.release_group(chosen, cache_only=cache_only)
-        return self._with_release(rg, cache_only) if rg else None
+        return self.album_from_rg(chosen, cache_only=cache_only)
 
     def _search_album(self, artist: str | None, album: str) -> str:
         results = (self.mb.search_release_groups(album, artist, limit=25).get("release-groups")) or []
@@ -275,6 +283,17 @@ class Resolver:
         return {"release_group": rg, "release": release or {}}
 
     # ---- tracks ------------------------------------------------------------
+    def track_mbid(self, artist: str | None, track: str, cache_only: bool = False) -> str:
+        """Resolved recording MBID for an artist+track (cached), or ''."""
+        key = "track:" + norm(artist) + "\x1f" + norm(track)
+        chosen = self._cached_choice(key)
+        if chosen is None:
+            if cache_only:
+                return ""
+            chosen = self._search_track(artist, track)
+            self._remember(key, chosen)
+        return chosen
+
     def track(self, artist: str | None = None, track: str | None = None, mbid: str | None = None,
               cache_only: bool = False) -> dict[str, Any] | None:
         """Full MB recording (artist-credits, releases w/ release-groups, tags) or None."""
@@ -284,13 +303,7 @@ class Resolver:
                 return rec
         if not track:
             return None
-        key = "track:" + norm(artist) + "\x1f" + norm(track)
-        chosen = self._cached_choice(key)
-        if chosen is None:
-            if cache_only:
-                return None
-            chosen = self._search_track(artist, track)
-            self._remember(key, chosen)
+        chosen = self.track_mbid(artist, track, cache_only=cache_only)
         return self.mb.recording(chosen, cache_only=cache_only) if chosen else None
 
     def _search_track(self, artist: str | None, track: str) -> str:

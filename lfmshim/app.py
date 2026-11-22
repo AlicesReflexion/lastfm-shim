@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import time
 from typing import Any, Callable
 
@@ -20,6 +21,7 @@ class App:
             store = Store(data / "lfmshim.sqlite3", clock=clock)
         self.store = store
         self.transport = transport
+        self.pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="lfmshim-up")
         self._init_services()
 
     def _init_services(self) -> None:
@@ -69,4 +71,5 @@ class App:
 
     def close(self) -> None:
         self.sync.stop()
+        self.pool.shutdown(wait=True, cancel_futures=True)
         self.store.close()
