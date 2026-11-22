@@ -226,13 +226,49 @@ class TagSources:
                 picked.append(link)
             if len(picked) >= limit:
                 break
+        # Prefetch up to the foreground budget of uncached Discogs items in
+        # parallel on the dedicated Discogs pool (never occupying app.pool),
+        # retaining results by key for deterministic aggregation below.
+        prefetched: dict[tuple[str, int], dict[str, Any] | None] = {}
+        dg_pool = getattr(self.app, "discogs_pool", None)
+        if not self.cfg.offline and budget.left is not None and budget.left > 1 and dg_pool is not None:
+            to_prefetch: list[tuple[str, int]] = []
+            for kind, discogs_id in picked:
+                if not self.app.discogs.is_cached(kind, discogs_id):
+                    to_prefetch.append((kind, discogs_id))
+                    if len(to_prefetch) >= budget.left:
+                        break
+            if len(to_prefetch) > 1:
+                prio = self.app.http._current_priority()
+
+                def _run_lookup(k: str, i: int) -> dict[str, Any] | None:
+                    with self.app.http.with_priority(prio):
+                        return self.app.discogs.lookup(k, i)
+
+                submitted: list[tuple[tuple[str, int], Any]] = []
+                try:
+                    for item in to_prefetch:
+                        submitted.append((item, dg_pool.submit(_run_lookup, item[0], item[1])))
+                except RuntimeError:
+                    for _, fut in submitted:
+                        fut.cancel()
+                for item, fut in submitted:
+                    try:
+                        prefetched[item] = fut.result()
+                        budget.take()
+                    except Exception as exc:
+                        log.info("discogs prefetch %s/%d skipped: %s", item[0], item[1], type(exc).__name__)
+
         styles: dict[str, list[Any]] = {}
         genres: dict[str, list[Any]] = {}
         counted: set[tuple[str, int]] = set()
         used: list[str] = []
         pending = False
         for kind, discogs_id in picked:
-            d, deferred = self._discogs(kind, discogs_id, budget)
+            if (kind, discogs_id) in prefetched:
+                d, deferred = prefetched[(kind, discogs_id)], False
+            else:
+                d, deferred = self._discogs(kind, discogs_id, budget)
             pending = pending or deferred
             if not d:
                 continue

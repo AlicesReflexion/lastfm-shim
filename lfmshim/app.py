@@ -22,6 +22,7 @@ class App:
         self.store = store
         self.transport = transport
         self.pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="lfmshim-up")
+        self.discogs_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="lfmshim-dg")
         self._init_services()
 
     def _init_services(self) -> None:
@@ -71,6 +72,7 @@ class App:
 
     def close(self) -> None:
         self.sync.stop()
+        self.discogs_pool.shutdown(wait=True, cancel_futures=True)
         self.pool.shutdown(wait=True, cancel_futures=True)
         self.http.close()
         self.store.close()

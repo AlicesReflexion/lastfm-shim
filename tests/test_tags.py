@@ -209,6 +209,59 @@ class ArtistTagTests(unittest.TestCase):
         self.assertNotIn(f"{DG}/masters/3", self.t.urls(DG))  # compilation skipped
         self.assertEqual(self.t.urls(DG).count(f"{DG}/masters/2"), 1)
 
+    def test_in_budget_discogs_lookups_run_in_parallel_without_sleep(self):
+        import threading
+
+        barrier = threading.Barrier(2, timeout=3.0)
+        m1 = master(1, ["Euro House", "Synth-pop"], ["Electronic", "Pop"])
+        m2 = master(2, ["Synth-pop", "Soft Rock"], ["Rock", "Electronic"])
+        self.t.add(f"{DG}/masters/1", lambda *a: (barrier.wait(), (200, m1))[1])
+        self.t.add(f"{DG}/masters/2", lambda *a: (barrier.wait(), (200, m2))[1])
+        app = self.app(budget=2)
+        try:
+            _, body = call(app, "artist.getTopTags", artist="Cher")
+            self.assertEqual([t["name"] for t in body["toptags"]["tag"]],
+                             ["synth-pop", "euro house", "soft rock", "electronic", "pop", "rock"])
+            # Burst of 2 Discogs lookups needed zero Discogs sleep.
+            self.assertLess(sum(self.clock.slept), 2.5)
+        finally:
+            app.close()
+
+    def test_discogs_prefetch_does_not_starve_app_pool_and_handles_shutdown(self):
+        import threading
+
+        gate = threading.Event()
+        started = threading.Event()
+        m1 = master(1, ["Euro House"], ["Electronic"])
+        m2 = master(2, ["Soft Rock"], ["Rock"])
+        self.t.add(f"{DG}/masters/1", lambda *a: (started.set(), gate.wait(timeout=3.0), (200, m1))[2])
+        self.t.add(f"{DG}/masters/2", lambda *a: (gate.wait(timeout=3.0), (200, m2))[1])
+        app = self.app(budget=2)
+        try:
+            res: list = []
+            th = threading.Thread(target=lambda: res.append(call(app, "artist.getTopTags", artist="Cher")))
+            th.start()
+            self.assertTrue(started.wait(timeout=2.0))
+            # Unrelated work on app.pool completes immediately even while Discogs prefetch is blocked.
+            self.assertEqual(app.pool.submit(lambda: "fast").result(timeout=1.0), "fast")
+            gate.set()
+            th.join(timeout=3.0)
+            self.assertEqual(res[0][0], 200)
+        finally:
+            app.close()
+
+        # Shutting down discogs_pool falls back cleanly instead of raising RuntimeError.
+        app2 = self.app(budget=2)
+        self.t.add_json(f"{DG}/masters/1", m1)
+        self.t.add_json(f"{DG}/masters/2", m2)
+        try:
+            app2.discogs_pool.shutdown(wait=True)
+            status, body = call(app2, "artist.getTopTags", artist="Cher")
+            self.assertEqual(status, 200)
+            self.assertIn("euro house", [t["name"] for t in body["toptags"]["tag"]])
+        finally:
+            app2.close()
+
     def test_get_info_uses_same_tags(self):
         app = self.app()
         _, body = call(app, "artist.getInfo", artist="Cher")

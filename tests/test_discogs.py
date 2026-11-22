@@ -67,6 +67,66 @@ class DiscogsClientTests(unittest.TestCase):
         self.assertEqual(app.discogs.lookup("master", 2)["styles"], ["B"])
         self.assertGreaterEqual(sum(clock.slept), 30)
 
+    def test_burst_then_steady_pacing_and_remaining_header(self):
+        clock = FakeClock()
+        t = FakeTransport()
+        for i in range(1, 35):
+            t.add_json(f"{DG}/masters/{i}", master(i, [f"S{i}"], []))
+        app = make_app(t, clock)
+        # First 4 (burst=4) fire with zero sleep; 5th paces at 60/24 = 2.5s.
+        timestamps: list[float] = []
+        for i in range(1, 31):
+            self.assertEqual(app.discogs.lookup("master", i)["styles"], [f"S{i}"])
+            timestamps.append(clock())
+            if i == 4:
+                self.assertEqual(clock.slept, [])
+            elif i == 5:
+                self.assertAlmostEqual(clock.slept[0], 60 / 24, places=4)
+        # Never exceed 24 requests in any sliding 60-second window (Discogs limit is 25/min).
+        for idx, ts in enumerate(timestamps):
+            in_window = [x for x in timestamps[:idx + 1] if x > ts - 60.0 + 1e-6]
+            self.assertLessEqual(len(in_window), 24)
+
+        # Authenticated Discogs (58/60): exhaust burst + verify zero float-precision spin
+        # and strict <= 58/60s rolling-window compliance.
+        clock_auth = FakeClock()
+        t_auth = FakeTransport()
+        for i in range(1, 66):
+            t_auth.add_json(f"{DG}/masters/{i}", master(i, [f"A{i}"], []))
+        app_auth = make_app(t_auth, clock_auth, upstream={"discogs_token": "tok"})
+        auth_ts: list[float] = []
+        for i in range(1, 65):
+            self.assertEqual(app_auth.discogs.lookup("master", i)["styles"], [f"A{i}"])
+            auth_ts.append(clock_auth())
+        for idx, ts in enumerate(auth_ts):
+            in_window = [x for x in auth_ts[:idx + 1] if x > ts - 60.0 + 1e-6]
+            self.assertLessEqual(len(in_window), 58)
+
+        # Server reporting X-Discogs-Ratelimit-Remaining: 0 pauses for the full window (~60s).
+        clock2 = FakeClock()
+        t2 = FakeTransport().add(f"{DG}/masters/1", (200, master(1, ["A"], []), {"X-Discogs-Ratelimit-Remaining": "0"}))
+        t2.add_json(f"{DG}/masters/2", master(2, ["B"], []))
+        app2 = make_app(t2, clock2)
+        app2.discogs.lookup("master", 1)
+        app2.discogs.lookup("master", 2)
+        self.assertGreaterEqual(sum(clock2.slept), 59.9)
+
+        # Slow response reporting Remaining: 1 caps AFTER refill; non-finite headers don't crash.
+        clock3 = FakeClock()
+        def slow_rem1(m, u, h, b):
+            clock3.t += 10.0  # simulate 10s slow response; refill would restore full burst without cap
+            return 200, master(1, ["A"], []), {"X-Discogs-Ratelimit-Remaining": "1"}
+        t3 = FakeTransport()
+        t3.add(f"{DG}/masters/1", slow_rem1)
+        t3.add(f"{DG}/masters/2", (200, master(2, ["B"], []), {"X-Discogs-Ratelimit-Remaining": "inf"}))
+        t3.add_json(f"{DG}/masters/3", master(3, ["C"], []))
+        app3 = make_app(t3, clock3)
+        app3.discogs.lookup("master", 1)  # remaining=1 -> 1 token left
+        app3.discogs.lookup("master", 2)  # uses the 1 remaining token (0 sleep); "inf" ignored safely
+        self.assertEqual(clock3.slept, [])
+        app3.discogs.lookup("master", 3)  # must pace now because only 1 token was allowed
+        self.assertAlmostEqual(clock3.slept[0], 60 / 24, places=4)
+
     def test_token_from_env_and_file(self):
         cfg = load_config(env={"LFMSHIM_UPSTREAM_DISCOGS_TOKEN": " abc "})
         self.assertEqual(cfg.upstream.resolved_discogs_token(), "abc")

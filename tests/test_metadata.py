@@ -64,6 +64,94 @@ class HttpClientTests(unittest.TestCase):
         with self.assertRaises(UpstreamError):
             app.mb.artist(F.CHER)
 
+    def test_foreground_priority_preempts_background_waiters(self):
+        import time
+        from lfmshim.upstream.http import RateLimiter
+
+        # 5 req/s (0.2s spacing), burst=1 using real monotonic clock + time.sleep.
+        limiter = RateLimiter(5.0, time.monotonic, time.sleep, burst=1)
+        limiter.wait(priority=0)  # consume the single token so waiters must queue
+
+        order: list[str] = []
+        fg_done = threading.Event()
+
+        def bg_worker():
+            limiter.wait(priority=1)
+            order.append("bg")
+
+        def fg_worker():
+            limiter.wait(priority=0)
+            order.append("fg")
+            fg_done.set()
+
+        t_bg = threading.Thread(target=bg_worker)
+        t_bg.start()
+        # Deterministically wait until bg_worker's ticket is queued in _waiters.
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            with limiter._cond:
+                if any(w[0] == 1 for w in limiter._waiters):
+                    break
+            time.sleep(0.005)
+        with limiter._cond:
+            self.assertTrue(any(w[0] == 1 for w in limiter._waiters))
+        t_fg = threading.Thread(target=fg_worker)
+        t_fg.start()
+        t_fg.join(timeout=3.0)
+        t_bg.join(timeout=3.0)
+        self.assertTrue(fg_done.is_set())
+        self.assertFalse(t_bg.is_alive())
+        self.assertEqual(order, ["fg", "bg"])
+
+    def test_foreground_promotes_inflight_background_fetch_in_http_client(self):
+        import time
+        from lfmshim.app import App
+        from lfmshim.store import Store
+        from .helpers import make_config
+
+        order: list[str] = []
+        t = FakeTransport()
+        t.add(f"{F.MB}/artist/shared", lambda *a: (order.append("shared"), (200, {"id": "shared"}))[1])
+        t.add(f"{F.MB}/artist/bg_other", lambda *a: (order.append("bg_other"), (200, {"id": "bg_other"}))[1])
+        t.add_json(f"{F.MB}/artist/prime", {"id": "prime"})
+
+        cfg = make_config(upstream={"musicbrainz_rate": 5.0})  # 0.2s spacing
+        app = App(cfg, store=Store(":memory:"), transport=t, clock=time.time, sleep=time.sleep)
+        try:
+            # Consume initial MB token.
+            app.mb.artist("prime")
+            lim = app.http.limiters["musicbrainz"]
+
+            # Queue bg_other first, then shared, both at background priority (1).
+            def run_bg(mbid):
+                with app.http.background():
+                    app.mb.artist(mbid)
+
+            t1 = threading.Thread(target=run_bg, args=("bg_other",))
+            t1.start()
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline:
+                with lim._cond:
+                    if len(lim._waiters) >= 1:
+                        break
+                time.sleep(0.005)
+            t2 = threading.Thread(target=run_bg, args=("shared",))
+            t2.start()
+            while time.monotonic() < deadline:
+                with lim._cond:
+                    if len(lim._waiters) >= 2:
+                        break
+                time.sleep(0.005)
+            # Foreground caller joins "shared" -> promotes it ahead of "bg_other".
+            t_fg = threading.Thread(target=lambda: app.mb.artist("shared"))
+            t_fg.start()
+            for th in (t1, t2, t_fg):
+                th.join(timeout=3.0)
+                self.assertFalse(th.is_alive())
+            self.assertEqual(order, ["shared", "bg_other"])
+        finally:
+            app.close()
+
 
 class PooledHttpTransportTests(unittest.TestCase):
     def _start_server(self, handler_cls):

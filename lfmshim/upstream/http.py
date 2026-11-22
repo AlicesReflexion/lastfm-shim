@@ -3,11 +3,15 @@ persistent response cache (including negative caching of 404s)."""
 
 from __future__ import annotations
 
+from collections import deque
+from contextlib import contextmanager
 import gzip
 import hashlib
+import heapq
 import http.client
 import json
 import logging
+import math
 import select
 import ssl
 import threading
@@ -329,39 +333,178 @@ class PooledHttpTransport:
         raise UpstreamError(urlsplit(cur_url).hostname or cur_url, "network error: too many redirects")
 
 
+_TOKEN_EPS = 1e-6
+
+
 class RateLimiter:
-    """Minimum interval between requests to one service (thread-safe)."""
+    """Thread-safe token-bucket + rolling-window rate limiter with priority ordering.
 
-    def __init__(self, per_second: float, clock, sleep):
-        self.interval = 1.0 / per_second if per_second > 0 else 0.0
+    Foreground requests (priority=0) jump ahead of queued background enrichment
+    (priority=1), and waiting tickets can be promoted in place when a foreground
+    caller joins an in-flight background fetch. Services that tolerate rolling-window
+    bursts (Discogs, TheAudioDB, ListenBrainz) get burst > 1 while an optional
+    rolling window enforces the per-minute upstream ceiling.
+    """
+
+    def __init__(self, per_second: float, clock, sleep, *, burst: int = 1,
+                 window_limit: int | None = None, window_seconds: float = 60.0):
+        self.rate = float(per_second) if per_second > 0 else 0.0
+        self.interval = 1.0 / self.rate if self.rate > 0 else 0.0
+        self.burst = max(1, int(burst))
+        self.window_limit = int(window_limit) if window_limit and window_limit > 0 else None
+        self.window_seconds = float(window_seconds) if self.window_limit else 0.0
         self.clock, self.sleep = clock, sleep
-        self._next = 0.0
-        self._lock = threading.Lock()
+        self._tokens = float(self.burst)
+        self._last: float | None = None
+        self._blocked_until = 0.0
+        self._grants: deque[float] = deque()
+        self._cond = threading.Condition()
+        self._waiters: list[list[Any]] = []  # min-heap of [priority, seq]
+        self._seq = 0
 
-    def wait(self) -> None:
+    def _refill(self, now: float) -> None:
+        if self._last is None:
+            self._last = now
+            return
+        if now > self._last:
+            self._tokens = min(float(self.burst), self._tokens + (now - self._last) * self.rate)
+            self._last = now
+
+    def _prune_grants(self, now: float) -> None:
+        if not self.window_limit:
+            return
+        cutoff = now - self.window_seconds
+        while self._grants and self._grants[0] <= cutoff + _TOKEN_EPS:
+            self._grants.popleft()
+
+    def _delay_for_token(self, now: float) -> float:
+        self._refill(now)
+        self._prune_grants(now)
+        block_delay = max(0.0, self._blocked_until - now)
+        if self._tokens >= 1.0 - _TOKEN_EPS:
+            token_delay = 0.0
+        else:
+            missing = 1.0 - self._tokens
+            base = max(0.0, (self._last or now) - now)
+            token_delay = base + missing / self.rate
+        window_delay = 0.0
+        if self.window_limit and len(self._grants) >= self.window_limit:
+            window_delay = max(0.0, (self._grants[0] + self.window_seconds) - now)
+        delay = max(block_delay, token_delay, window_delay)
+        return 0.0 if delay <= _TOKEN_EPS else delay
+
+    def promote(self, ticket: list[Any], priority: int = 0) -> None:
+        """Raise the priority of a queued waiter in place."""
+        with self._cond:
+            if ticket in self._waiters and priority < ticket[0]:
+                ticket[0] = priority
+                heapq.heapify(self._waiters)
+                self._cond.notify_all()
+
+    def wait(self, priority: int = 0, on_ticket: Any = None) -> None:
         if not self.interval:
             return
-        with self._lock:
-            now = self.clock()
-            delay = self._next - now
-            if delay > 0:
-                self.sleep(delay)
-                now = self.clock()
-            self._next = max(now, self._next) + self.interval
+        with self._cond:
+            self._seq += 1
+            ticket: list[Any] = [priority, self._seq]
+            heapq.heappush(self._waiters, ticket)
+            if on_ticket is not None:
+                on_ticket(ticket)
+            if self._waiters[0] is ticket:
+                self._cond.notify_all()
+            try:
+                while True:
+                    if self._waiters[0] is not ticket:
+                        self._cond.wait()
+                        continue
+                    now = self.clock()
+                    delay = self._delay_for_token(now)
+                    if delay <= 0.0:
+                        heapq.heappop(self._waiters)
+                        self._tokens = max(0.0, self._tokens - 1.0)
+                        if self.window_limit:
+                            self._grants.append(now)
+                        self._cond.notify_all()
+                        return
+                    if self.sleep is time.sleep:
+                        self._cond.wait(timeout=delay)
+                    else:
+                        self._cond.release()
+                        try:
+                            self.sleep(delay)
+                        finally:
+                            self._cond.acquire()
+            except BaseException:
+                if ticket in self._waiters:
+                    self._waiters.remove(ticket)
+                    heapq.heapify(self._waiters)
+                self._cond.notify_all()
+                raise
 
     def penalize(self, seconds: float) -> None:
-        with self._lock:
-            self._next = max(self._next, self.clock() + seconds)
+        with self._cond:
+            now = self.clock()
+            until = max(self._blocked_until, now + max(0.0, float(seconds)))
+            self._blocked_until = until
+            self._tokens = 0.0
+            if self.interval:
+                self._last = max(self._last or now, until - self.interval)
+            else:
+                self._last = until
+            self._cond.notify_all()
+
+    def observe(self, headers: dict[str, str]) -> None:
+        """Adjust available tokens from server-reported rate-limit headers."""
+        if not headers or not self.interval:
+            return
+        lowered = {k.lower(): v for k, v in headers.items()}
+        rem_raw = lowered.get("x-discogs-ratelimit-remaining") or lowered.get("x-ratelimit-remaining")
+        if rem_raw is None:
+            return
+        try:
+            rem_f = float(rem_raw)
+        except ValueError:
+            return
+        if not math.isfinite(rem_f):
+            return
+        remaining = int(rem_f)
+        if remaining <= 0:
+            reset_raw = lowered.get("x-ratelimit-reset-in") or lowered.get("retry-after")
+            reset_s: float | None = None
+            if reset_raw:
+                try:
+                    parsed = float(reset_raw)
+                    if math.isfinite(parsed):
+                        reset_s = min(60.0, max(self.interval, parsed))
+                except ValueError:
+                    pass
+            if reset_s is None:
+                with self._cond:
+                    now = self.clock()
+                    self._prune_grants(now)
+                    if self.window_limit and self._grants:
+                        reset_s = min(60.0, max(self.interval, (self._grants[0] + self.window_seconds) - now))
+                    else:
+                        reset_s = min(60.0, self.window_seconds or self.interval)
+            self.penalize(reset_s)
+            return
+        with self._cond:
+            self._refill(self.clock())
+            self._tokens = min(self._tokens, float(remaining))
 
 
 class HttpClient:
-    # Requests/second per service host. MusicBrainz: 1/s average per IP.
-    # TheAudioDB free key: 30/min. ListenBrainz: be polite (~1/s; headers tell us more).
-    # Discogs: 25/min without a token, 60/min with one (X-Discogs-Ratelimit); a
-    # small margin is kept because Discogs counts over a moving 60 s window.
+    # Requests/second per service host. MusicBrainz: 1/s average per IP (strict spacing).
+    # TheAudioDB free key: 30/min rolling window (cap at 29/60s).
+    # ListenBrainz: ~2/s (headers report exact window).
+    # Discogs: 25/min without a token (cap at 24/60s), 60/min with one (cap at 58/60s).
     DEFAULT_RATES = {"musicbrainz": 1.0, "theaudiodb": 0.5, "listenbrainz": 2.0, "labs": 1.0,
                      "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60}
+    DEFAULT_BURSTS = {"musicbrainz": 1, "theaudiodb": 3, "listenbrainz": 5, "labs": 2,
+                      "coverart": 5, "wikipedia": 5, "wikidata": 5, "discogs": 4}
+    DEFAULT_WINDOWS: dict[str, tuple[int, float]] = {"theaudiodb": (29, 60.0), "discogs": (24, 60.0)}
     DISCOGS_TOKEN_RATE = 58 / 60
+    DISCOGS_TOKEN_WINDOW = (58, 60.0)
 
     def __init__(self, app: Any):
         self.app = app
@@ -371,14 +514,51 @@ class HttpClient:
         contact = cfg.contact or "no contact configured"
         self.user_agent = f"lfmshim/{__version__} ( {contact} )"
         rates = dict(self.DEFAULT_RATES)
+        windows = dict(self.DEFAULT_WINDOWS)
         rates["musicbrainz"] = cfg.musicbrainz_rate
         if cfg.discogs_rate > 0:
             rates["discogs"] = cfg.discogs_rate
+            windows["discogs"] = (max(1, int(cfg.discogs_rate * 60)), 60.0)
         elif cfg.resolved_discogs_token():
             rates["discogs"] = self.DISCOGS_TOKEN_RATE
-        self.limiters = {k: RateLimiter(v, app.clock, app.sleep) for k, v in rates.items()}
+            windows["discogs"] = self.DISCOGS_TOKEN_WINDOW
+        # Use monotonic time in production so wall-clock adjustments cannot stall
+        # limiters; keep the injected clock when tests supply a FakeClock.
+        limiter_clock = time.monotonic if app.clock is time.time else app.clock
+        self.limiters = {}
+        for k, v in rates.items():
+            win_limit, win_sec = windows.get(k, (None, 60.0))
+            self.limiters[k] = RateLimiter(
+                v, limiter_clock, app.sleep, burst=self.DEFAULT_BURSTS.get(k, 1),
+                window_limit=win_limit, window_seconds=win_sec,
+            )
+        self._priority = threading.local()
         self._inflight: dict[str, threading.Lock] = {}
+        self._inflight_wait: dict[str, tuple[RateLimiter, list[Any]]] = {}
+        self._inflight_fg: dict[str, int] = {}
         self._inflight_lock = threading.Lock()
+
+    @contextmanager
+    def background(self):
+        """Mark upstream calls on this thread as lower-priority background work."""
+        prev = getattr(self._priority, "value", 0)
+        self._priority.value = 1
+        try:
+            yield
+        finally:
+            self._priority.value = prev
+
+    @contextmanager
+    def with_priority(self, priority: int):
+        prev = getattr(self._priority, "value", 0)
+        self._priority.value = priority
+        try:
+            yield
+        finally:
+            self._priority.value = prev
+
+    def _current_priority(self) -> int:
+        return getattr(self._priority, "value", 0)
 
     def close(self) -> None:
         if hasattr(self.transport, "close"):
@@ -434,31 +614,47 @@ class HttpClient:
             return None
         if self.cfg.offline:
             raise UpstreamError(service, "offline mode")
-        with self._lock_for(key):  # collapse concurrent identical fetches
-            if cache:
-                hit = store.cache_get(key)
-                if hit is not None:
-                    return None if hit in (NOT_FOUND, FAILED) else hit
-            timeout = min(self.cfg.timeout, self.cfg.optional_timeout) if optional else self.cfg.timeout
-            try:
-                value = self._fetch(service, method, url, body, headers or {}, 0 if optional else retries,
-                                    timeout)
-            except UpstreamError as exc:
-                if not optional:
-                    raise
-                log.info("optional %s data unavailable: %s", service, exc)
+        prio = self._current_priority()
+        if prio == 0:
+            with self._inflight_lock:
+                self._inflight_fg[key] = self._inflight_fg.get(key, 0) + 1
+                waiting = self._inflight_wait.get(key)
+            if waiting is not None:
+                waiting[0].promote(waiting[1], priority=0)
+        try:
+            with self._lock_for(key):  # collapse concurrent identical fetches
                 if cache:
-                    store.cache_put(key, FAILED, self.cfg.failure_cache_ttl)
-                return None
-            if cache:
-                if value is None:
-                    store.cache_put(key, NOT_FOUND, min(ttl, self.cfg.negative_cache_ttl))
-                else:
-                    store.cache_put(key, value, ttl)
-            return value
+                    hit = store.cache_get(key)
+                    if hit is not None:
+                        return None if hit in (NOT_FOUND, FAILED) else hit
+                timeout = min(self.cfg.timeout, self.cfg.optional_timeout) if optional else self.cfg.timeout
+                try:
+                    value = self._fetch(service, method, url, body, headers or {}, 0 if optional else retries,
+                                        timeout, inflight_key=key)
+                except UpstreamError as exc:
+                    if not optional:
+                        raise
+                    log.info("optional %s data unavailable: %s", service, exc)
+                    if cache:
+                        store.cache_put(key, FAILED, self.cfg.failure_cache_ttl)
+                    return None
+                if cache:
+                    if value is None:
+                        store.cache_put(key, NOT_FOUND, min(ttl, self.cfg.negative_cache_ttl))
+                    else:
+                        store.cache_put(key, value, ttl)
+                return value
+        finally:
+            if prio == 0:
+                with self._inflight_lock:
+                    rem = self._inflight_fg.get(key, 0) - 1
+                    if rem <= 0:
+                        self._inflight_fg.pop(key, None)
+                    else:
+                        self._inflight_fg[key] = rem
 
     def _fetch(self, service: str, method: str, url: str, body: bytes | None, extra: dict[str, str],
-               retries: int, timeout: float) -> Any | None:
+               retries: int, timeout: float, *, inflight_key: str | None = None) -> Any | None:
         limiter = self.limiters.get(service)
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         if body is not None:
@@ -467,8 +663,25 @@ class HttpClient:
         attempt = 0
         while True:
             if limiter:
-                limiter.wait()
+                eff_prio = self._current_priority()
+
+                def _register(ticket: list[Any]) -> None:
+                    if inflight_key is not None:
+                        with self._inflight_lock:
+                            self._inflight_wait[inflight_key] = (limiter, ticket)
+                            if self._inflight_fg.get(inflight_key, 0) > 0 and ticket[0] > 0:
+                                ticket[0] = 0
+                                heapq.heapify(limiter._waiters)
+
+                try:
+                    limiter.wait(priority=eff_prio, on_ticket=_register if inflight_key else None)
+                finally:
+                    if inflight_key is not None:
+                        with self._inflight_lock:
+                            self._inflight_wait.pop(inflight_key, None)
             status, rheaders, data = self.transport.request(method, url, headers, body, timeout)
+            if limiter and status not in (429, 503):
+                limiter.observe(rheaders)
             if status in (429, 503) and attempt >= retries and limiter:
                 # Out of retries (always, for optional data): still slow down,
                 # so the next request to this service does not hit the limit too.

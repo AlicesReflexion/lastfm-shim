@@ -145,6 +145,10 @@ class Sync:
         return done
 
     def _deliver(self, kind: str, p: dict[str, Any]) -> None:
+        with self.app.http.background():
+            self._deliver_bg(kind, p)
+
+    def _deliver_bg(self, kind: str, p: dict[str, Any]) -> None:
         lb = self.app.lb
         if kind == "listens":
             listens = p["listens"]
