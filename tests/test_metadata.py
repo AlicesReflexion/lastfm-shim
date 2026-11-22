@@ -504,10 +504,78 @@ class ArtistTests(unittest.TestCase):
         self.assertEqual(sim["@attr"], {"artist": "Cher"})
         self.assertEqual(sim["artist"][0]["name"], "Madonna")
         self.assertEqual(sim["artist"][0]["match"], "1")  # not "1."
+        # Cold artist.getSimilar must not fetch the full MB artist record.
+        self.assertEqual(self.t.urls(f"/artist/{F.CHER}"), [])
         _, body = call(self.app, "artist.getTopTags", artist="Cher")
         self.assertEqual(body["toptags"]["tag"][0], {"count": "100", "name": "pop",
                                                      "url": "https://www.last.fm/tag/pop"})
         self.assertEqual(body["toptags"]["tag"][1]["count"], "50")
+
+    def test_summary_endpoints_skip_full_mb_lookup(self):
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        t.add_json(f"{F.LB}/1/popularity/top-recordings-for-artist/{F.CHER}", [
+            {"recording_mbid": F.BELIEVE_REC, "recording_name": "Believe", "total_listen_count": 10,
+             "total_user_count": 5}])
+        t.add_json(f"{F.LB}/1/popularity/top-release-groups-for-artist/{F.CHER}", [
+            {"release_group_mbid": F.BELIEVE_RG, "release_group": {"name": "Believe"}, "total_listen_count": 10}])
+        t.add_json(f"{F.LABS}/similar-recordings/json", [
+            {"recording_mbid": "c3f6e0b2-0000-0000-0000-000000000003", "recording_name": "The Power",
+             "artist_credit_name": "Cher", "artist_credit_mbids": [F.CHER], "score": 100}])
+        app = make_app(t)
+        try:
+            _, top_tracks = call(app, "artist.getTopTracks", artist="Cher")
+            self.assertEqual(top_tracks["toptracks"]["track"][0]["name"], "Believe")
+            _, top_albums = call(app, "artist.getTopAlbums", artist="Cher")
+            self.assertEqual(top_albums["topalbums"]["album"][0]["name"], "Believe")
+            _, corr = call(app, "artist.getCorrection", artist="Cherr")
+            self.assertEqual(corr["corrections"]["correction"]["artist"]["name"], "Cher")
+            self.assertEqual(t.urls(f"/artist/{F.CHER}"), [])
+
+            _, trk_sim = call(app, "track.getSimilar", artist="Cher", track="Believe")
+            self.assertEqual(trk_sim["similartracks"]["track"][0]["name"], "The Power")
+            _, trk_corr = call(app, "track.getCorrection", artist="cher", track="believe")
+            self.assertEqual(trk_corr["corrections"]["correction"]["track"]["name"], "Believe")
+            self.assertEqual(t.urls(f"/recording/{F.BELIEVE_REC}"), [])
+        finally:
+            app.close()
+
+    def test_summary_honors_cached_404_and_cached_canonical_redirect(self):
+        old_id = "00000000-0000-0000-0000-0000000000a9"
+        old_rec = "00000000-0000-0000-0000-0000000000c9"
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        # Case 1: full artist lookup cached a 404 -> summary must not return a stale hit.
+        t.add_json(f"{F.MB}/artist/{F.CHER}", {}, status=404)
+        t.add_json(f"{F.MB}/recording/{F.BELIEVE_REC}", {}, status=404)
+        app = make_app(t)
+        try:
+            self.assertIsNone(app.mb.artist(F.CHER))
+            self.assertIsNone(app.mb.recording(F.BELIEVE_REC))
+            self.assertIsNone(app.resolver.artist_summary(name="Cher"))
+            self.assertIsNone(app.resolver.track_summary(artist="Cher", track="Believe"))
+        finally:
+            app.close()
+
+        # Case 2: full lookup already cached a canonical redirect for old_id -> summary must return canonical ID.
+        t2 = F.install_believe(F.install_cher(FakeTransport()))
+        rec_canon = json.loads(t2.request("GET", f"{F.MB}/recording/{F.BELIEVE_REC}", {}, None, 1)[2])
+        t2.add_json(f"{F.MB}/artist", {"count": 1, "artists": [{"id": old_id, "name": "Old Cher", "score": 100}]})
+        t2.add_json(f"{F.MB}/artist/{old_id}", F.cher_artist())
+        t2.add_json(f"{F.MB}/recording", {"count": 1, "recordings": [
+            {"id": old_rec, "title": "Believe", "score": 100,
+             "artist-credit": [{"name": "Cher", "artist": {"id": F.CHER, "name": "Cher"}}]}]})
+        t2.add_json(f"{F.MB}/recording/{old_rec}", rec_canon)
+        app2 = make_app(t2)
+        try:
+            app2.mb.artist(old_id)
+            app2.mb.recording(old_rec)
+            self.assertEqual(app2.resolver.artist_summary(name="Old Cher"), {"id": F.CHER, "name": "Cher"})
+            self.assertEqual(app2.resolver.track_summary(artist="Cher", track="Believe")["id"], F.BELIEVE_REC)
+            # Invalid/missing MBID falls back to name.
+            missing = "00000000-0000-0000-0000-000000000404"
+            t2.add_json(f"{F.MB}/artist/{missing}", {}, status=404)
+            self.assertEqual(app2.resolver.artist_summary(name="Old Cher", mbid=missing)["id"], F.CHER)
+        finally:
+            app2.close()
 
     def test_search_opensearch_xml_parses(self):
         _, body = call(self.app, "artist.search", artist="Cher", limit=2)

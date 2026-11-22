@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from .errors import UpstreamError
 from .metadata import merged_tags
@@ -79,19 +79,22 @@ class TagSources:
                 return None, True
         return d.lookup(kind, discogs_id, cache_only=self.cfg.offline), False
 
-    def _warm(self, kind: str, mbid: str) -> None:
+    def _warm(self, kind: str, mbid: str, release_mbid: str = "") -> None:
         """Queue one background pass that fetches the deferred Discogs lookups."""
         if not mbid or self.cfg.offline:
             return
-        mark = f"tagwarm:{kind}:{mbid}"
+        mark = f"tagwarm:{kind}:{mbid}:{release_mbid}" if release_mbid else f"tagwarm:{kind}:{mbid}"
         store = self.app.store
         if store.cache_get(mark) is not None:
             return
         store.cache_put(mark, 1, WARM_MARK_TTL)
-        store.enqueue("enrich", {"task": "tags", "kind": kind, "mbid": mbid})
+        payload: dict[str, Any] = {"task": "tags", "kind": kind, "mbid": mbid}
+        if release_mbid:
+            payload["release_mbid"] = release_mbid
+        store.enqueue("enrich", payload)
         self.app.sync.wake()
 
-    def warm(self, kind: str, mbid: str) -> None:
+    def warm(self, kind: str, mbid: str, release_mbid: str = "") -> None:
         """Background task: resolve the entity again and fetch all its lookups."""
         r = self.app.resolver
         if kind == "artist":
@@ -99,6 +102,16 @@ class TagSources:
             if a:
                 self.artist(a, Budget(None))
         elif kind == "album":
+            if release_mbid:
+                data = r.album(mbid=release_mbid)
+                if data:
+                    self.album(data, Budget(None))
+                return
+            rg = r.mb.release_group(mbid)
+            if rg:
+                self.album({"release_group": rg, "release": {}}, Budget(None),
+                           load_release=lambda cache_only=False: r.release_for_rg(rg, cache_only=cache_only))
+                return
             data = r.album(mbid=mbid)
             if data:
                 self.album(data, Budget(None))
@@ -108,20 +121,43 @@ class TagSources:
         return TagResult([(t, 1) for t in styles + genres], "discogs", links)
 
     # ---- albums ------------------------------------------------------------
-    def album(self, data: dict[str, Any], budget: Budget | None = None) -> TagResult:
+    def album(self, data: dict[str, Any], budget: Budget | None = None,
+              load_release: Callable[..., dict[str, Any] | None] | None = None) -> TagResult:
         budget = budget or self.budget()
         rg, rel = data.get("release_group") or {}, data.get("release") or {}
-        links = [link for link in discogs_links(rg) if link[0] == "master"]
-        links += [link for link in discogs_links(rel) if link[0] == "release"]
+        explicit_release_id = rel.get("id") or ""
         pending = False
-        for kind, discogs_id in links[:2]:
-            d, deferred = self._discogs(kind, discogs_id, budget)
-            pending = pending or deferred
-            styles, genres = genres_styles(d)
-            if styles or genres:
-                return self._discogs_result(styles, genres, [page_url(d, kind, discogs_id)])
+        if self.app.discogs.enabled:
+            master_links = [link for link in discogs_links(rg) if link[0] == "master"]
+            tried = 0
+            for kind, discogs_id in master_links[:2]:
+                tried += 1
+                d, deferred = self._discogs(kind, discogs_id, budget)
+                pending = pending or deferred
+                styles, genres = genres_styles(d)
+                if styles or genres:
+                    return self._discogs_result(styles, genres, [page_url(d, kind, discogs_id)])
+            if tried < 2:
+                if not rel and load_release is not None:
+                    # If Discogs budget is already exhausted, only inspect an already-cached
+                    # release; defer uncached MB release fetches to the background warmer.
+                    budget_exhausted = budget.left is not None and budget.left <= 0
+                    try:
+                        rel = load_release(cache_only=self.cfg.offline or budget_exhausted) or {}
+                    except UpstreamError as exc:
+                        log.info("album release lookup failed: %s", exc)
+                        rel = {}
+                    if not rel and budget_exhausted and not self.cfg.offline:
+                        pending = True
+                release_links = [link for link in discogs_links(rel) if link[0] == "release"]
+                for kind, discogs_id in release_links[:2 - tried]:
+                    d, deferred = self._discogs(kind, discogs_id, budget)
+                    pending = pending or deferred
+                    styles, genres = genres_styles(d)
+                    if styles or genres:
+                        return self._discogs_result(styles, genres, [page_url(d, kind, discogs_id)])
         if pending:
-            self._warm("album", rg.get("id") or rel.get("id") or "")
+            self._warm("album", rg.get("id") or explicit_release_id, release_mbid=explicit_release_id)
         fallback = self._album_fallback(rg, rel)
         fallback.complete = not pending
         return fallback

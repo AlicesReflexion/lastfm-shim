@@ -171,7 +171,7 @@ class Sync:
         """Resolve MBIDs/cover for a scrobble so later list views have them, or
         fetch the Discogs lookups a tag request deferred (``task: tags``)."""
         if p.get("task") == "tags":
-            self.app.tag_sources.warm(p["kind"], p["mbid"])
+            self.app.tag_sources.warm(p["kind"], p["mbid"], p.get("release_mbid", ""))
             return
         r = self.app.resolver
         rec = r.track(artist=p["artist"], track=p["track"], mbid=p.get("mbid") or None)

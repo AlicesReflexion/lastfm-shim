@@ -185,10 +185,10 @@ class Resolver:
             self._remember(key, chosen)
         return self.mb.artist(chosen, cache_only=cache_only) if chosen else None
 
-    def _search_artist(self, name: str) -> str:
+    def _search_artist_entry(self, name: str) -> dict[str, Any] | None:
         results = (self.mb.search_artists(name, limit=15).get("artists")) or []
         if not results:
-            return ""
+            return None
         n, ln = norm(name), loose(name)
 
         def exact(a: dict[str, Any]) -> bool:
@@ -198,11 +198,53 @@ class Resolver:
         exacts = [a for a in results if exact(a)]
         if exacts:
             primary = [a for a in exacts if norm(a.get("name")) == n] or exacts
-            return self._pick_by_popularity("artist", primary)["id"]
+            return self._pick_by_popularity("artist", primary)
         best = results[0]
         if int(best.get("score") or 0) >= 85 and similar(name, best.get("name", "")) >= 0.8:
-            return best["id"]
-        return ""
+            return best
+        return None
+
+    def _search_artist(self, name: str) -> str:
+        entry = self._search_artist_entry(name)
+        if not entry:
+            return ""
+        mbid = entry["id"]
+        if entry.get("name"):
+            self._remember("artist-name:" + mbid, entry["name"])
+        return mbid
+
+    def artist_summary(self, name: str | None = None, mbid: str | None = None, cache_only: bool = False
+                       ) -> dict[str, str] | None:
+        """Minimal {"id", "name"} for an artist without an extra MB lookup when search suffices."""
+        if mbid and is_mbid(mbid):
+            data = self.mb.artist(mbid.lower(), cache_only=cache_only)
+            if data:
+                return {"id": data["id"], "name": data["name"]}
+        if not name:
+            return None
+        key = "artist:" + norm(name)
+        chosen = self._cached_choice(key)
+        entry: dict[str, Any] | None = None
+        if chosen is None:
+            if cache_only:
+                return None
+            entry = self._search_artist_entry(name)
+            chosen = entry["id"] if entry else ""
+            self._remember(key, chosen)
+            if entry and entry.get("name"):
+                self._remember("artist-name:" + chosen, entry["name"])
+        if not chosen:
+            return None
+        hit, cached = self.mb.artist_cached(chosen)
+        if hit:
+            return {"id": cached["id"], "name": cached["name"]} if cached else None
+        if entry and entry.get("name"):
+            return {"id": chosen, "name": entry["name"]}
+        cached_name = self._cached_choice("artist-name:" + chosen)
+        if cached_name:
+            return {"id": chosen, "name": cached_name}
+        data = self.mb.artist(chosen, cache_only=cache_only)
+        return {"id": data["id"], "name": data["name"]} if data else None
 
     def artist_mbid(self, name: str) -> str:
         """Resolved artist MBID for a name (one search, cached), or ''."""
@@ -232,11 +274,47 @@ class Resolver:
         rg = self.mb.release_group(rg_mbid, cache_only=cache_only)
         return self._with_release(rg, cache_only) if rg else None
 
+    def album_rg(self, artist: str | None = None, album: str | None = None, mbid: str | None = None,
+                 cache_only: bool = False) -> dict[str, Any] | None:
+        """Resolve an album without fetching its full release unless needed (for tag-only calls)."""
+        if mbid and is_mbid(mbid):
+            low = mbid.lower()
+            cached_rg = self.mb.release_group(low, cache_only=True)
+            if cached_rg:
+                return {"release_group": cached_rg, "release": {}}
+            release = self.mb.release(low, cache_only=cache_only)
+            if release:
+                rgid = (release.get("release-group") or {}).get("id")
+                rg = self.mb.release_group(rgid, cache_only=cache_only) if rgid else None
+                return {"release_group": rg or release.get("release-group") or {}, "release": release}
+            rg = self.mb.release_group(low, cache_only=cache_only)
+            if rg:
+                return {"release_group": rg, "release": {}}
+        if not album:
+            return None
+        chosen = self.album_mbid(artist, album, cache_only=cache_only)
+        if not chosen:
+            return None
+        rg = self.mb.release_group(chosen, cache_only=cache_only)
+        return {"release_group": rg, "release": {}} if rg else None
+
+    def release_for_rg(self, rg: dict[str, Any], cache_only: bool = False) -> dict[str, Any] | None:
+        """Fetch the canonical official release for an already-loaded release group."""
+        releases = [r for r in rg.get("releases") or [] if (r.get("status") or "").lower() in ("official", "")]
+        releases = releases or rg.get("releases") or []
+        releases.sort(key=lambda r: (_date_key(r.get("date")), 0 if r.get("country") in ("XW", "US", "GB") else 1))
+        if not releases:
+            return None
+        return self.mb.release(releases[0]["id"], cache_only=cache_only)
+
     def album(self, artist: str | None = None, album: str | None = None, mbid: str | None = None,
               cache_only: bool = False) -> dict[str, Any] | None:
         """Returns {"release_group": rg, "release": release-with-tracks} or None."""
         if mbid and is_mbid(mbid):
             mbid = mbid.lower()
+            cached_rg = self.mb.release_group(mbid, cache_only=True)
+            if cached_rg:
+                return self._with_release(cached_rg, cache_only)
             release = self.mb.release(mbid, cache_only=cache_only)
             if release:
                 rgid = (release.get("release-group") or {}).get("id")
@@ -274,13 +352,7 @@ class Resolver:
         return ""
 
     def _with_release(self, rg: dict[str, Any], cache_only: bool) -> dict[str, Any]:
-        releases = [r for r in rg.get("releases") or [] if (r.get("status") or "").lower() in ("official", "")]
-        releases = releases or rg.get("releases") or []
-        releases.sort(key=lambda r: (_date_key(r.get("date")), 0 if r.get("country") in ("XW", "US", "GB") else 1))
-        release = None
-        if releases:
-            release = self.mb.release(releases[0]["id"], cache_only=cache_only)
-        return {"release_group": rg, "release": release or {}}
+        return {"release_group": rg, "release": self.release_for_rg(rg, cache_only=cache_only) or {}}
 
     # ---- tracks ------------------------------------------------------------
     def track_mbid(self, artist: str | None, track: str, cache_only: bool = False) -> str:
@@ -306,7 +378,45 @@ class Resolver:
         chosen = self.track_mbid(artist, track, cache_only=cache_only)
         return self.mb.recording(chosen, cache_only=cache_only) if chosen else None
 
-    def _search_track(self, artist: str | None, track: str) -> str:
+    def _remember_track_summary(self, entry: dict[str, Any]) -> dict[str, Any]:
+        summary = {"id": entry["id"], "title": entry.get("title") or "",
+                   "artist-credit": entry.get("artist-credit") or []}
+        self.app.store.cache_put("resolve:track-summary:" + entry["id"], summary, self.cfg.cache_ttl)
+        return summary
+
+    def track_summary(self, artist: str | None = None, track: str | None = None, mbid: str | None = None,
+                      cache_only: bool = False) -> dict[str, Any] | None:
+        """Minimal recording {"id", "title", "artist-credit"} without an extra MB lookup when search suffices."""
+        if mbid and is_mbid(mbid):
+            rec = self.mb.recording(mbid.lower(), cache_only=cache_only)
+            if rec:
+                return rec
+        if not track:
+            return None
+        key = "track:" + norm(artist) + "\x1f" + norm(track)
+        chosen = self._cached_choice(key)
+        summary: dict[str, Any] | None = None
+        if chosen is None:
+            if cache_only:
+                return None
+            entry = self._search_track_entry(artist, track)
+            chosen = entry["id"] if entry else ""
+            self._remember(key, chosen)
+            if entry:
+                summary = self._remember_track_summary(entry)
+        if not chosen:
+            return None
+        hit, cached = self.mb.recording_cached(chosen)
+        if hit:
+            return cached
+        if summary is not None:
+            return summary
+        cached_summary = self.app.store.cache_get("resolve:track-summary:" + chosen)
+        if isinstance(cached_summary, dict) and cached_summary.get("id"):
+            return cached_summary
+        return self.mb.recording(chosen, cache_only=cache_only)
+
+    def _search_track_entry(self, artist: str | None, track: str) -> dict[str, Any] | None:
         # Popular songs have hundreds of equally-scored (often bootleg) recordings,
         # so first narrow by the resolved artist MBID and official album releases,
         # then widen.
@@ -317,15 +427,22 @@ class Resolver:
             attempts.append(lambda: self.mb.search_recordings_by_artist_id(track, arid, False))
         attempts.append(lambda: self.mb.search_recordings(track, artist, limit=50))
         for attempt in attempts:
-            chosen = self._pick_track(artist, track, attempt().get("recordings") or [])
+            chosen = self._pick_track_entry(artist, track, attempt().get("recordings") or [])
             if chosen:
                 return chosen
-        return ""
+        return None
 
-    def _pick_track(self, artist: str | None, track: str, results: list[dict[str, Any]]) -> str:
+    def _search_track(self, artist: str | None, track: str) -> str:
+        entry = self._search_track_entry(artist, track)
+        if not entry:
+            return ""
+        self._remember_track_summary(entry)
+        return entry["id"]
+
+    def _pick_track_entry(self, artist: str | None, track: str, results: list[dict[str, Any]]) -> dict[str, Any] | None:
         results = [r for r in results if not r.get("video") and artist_matches(artist, r.get("artist-credit"))]
         if not results:
-            return ""
+            return None
         n, nb = norm(track), norm(base_title(track))
         exact = [r for r in results if norm(r.get("title")) == n]
         loose_hits = exact or [r for r in results if norm(base_title(r.get("title", ""))) == nb]
@@ -336,11 +453,11 @@ class Resolver:
             # ListenBrainz maps listens onto the canonical recording.
             with_releases = [r for r in loose_hits if r.get("releases")] or loose_hits
             with_releases.sort(key=recording_rank)
-            return self._pick_by_popularity("recording", with_releases)["id"]
+            return self._pick_by_popularity("recording", with_releases)
         best = results[0]
         if int(best.get("score") or 0) >= 85 and similar(track, best.get("title", "")) >= 0.85:
-            return best["id"]
-        return ""
+            return best
+        return None
 
     @staticmethod
     def best_release(recording: dict[str, Any], album_hint: str | None = None) -> dict[str, Any] | None:

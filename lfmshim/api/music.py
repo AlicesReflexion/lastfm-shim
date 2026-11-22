@@ -89,6 +89,26 @@ def _bulk_popularity(req: Request, kind: str, mbids: list[str]) -> dict[str, dic
         return {}
 
 
+def resolve_artist_summary(req: Request) -> dict[str, str]:
+    mbid, name = req.get("mbid"), req.get("artist")
+    if not mbid and not name:
+        raise not_found("artist")
+    data = _resolver(req).artist_summary(name=name, mbid=mbid)
+    if not data:
+        raise not_found("artist")
+    return data
+
+
+def resolve_track_summary(req: Request) -> dict[str, Any]:
+    mbid, artist, track = req.get("mbid"), req.get("artist"), req.get("track")
+    if not mbid and not (artist and track):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    data = _resolver(req).track_summary(artist=artist, track=track, mbid=mbid)
+    if not data:
+        raise not_found("track")
+    return data
+
+
 def resolve_artist(req: Request) -> dict[str, Any]:
     mbid, name = req.get("mbid"), req.get("artist")
     if not mbid and not name:
@@ -234,7 +254,7 @@ def artist_get_info(req: Request):
 @method("artist.getCorrection")
 def artist_get_correction(req: Request):
     name = req.require("artist")
-    a = _resolver(req).artist(name=name)
+    a = _resolver(req).artist_summary(name=name)
     if not a:
         raise not_found("artist")
     if a["name"] == name:
@@ -245,14 +265,14 @@ def artist_get_correction(req: Request):
 @method("artist.getSimilar", support="approximate",
         notes="ListenBrainz Labs session-based similarity; match is score normalised to the top result")
 def artist_get_similar(req: Request):
-    a = resolve_artist(req)
+    a = resolve_artist_summary(req)
     limit = req.int("limit", 100, minimum=1, maximum=250)
     return {"similarartists": {"artist": _similar_artists(req, a["id"], limit), "@attr": {"artist": a["name"]}}}
 
 
 @method("artist.getTopTracks", support="approximate", notes="ListenBrainz top recordings for the artist")
 def artist_get_top_tracks(req: Request):
-    a = resolve_artist(req)
+    a = resolve_artist_summary(req)
     page, limit = req.paging(50, 1000)
     rows = []
     if req.app.lb is not None and not req.app.config.upstream.offline:
@@ -278,7 +298,7 @@ def artist_get_top_tracks(req: Request):
 
 @method("artist.getTopAlbums", support="approximate", notes="ListenBrainz top release groups for the artist")
 def artist_get_top_albums(req: Request):
-    a = resolve_artist(req)
+    a = resolve_artist_summary(req)
     page, limit = req.paging(50, 1000)
     rows = []
     if req.app.lb is not None and not req.app.config.upstream.offline:
@@ -413,9 +433,32 @@ def album_get_info(req: Request):
 @method("album.getTopTags", notes="Discogs master/release styles then genres, else TheAudioDB genre, else "
                                   "MusicBrainz release-group tags+genres")
 def album_get_top_tags(req: Request):
-    data = resolve_album(req)
+    mbid, artist_p, album_p = req.get("mbid"), req.get("artist"), req.get("album")
+    if not mbid and not (artist_p and album_p):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    r = _resolver(req)
+    data = r.album_rg(artist=artist_p, album=album_p, mbid=mbid)
+    if not data:
+        raise not_found("album")
+    rg = data.get("release_group") or {}
+
+    def load_release(cache_only: bool = False) -> dict[str, Any] | None:
+        if data.get("release"):
+            return data["release"]
+        rel = r.release_for_rg(rg, cache_only=cache_only or req.app.config.upstream.offline)
+        if rel:
+            data["release"] = rel
+        return rel
+
+    block = tag_block(req, req.app.tag_sources.album(data, load_release=load_release if rg else None),
+                      100, with_count=True)
     title, artist, _, _ = _album_names(data)
-    block = tag_block(req, req.app.tag_sources.album(data), 100, with_count=True)
+    if (not title or not artist) and rg and not data.get("release"):
+        try:
+            load_release(cache_only=req.app.config.upstream.offline)
+        except UpstreamError:
+            pass
+        title, artist, _, _ = _album_names(data)
     return {"toptags": {**block, "@attr": {"artist": artist, "album": title}}}
 
 
@@ -506,7 +549,7 @@ def track_get_info(req: Request):
 @method("track.getCorrection")
 def track_get_correction(req: Request):
     artist, track = req.require("artist"), req.require("track")
-    rec = _resolver(req).track(artist=artist, track=track)
+    rec = _resolver(req).track_summary(artist=artist, track=track)
     if not rec:
         raise not_found("track")
     name, a = _track_core(rec)
@@ -521,7 +564,7 @@ def track_get_correction(req: Request):
 
 @method("track.getSimilar", support="approximate", notes="ListenBrainz Labs similar recordings")
 def track_get_similar(req: Request):
-    rec = resolve_track(req)
+    rec = resolve_track_summary(req)
     name, artist = _track_core(rec)
     limit = req.int("limit", 100, minimum=1, maximum=250)
     rows = []

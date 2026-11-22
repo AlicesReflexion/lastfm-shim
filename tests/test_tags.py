@@ -35,6 +35,8 @@ class AlbumTagTests(unittest.TestCase):
         self.assertEqual(top["tag"][0]["url"], "https://www.last.fm/tag/euro+house")  # standard meaning kept
         self.assertEqual(top["@attr"], {"artist": "Cher", "album": "Believe"})
         self.assertNotIn("source", top)  # strict shape unless opted in
+        # Master link on release-group satisfied tags without fetching the full MB release.
+        self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_REL}"), [])
         _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
         self.assertEqual([t["name"] for t in body["album"]["tags"]["tag"]],
                          ["euro house", "synth-pop", "electronic", "pop"])
@@ -103,6 +105,55 @@ class AlbumTagTests(unittest.TestCase):
         app = make_app(self.t, upstream={"discogs_enabled": False})
         call(app, "album.getTopTags", artist="Cher", album="Believe")
         self.assertEqual(self.t.urls(DG), [])
+        self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_REL}"), [])
+
+    def test_album_warm_does_not_probe_release_endpoint_with_rg_mbid(self):
+        self.link_rg("https://www.discogs.com/master/3334")
+        self.t.add_json(f"{DG}/masters/3334", master(3334, ["Synth-pop"], ["Electronic"]))
+        app = make_app(self.t, upstream={"discogs_request_budget": 0})
+        try:
+            call(app, "album.getTopTags", artist="Cher", album="Believe")
+            # Zero budget must not fetch the full MB release during the request.
+            self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_REL}"), [])
+            self.assertEqual(app.sync.flush(), 1)
+            self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_RG}"), [])
+            # Master supplied tags during warming, so the warmer must not fetch the release either.
+            self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_REL}"), [])
+            _, body = call(app, "album.getTopTags", artist="Cher", album="Believe", tagsources=1)
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "discogs")
+        finally:
+            app.close()
+
+    def test_album_get_top_tags_preserves_release_edition_warm_and_attrs(self):
+        # Edition 2 has a Discogs release link, while the canonical release has none.
+        rel_later = {
+            "id": F.BELIEVE_REL_LATER, "title": "Believe (Deluxe)", "status": "Official", "date": "2000-01-01",
+            "artist-credit": self.rg["artist-credit"], "release-group": {"id": F.BELIEVE_RG, "title": "Believe"},
+            "relations": [rel("https://www.discogs.com/release/777")],
+        }
+        self.t.add_json(f"{F.MB}/release/{F.BELIEVE_REL_LATER}", rel_later)
+        self.t.add_json(f"{DG}/releases/777", {"id": 777, "styles": ["Club"], "genres": ["Electronic"]})
+        app = make_app(self.t, upstream={"discogs_request_budget": 0})
+        try:
+            _, body = call(app, "album.getTopTags", mbid=F.BELIEVE_REL_LATER)
+            self.assertEqual(body["toptags"]["@attr"], {"artist": "Cher", "album": "Believe (Deluxe)"})
+            self.assertEqual(app.sync.flush(), 1)
+            _, body = call(app, "album.getTopTags", mbid=F.BELIEVE_REL_LATER, tagsources=1)
+            self.assertEqual([t["name"] for t in body["toptags"]["tag"]], ["club", "electronic"])
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "discogs")
+        finally:
+            app.close()
+
+        # Missing release-group title/artist-credit falls back to release attributes.
+        rg_blank = dict(self.rg, title="", **{"artist-credit": []}, relations=[rel("https://www.discogs.com/master/3334")])
+        self.t.add_json(f"{F.MB}/release-group/{F.BELIEVE_RG}", rg_blank)
+        self.t.add_json(f"{DG}/masters/3334", master(3334, ["Synth-pop"], ["Electronic"]))
+        app2 = make_app(self.t)
+        try:
+            _, body = call(app2, "album.getTopTags", artist="Cher", album="Believe")
+            self.assertEqual(body["toptags"]["@attr"], {"artist": "Cher", "album": "Believe"})
+        finally:
+            app2.close()
 
     def test_personal_tags_untouched(self):
         self.link_rg("https://www.discogs.com/master/3334")

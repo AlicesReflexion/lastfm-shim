@@ -403,6 +403,14 @@ class HttpClient:
         404s and failures), i.e. without any network request."""
         return self.app.store.cache_get(self._key(method, self._full_url(url, params), None)) is not None
 
+    def cache_peek(self, url: str, params: dict[str, Any] | None = None, method: str = "GET"
+                   ) -> tuple[bool, Any | None]:
+        """Return (is_hit, value) without touching the network; cached 404/failure is (True, None)."""
+        hit = self.app.store.cache_get(self._key(method, self._full_url(url, params), None))
+        if hit is None:
+            return False, None
+        return True, (None if hit in (NOT_FOUND, FAILED) else hit)
+
     def get_json(self, service: str, url: str, params: dict[str, Any] | None = None, *, ttl: int | None = None,
                  method: str = "GET", json_body: Any = None, headers: dict[str, str] | None = None,
                  cache: bool = True, cache_only: bool = False, retries: int = 2,
