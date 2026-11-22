@@ -127,7 +127,7 @@ API call makes at most `upstream.discogs_request_budget` (default 2) uncached Di
 The rest are queued once for the background worker. Until the worker has fetched them, an
 artist's tags are counted over the albums cached so far, or come from the fallback sources.
 Repeated calls can therefore show more tags during the first minute or so. Cached lookups last
-`upstream.cache_ttl` (7 days). Track tags (`track.getInfo`, `track.getTopTags`) are still
+`upstream.cache_ttl` (30 days, with stale-while-revalidate via `upstream.stale_ttl`). Track tags (`track.getInfo`, `track.getTopTags`) are still
 MusicBrainz tags. Personal tags (`*.getTags`, `*.addTags`, `*.removeTag`,
 `user.getPersonalTags`) are local and unaffected.
 

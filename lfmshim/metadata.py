@@ -235,8 +235,11 @@ class Resolver:
                 self._remember("artist-name:" + chosen, entry["name"])
         if not chosen:
             return None
-        hit, cached = self.mb.artist_cached(chosen)
+        hit, cached, is_stale = self.mb.artist_cached(chosen)
         if hit:
+            if cached and is_stale and not cache_only and not self.cfg.offline:
+                # Route through normal lookup so stale positive data schedules SWR.
+                self.mb.artist(chosen)
             return {"id": cached["id"], "name": cached["name"]} if cached else None
         if entry and entry.get("name"):
             return {"id": chosen, "name": entry["name"]}
@@ -279,8 +282,10 @@ class Resolver:
         """Resolve an album without fetching its full release unless needed (for tag-only calls)."""
         if mbid and is_mbid(mbid):
             low = mbid.lower()
-            cached_rg = self.mb.release_group(low, cache_only=True)
-            if cached_rg:
+            hit, cached_rg, is_stale = self.mb.release_group_cached(low)
+            if hit and cached_rg:
+                if is_stale and not cache_only and not self.cfg.offline:
+                    self.mb.release_group(low)
                 return {"release_group": cached_rg, "release": {}}
             release = self.mb.release(low, cache_only=cache_only)
             if release:
@@ -312,8 +317,10 @@ class Resolver:
         """Returns {"release_group": rg, "release": release-with-tracks} or None."""
         if mbid and is_mbid(mbid):
             mbid = mbid.lower()
-            cached_rg = self.mb.release_group(mbid, cache_only=True)
-            if cached_rg:
+            hit, cached_rg, is_stale = self.mb.release_group_cached(mbid)
+            if hit and cached_rg:
+                if is_stale and not cache_only and not self.cfg.offline:
+                    self.mb.release_group(mbid)
                 return self._with_release(cached_rg, cache_only)
             release = self.mb.release(mbid, cache_only=cache_only)
             if release:
@@ -406,8 +413,10 @@ class Resolver:
                 summary = self._remember_track_summary(entry)
         if not chosen:
             return None
-        hit, cached = self.mb.recording_cached(chosen)
+        hit, cached, is_stale = self.mb.recording_cached(chosen)
         if hit:
+            if cached and is_stale and not cache_only and not self.cfg.offline:
+                self.mb.recording(chosen)
             return cached
         if summary is not None:
             return summary

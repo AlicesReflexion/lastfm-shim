@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from typing import Any
 
 from ..errors import UpstreamError
+from .http import FAILED, NOT_FOUND
 
 log = logging.getLogger("lfmshim.upstream")
 
@@ -38,26 +40,172 @@ class ListenBrainz:
         self.cfg = cfg
         self.api = cfg.api_url.rstrip("/")
         self.labs = cfg.labs_url.rstrip("/")
+        self._pop_locks_guard = threading.Lock()
+        self._pop_locks: dict[str, threading.Lock] = {}
+        self._pop_swr_lock = threading.Lock()
+        self._pop_swr_inflight: set[tuple[str, str]] = set()
+        self._pop_swr_cooldown: dict[tuple[str, str], float] = {}
 
     # ---- popularity --------------------------------------------------------
-    def _popularity(self, entity: str, field: str, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
-        mbids = [m for m in dict.fromkeys(mbids) if m]
-        if not mbids:
-            return {}
+    def _pop_key(self, entity: str, mbid: str) -> str:
+        return f"lbpop:{entity}:{mbid}"
+
+    def _pop_lock(self, entity: str) -> threading.Lock:
+        with self._pop_locks_guard:
+            return self._pop_locks.setdefault(entity, threading.Lock())
+
+    def _prune_pop_cooldown(self, now: float) -> None:
+        if len(self._pop_swr_cooldown) > 512:
+            self._pop_swr_cooldown = {k: v for k, v in self._pop_swr_cooldown.items() if v > now}
+            while len(self._pop_swr_cooldown) > 512:
+                self._pop_swr_cooldown.pop(next(iter(self._pop_swr_cooldown)))
+
+    def _read_legacy_popularity(self, entity: str, field: str, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
+        """Read pre-upgrade HTTP-cached popularity batches (for seamless offline upgrades)."""
         out: dict[str, dict[str, int]] = {}
         for i in range(0, len(mbids), 100):
             chunk = mbids[i:i + 100]
-            try:
-                data = self.http.get_json("listenbrainz", f"{self.api}/1/popularity/{entity}", method="POST",
-                                          json_body={f"{field}s": chunk}, ttl=ttl, optional=True)
-            except UpstreamError as exc:
-                log.info("listenbrainz popularity failed: %s", exc)
+            data = self.http.get_json("listenbrainz", f"{self.api}/1/popularity/{entity}", method="POST",
+                                      json_body={f"{field}s": chunk}, ttl=ttl, cache_only=True, optional=True)
+            if data is None:
                 continue
             for row in _flatten(data):
                 mbid = row.get(field)
                 if mbid:
                     out[mbid] = {"listeners": int(row.get("total_user_count") or 0),
                                  "playcount": int(row.get("total_listen_count") or 0)}
+        return out
+
+    def _fetch_popularity_chunks(self, entity: str, field: str, mbids: list[str], ttl: int,
+                                 *, overwrite_on_failure: bool = True) -> tuple[dict[str, dict[str, int]], set[str]]:
+        store = self.http.app.store
+        out: dict[str, dict[str, int]] = {}
+        failed_mbids: set[str] = set()
+        for i in range(0, len(mbids), 100):
+            chunk = mbids[i:i + 100]
+            try:
+                data = self.http.get_json("listenbrainz", f"{self.api}/1/popularity/{entity}", method="POST",
+                                          json_body={f"{field}s": chunk}, cache=False, optional=True)
+            except UpstreamError as exc:
+                log.info("listenbrainz popularity failed: %s", exc)
+                data = None
+            if data is None:
+                failed_mbids.update(chunk)
+                if overwrite_on_failure:
+                    for m in chunk:
+                        store.cache_put(self._pop_key(entity, m), FAILED, self.http.cfg.failure_cache_ttl)
+                continue
+            found: dict[str, dict[str, int]] = {}
+            for row in _flatten(data):
+                mbid = row.get(field)
+                if mbid:
+                    found[mbid] = {"listeners": int(row.get("total_user_count") or 0),
+                                   "playcount": int(row.get("total_listen_count") or 0)}
+            for m in chunk:
+                if m in found:
+                    val = found[m]
+                    store.cache_put(self._pop_key(entity, m), val, ttl)
+                    out[m] = val
+                else:
+                    store.cache_put(self._pop_key(entity, m), NOT_FOUND, min(ttl, self.http.cfg.negative_cache_ttl))
+        return out, failed_mbids
+
+    def _schedule_pop_swr(self, entity: str, field: str, stale_mbids: list[str], ttl: int) -> None:
+        now = self.http.app.clock()
+        claimed: list[str] = []
+        with self._pop_swr_lock:
+            self._prune_pop_cooldown(now)
+            for m in stale_mbids:
+                k = (entity, m)
+                if k in self._pop_swr_inflight:
+                    continue
+                if self._pop_swr_cooldown.get(k, 0.0) > now:
+                    continue
+                self._pop_swr_inflight.add(k)
+                claimed.append(m)
+        if not claimed:
+            return
+
+        def _run() -> None:
+            failed: set[str] = set(claimed)
+            try:
+                store = self.http.app.store
+                with self._pop_lock(entity):
+                    still_stale = [m for m in claimed if store.cache_get(self._pop_key(entity, m)) is None]
+                    if not still_stale:
+                        failed = set()
+                    else:
+                        _, failed = self._fetch_popularity_chunks(
+                            entity, field, still_stale, ttl, overwrite_on_failure=False
+                        )
+            finally:
+                end_now = self.http.app.clock()
+                with self._pop_swr_lock:
+                    self._prune_pop_cooldown(end_now)
+                    for m in claimed:
+                        k = (entity, m)
+                        self._pop_swr_inflight.discard(k)
+                        if m in failed:
+                            self._pop_swr_cooldown[k] = end_now + self.http.cfg.failure_cache_ttl
+                        else:
+                            self._pop_swr_cooldown.pop(k, None)
+
+        if not self.http.submit_background(_run):
+            with self._pop_swr_lock:
+                for m in claimed:
+                    self._pop_swr_inflight.discard((entity, m))
+
+    def _popularity(self, entity: str, field: str, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
+        mbids = [m for m in dict.fromkeys(mbids) if m]
+        if not mbids:
+            return {}
+        store = self.http.app.store
+        stale_window = self.http._stale_window(ttl)
+        out: dict[str, dict[str, int]] = {}
+        missing: list[str] = []
+        stale: list[str] = []
+        for m in mbids:
+            hit, is_stale = store.cache_get_with_stale(self._pop_key(entity, m), stale_window)
+            if hit is None:
+                missing.append(m)
+            elif hit in (FAILED, NOT_FOUND):
+                if is_stale:
+                    missing.append(m)
+            elif isinstance(hit, dict):
+                out[m] = hit
+                if is_stale:
+                    stale.append(m)
+        if stale and not self.http.cfg.offline:
+            self._schedule_pop_swr(entity, field, stale, ttl)
+        if missing:
+            legacy = self._read_legacy_popularity(entity, field, mbids, ttl)
+            if legacy:
+                still_missing: list[str] = []
+                for m in missing:
+                    if m in legacy:
+                        out[m] = legacy[m]
+                        store.cache_put(self._pop_key(entity, m), legacy[m], ttl)
+                    else:
+                        still_missing.append(m)
+                missing = still_missing
+        if missing and not self.http.cfg.offline:
+            with self._pop_lock(entity):
+                # Re-check under the entity lock so concurrent cold lookups coalesce.
+                truly_missing: list[str] = []
+                for m in missing:
+                    hit, is_stale = store.cache_get_with_stale(self._pop_key(entity, m), stale_window)
+                    if hit is None:
+                        truly_missing.append(m)
+                    elif hit in (FAILED, NOT_FOUND):
+                        if is_stale:
+                            truly_missing.append(m)
+                    elif isinstance(hit, dict):
+                        out[m] = hit
+                if truly_missing:
+                    fetched, _ = self._fetch_popularity_chunks(
+                        entity, field, truly_missing, ttl, overwrite_on_failure=True
+                    )
+                    out.update(fetched)
         return out
 
     def artist_popularity(self, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:

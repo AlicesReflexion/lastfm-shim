@@ -118,7 +118,10 @@ class UpstreamConfig:
     discogs_request_budget: int = 2
     # Distinct studio albums sampled for an artist's Discogs-derived tags.
     discogs_artist_albums: int = 10
-    cache_ttl: int = 7 * 24 * 3600
+    cache_ttl: int = 30 * 24 * 3600
+    # Serve expired positive cache entries immediately while refreshing in the
+    # background for up to stale_ttl seconds past expiry (0 disables SWR).
+    stale_ttl: int = 30 * 24 * 3600
     negative_cache_ttl: int = 24 * 3600
     popularity_cache_ttl: int = 24 * 3600
     # Resolve MBIDs/cover art for new scrobbles in the background (reads only).
@@ -205,6 +208,8 @@ class Config:
             raise ConfigError("api.accept_unknown_sessions requires api.default_user")
         if self.upstream.discogs_request_budget < 0 or self.upstream.discogs_artist_albums < 0:
             raise ConfigError("upstream.discogs_request_budget and discogs_artist_albums must be >= 0")
+        if self.upstream.stale_ttl < 0:
+            raise ConfigError("upstream.stale_ttl must be >= 0")
         if (self.listenbrainz.scrobble or self.listenbrainz.feedback) and not (
             self.listenbrainz.token or self.listenbrainz.token_file
         ):

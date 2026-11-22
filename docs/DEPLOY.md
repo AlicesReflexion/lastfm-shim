@@ -114,8 +114,10 @@ tokens are stored as SHA-256 digests; passwords as salted PBKDF2.
 | ListenBrainz | 2 requests/s, honours 429 + `X-RateLimit-Reset-In` |
 | Cover Art Archive, Wikipedia, Wikidata | 5 requests/s |
 
-Successful responses are cached for 7 days (popularity for 1 day) and 404s for 1 day, in
-SQLite. In a live check (2026-11-19), a cold `artist.getInfo` made about 8 upstream requests and
+Successful responses are cached for 30 days (`upstream.cache_ttl`, popularity for 1 day) and 404s for
+1 day, in SQLite (with an in-memory LRU). Positive entries past their TTL are served immediately
+while refreshed in the background for up to `min(upstream.stale_ttl, ttl)` seconds (stale-while-revalidate;
+set `upstream.stale_ttl = 0` to disable). In a live check (2026-11-19), a cold `artist.getInfo` made about 8 upstream requests and
 took about 3.5 s. A cold `track.getInfo` took 4–10 s, because MusicBrainz pacing serialises the
 artist search, recording search(es) and lookup. Cached responses are immediate, and background
 enrichment warms the cache for everything you scrobble. Enrichment sources (ListenBrainz popularity

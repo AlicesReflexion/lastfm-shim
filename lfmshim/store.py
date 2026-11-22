@@ -7,6 +7,7 @@ Secrets are stored only as salted hashes (passwords) or SHA-256 digests
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import hashlib
 import hmac
 import json
@@ -139,6 +140,9 @@ def verify_password(password: str, stored: str | None) -> bool:
 
 
 class Store:
+    CACHE_LRU_SIZE = 1024
+    CACHE_LRU_MAX_BYTES = 8 * 1024 * 1024
+
     def __init__(self, path: str | os.PathLike, clock: Callable[[], float] = time.time):
         self.path = str(path)
         if self.path != ":memory:":
@@ -146,6 +150,8 @@ class Store:
         self.clock = clock
         self._lock = threading.RLock()
         self._tx_depth = 0
+        self._cache_lru: OrderedDict[str, tuple[int, str]] = OrderedDict()
+        self._cache_lru_bytes = 0
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         with self._lock:
@@ -197,6 +203,8 @@ class Store:
             except BaseException:
                 self._tx_depth = 0
                 self._db.execute("ROLLBACK")
+                self._cache_lru.clear()
+                self._cache_lru_bytes = 0
                 raise
             self._tx_depth = 0
             self._db.execute("COMMIT")
@@ -508,15 +516,61 @@ class Store:
         return self._one("SELECT COUNT(*) AS n FROM outbox")["n"]
 
     # ---- cache -----------------------------------------------------------
+    def _lru_put(self, key: str, expires: int, raw: str) -> None:
+        old = self._cache_lru.pop(key, None)
+        if old is not None:
+            self._cache_lru_bytes -= len(old[1])
+        size = len(raw)
+        if size > self.CACHE_LRU_MAX_BYTES:
+            return
+        self._cache_lru[key] = (expires, raw)
+        self._cache_lru_bytes += size
+        while len(self._cache_lru) > self.CACHE_LRU_SIZE or self._cache_lru_bytes > self.CACHE_LRU_MAX_BYTES:
+            _, (_, evicted) = self._cache_lru.popitem(last=False)
+            self._cache_lru_bytes -= len(evicted)
+
+    def cache_get_with_stale(self, key: str, max_stale: int = 0) -> tuple[Any | None, bool]:
+        """Return (value, is_stale). Fresh hits return (val, False); entries expired
+        by <= max_stale seconds return (val, True); misses return (None, False)."""
+        now = self.now()
+        raw: str | None = None
+        expires = 0
+        with self._lock:
+            entry = self._cache_lru.get(key)
+            if entry is not None:
+                expires, raw = entry
+                self._cache_lru.move_to_end(key)
+            else:
+                row = self._db.execute("SELECT value, expires FROM http_cache WHERE key=?", (key,)).fetchone()
+                if row is not None:
+                    raw = row["value"]
+                    expires = int(row["expires"])
+                    self._lru_put(key, expires, raw)
+        if raw is None:
+            return None, False
+        if expires >= now:
+            return json.loads(raw), False
+        if max_stale > 0 and expires + max_stale >= now:
+            return json.loads(raw), True
+        return None, False
+
     def cache_get(self, key: str) -> Any | None:
-        row = self._one("SELECT value, expires FROM http_cache WHERE key=?", (key,))
-        if row is None or row["expires"] < self.now():
-            return None
-        return json.loads(row["value"])
+        val, is_stale = self.cache_get_with_stale(key, max_stale=0)
+        return None if is_stale else val
 
     def cache_put(self, key: str, value: Any, ttl: int) -> None:
-        self._exec("INSERT OR REPLACE INTO http_cache(key, expires, value) VALUES(?,?,?)",
-                   (key, self.now() + ttl, json.dumps(value)))
+        raw = json.dumps(value)
+        expires = self.now() + ttl
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO http_cache(key, expires, value) VALUES(?,?,?)",
+                             (key, expires, raw))
+            self._lru_put(key, expires, raw)
 
-    def cache_purge(self) -> int:
-        return self._exec("DELETE FROM http_cache WHERE expires < ?", (self.now(),)).rowcount
+    def cache_purge(self, grace: int = 0) -> int:
+        cutoff = self.now() - max(0, grace)
+        with self._lock:
+            for k in [k for k, (exp, _) in self._cache_lru.items() if exp < cutoff]:
+                evicted = self._cache_lru.pop(k, None)
+                if evicted is not None:
+                    self._cache_lru_bytes -= len(evicted[1])
+            return self._db.execute("DELETE FROM http_cache WHERE expires < ?", (cutoff,)).rowcount

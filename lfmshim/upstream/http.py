@@ -4,6 +4,7 @@ persistent response cache (including negative caching of 404s)."""
 from __future__ import annotations
 
 from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 import gzip
 import hashlib
@@ -537,6 +538,12 @@ class HttpClient:
         self._inflight_wait: dict[str, tuple[RateLimiter, list[Any]]] = {}
         self._inflight_fg: dict[str, int] = {}
         self._inflight_lock = threading.Lock()
+        self._swr_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="lfmshim-swr")
+        self._swr_lock = threading.Lock()
+        self._swr_inflight: set[str] = set()
+        self._swr_futures: set[Future[Any]] = set()
+        self._swr_cooldown: dict[str, float] = {}
+        self._closed = False
 
     @contextmanager
     def background(self):
@@ -561,8 +568,101 @@ class HttpClient:
         return getattr(self._priority, "value", 0)
 
     def close(self) -> None:
+        with self._swr_lock:
+            self._closed = True
+        self._swr_pool.shutdown(wait=True, cancel_futures=True)
         if hasattr(self.transport, "close"):
             self.transport.close()
+
+    def flush_revalidations(self, timeout: float = 5.0) -> None:
+        """Wait for any currently queued background SWR refreshes to finish."""
+        deadline = time.monotonic() + timeout
+        while True:
+            with self._swr_lock:
+                pending = list(self._swr_futures)
+            if not pending:
+                return
+            for f in pending:
+                rem = max(0.0, deadline - time.monotonic())
+                try:
+                    f.result(timeout=rem)
+                except BaseException:
+                    pass
+                if time.monotonic() >= deadline:
+                    return
+
+    def _prune_swr_cooldown(self, now: float) -> None:
+        if len(self._swr_cooldown) > 512:
+            self._swr_cooldown = {k: v for k, v in self._swr_cooldown.items() if v > now}
+            while len(self._swr_cooldown) > 512:
+                self._swr_cooldown.pop(next(iter(self._swr_cooldown)))
+
+    def submit_revalidation(self, dedupe_key: str, fn: Any) -> bool:
+        """Schedule one deduplicated background refresh if not already running or cooling down."""
+        now = self.app.clock()
+        with self._swr_lock:
+            if self._closed or self.cfg.offline or dedupe_key in self._swr_inflight:
+                return False
+            until = self._swr_cooldown.get(dedupe_key, 0.0)
+            if until > now:
+                return False
+            self._prune_swr_cooldown(now)
+            self._swr_inflight.add(dedupe_key)
+
+        def _run() -> None:
+            ok = False
+            try:
+                with self.background():
+                    ok = bool(fn())
+            except Exception as exc:
+                log.info("background revalidation %s failed: %s", dedupe_key, exc)
+                ok = False
+            finally:
+                with self._swr_lock:
+                    self._swr_inflight.discard(dedupe_key)
+                    if not ok:
+                        now_end = self.app.clock()
+                        self._prune_swr_cooldown(now_end)
+                        self._swr_cooldown[dedupe_key] = now_end + self.cfg.failure_cache_ttl
+                    else:
+                        self._swr_cooldown.pop(dedupe_key, None)
+
+        try:
+            fut = self._swr_pool.submit(_run)
+        except RuntimeError:
+            with self._swr_lock:
+                self._swr_inflight.discard(dedupe_key)
+            return False
+        with self._swr_lock:
+            self._swr_futures.add(fut)
+        fut.add_done_callback(lambda f: self._discard_swr_future(f))
+        return True
+
+    def submit_background(self, fn: Any) -> bool:
+        """Submit a background refresh task managed by the SWR pool without key deduplication."""
+        with self._swr_lock:
+            if self._closed or self.cfg.offline:
+                return False
+
+        def _run() -> None:
+            try:
+                with self.background():
+                    fn()
+            except Exception as exc:
+                log.info("background task failed: %s", exc)
+
+        try:
+            fut = self._swr_pool.submit(_run)
+        except RuntimeError:
+            return False
+        with self._swr_lock:
+            self._swr_futures.add(fut)
+        fut.add_done_callback(lambda f: self._discard_swr_future(f))
+        return True
+
+    def _discard_swr_future(self, fut: Future[Any]) -> None:
+        with self._swr_lock:
+            self._swr_futures.discard(fut)
 
     def _key(self, method: str, url: str, body: bytes | None) -> str:
         h = hashlib.sha256((method + " " + url).encode() + (body or b"")).hexdigest()
@@ -578,18 +678,52 @@ class HttpClient:
             url = url + ("&" if "?" in url else "?") + urlencode({k: v for k, v in params.items() if v is not None})
         return url
 
-    def is_cached(self, url: str, params: dict[str, Any] | None = None, method: str = "GET") -> bool:
-        """True when a GET would be answered from the cache (including cached
-        404s and failures), i.e. without any network request."""
-        return self.app.store.cache_get(self._key(method, self._full_url(url, params), None)) is not None
+    def _stale_window(self, ttl: int | None) -> int:
+        if self.cfg.stale_ttl <= 0:
+            return 0
+        eff_ttl = self.cfg.cache_ttl if ttl is None else ttl
+        return min(self.cfg.stale_ttl, max(0, eff_ttl))
 
-    def cache_peek(self, url: str, params: dict[str, Any] | None = None, method: str = "GET"
-                   ) -> tuple[bool, Any | None]:
-        """Return (is_hit, value) without touching the network; cached 404/failure is (True, None)."""
-        hit = self.app.store.cache_get(self._key(method, self._full_url(url, params), None))
+    def is_cached(self, url: str, params: dict[str, Any] | None = None, method: str = "GET",
+                  *, ttl: int | None = None) -> bool:
+        """True when a GET would be answered from the cache (including fresh
+        404s/failures or stale-while-revalidate positive entries)."""
+        hit, is_stale = self.app.store.cache_get_with_stale(
+            self._key(method, self._full_url(url, params), None), self._stale_window(ttl)
+        )
         if hit is None:
-            return False, None
-        return True, (None if hit in (NOT_FOUND, FAILED) else hit)
+            return False
+        return not is_stale or hit not in (NOT_FOUND, FAILED)
+
+    def cache_peek(self, url: str, params: dict[str, Any] | None = None, method: str = "GET",
+                   *, ttl: int | None = None) -> tuple[bool, Any | None, bool]:
+        """Return (is_hit, value, is_stale) without touching the network."""
+        hit, is_stale = self.app.store.cache_get_with_stale(
+            self._key(method, self._full_url(url, params), None), self._stale_window(ttl)
+        )
+        if hit is None:
+            return False, None, False
+        if hit in (NOT_FOUND, FAILED):
+            return (False, None, False) if is_stale else (True, None, False)
+        return True, hit, is_stale
+
+    def _revalidate_http(self, key: str, service: str, method: str, url: str, body: bytes | None,
+                         headers: dict[str, str], retries: int, timeout: float, ttl: int) -> bool:
+        with self._lock_for(key):
+            # Another thread may already have refreshed this key.
+            if self.app.store.cache_get(key) is not None:
+                return True
+            try:
+                value = self._fetch(service, method, url, body, headers, retries, timeout, inflight_key=key)
+            except UpstreamError as exc:
+                log.info("SWR refresh for %s failed: %s", service, exc)
+                # Keep the existing stale positive entry intact rather than overwriting with FAILED.
+                return False
+            if value is None:
+                self.app.store.cache_put(key, NOT_FOUND, min(ttl, self.cfg.negative_cache_ttl))
+            else:
+                self.app.store.cache_put(key, value, ttl)
+            return True
 
     def get_json(self, service: str, url: str, params: dict[str, Any] | None = None, *, ttl: int | None = None,
                  method: str = "GET", json_body: Any = None, headers: dict[str, str] | None = None,
@@ -607,9 +741,23 @@ class HttpClient:
         key = self._key(method, url, body)
         store = self.app.store
         if cache:
-            hit = store.cache_get(key)
+            hit, is_stale = store.cache_get_with_stale(key, self._stale_window(ttl))
             if hit is not None:
-                return None if hit in (NOT_FOUND, FAILED) else hit
+                if hit in (NOT_FOUND, FAILED):
+                    if not is_stale:
+                        return None
+                else:
+                    if is_stale and not cache_only and not self.cfg.offline:
+                        req_timeout = min(self.cfg.timeout, self.cfg.optional_timeout) if optional else self.cfg.timeout
+                        req_headers = dict(headers) if headers else {}
+                        req_retries = 0 if optional else retries
+                        self.submit_revalidation(
+                            key,
+                            lambda: self._revalidate_http(
+                                key, service, method, url, body, req_headers, req_retries, req_timeout, ttl
+                            ),
+                        )
+                    return hit
         if cache_only:
             return None
         if self.cfg.offline:

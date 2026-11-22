@@ -38,7 +38,8 @@ discogs_enabled = true                   # album/artist tags from Discogs styles
 # discogs_token_file = "C:/Users/me/.config/lfmshim/discogs-token"  # optional: 60 instead of 25 requests/min
 discogs_request_budget = 2               # uncached Discogs lookups one API call may wait for; rest run in background
 discogs_artist_albums = 10               # studio albums sampled for an artist's Discogs tags
-cache_ttl = 604800
+cache_ttl = 2592000                      # 30 days for metadata/covers/bios/Discogs
+stale_ttl = 2592000                      # serve stale positive cache while refreshing in background (0 = off)
 negative_cache_ttl = 86400
 popularity_cache_ttl = 86400
 enrich_scrobbles = true

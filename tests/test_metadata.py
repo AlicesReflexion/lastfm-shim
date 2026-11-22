@@ -758,11 +758,217 @@ class ArtistTests(unittest.TestCase):
             self.assertEqual(astatus, 200)
             self.assertEqual(abody["album"]["listeners"], "7000")
             self.assertEqual(abody["album"]["image"][0]["#text"], "https://coverartarchive.org/release/x/1-250.jpg")
+            # Pre-seed the track choice so _search_track doesn't pre-populate per-MBID popularity;
+            # mb.recording and LB popularity then run concurrently via trk_barrier.
+            app.store.cache_put("resolve:track:cher\x1fbelieve", F.BELIEVE_REC, 3600)
             tstatus, tbody = call(app, "track.getInfo", artist="Cher", track="Believe")
             self.assertEqual(tstatus, 200)
             self.assertEqual(tbody["track"]["listeners"], "500000")
         finally:
             app.close()
+
+    def test_per_mbid_popularity_cache_reuses_batch_results_and_swr(self):
+        clock = FakeClock()
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        app = make_app(t, clock)
+        try:
+            # Cold Nirvana lookup fetches batch [NIRVANA_US, NIRVANA_UK] to disambiguate;
+            # artist.getInfo must NOT make a second POST for [NIRVANA_US] alone.
+            _, body = call(app, "artist.getInfo", artist="Nirvana")
+            self.assertEqual(body["artist"]["mbid"], F.NIRVANA_US)
+            self.assertEqual(body["artist"]["stats"]["listeners"], "2000000")
+            self.assertEqual(len(t.urls("/1/popularity/artist")), 1)
+
+            # Batch requesting [NIRVANA_US, CHER] must only POST [CHER].
+            pop = app.lb.artist_popularity([F.NIRVANA_US, F.CHER], 3600)
+            self.assertEqual((pop[F.NIRVANA_US]["listeners"], pop[F.CHER]["listeners"]), (2000000, 900000))
+            pop_calls = [json.loads(b)["artist_mbids"] for _, u, _, b in t.calls if "/1/popularity/artist" in u]
+            self.assertEqual(pop_calls[-1], [F.CHER])
+
+            # Cold track.getInfo reuses popularity from disambiguation (only 1 POST).
+            _, tbody = call(app, "track.getInfo", artist="Cher", track="Believe")
+            self.assertEqual(tbody["track"]["listeners"], "500000")
+            self.assertEqual(len(t.urls("/1/popularity/recording")), 1)
+
+            # Advance clock past popularity_cache_ttl (within stale_ttl): returns stale immediately
+            # and refreshes in the background without overwriting on refresh failure.
+            clock.t += app.config.upstream.popularity_cache_ttl + 10
+            t.add_json(f"{F.LB}/1/popularity/artist", {}, status=500, method="POST")
+            stale_pop = app.lb.artist_popularity([F.CHER], app.config.upstream.popularity_cache_ttl)
+            self.assertEqual(stale_pop[F.CHER]["listeners"], 900000)
+            app.http.flush_revalidations()
+            # Failed SWR must NOT overwrite the valid stale entry with FAILED.
+            still_stale = app.lb.artist_popularity([F.CHER], app.config.upstream.popularity_cache_ttl)
+            self.assertEqual(still_stale[F.CHER]["listeners"], 900000)
+
+            # Advance past failure cooldown and serve updated count -> SWR updates cache.
+            clock.t += app.config.upstream.failure_cache_ttl + 5
+            t.add_json(f"{F.LB}/1/popularity/artist",
+                       [{"artist_mbid": F.CHER, "total_user_count": 950000, "total_listen_count": 26000000}],
+                       method="POST")
+            app.lb.artist_popularity([F.CHER], app.config.upstream.popularity_cache_ttl)
+            app.http.flush_revalidations()
+            refreshed = app.lb.artist_popularity([F.CHER], app.config.upstream.popularity_cache_ttl)
+            self.assertEqual(refreshed[F.CHER]["listeners"], 950000)
+        finally:
+            app.close()
+
+    def test_http_stale_while_revalidate_and_store_lru(self):
+        clock = FakeClock()
+        version = [1]
+
+        def artist_v(m, u, h, b):
+            return 200, dict(F.cher_artist(), disambiguation=f"v{version[0]}")
+
+        t = FakeTransport().add(f"{F.MB}/artist/{F.CHER}", artist_v)
+        app = make_app(t, clock)
+        try:
+            # Verify Store LRU returns independent decoded copies (mutation-safe).
+            a1 = app.mb.artist(F.CHER)
+            self.assertEqual(a1["disambiguation"], "v1")
+            a1["disambiguation"] = "mutated"
+            self.assertEqual(app.mb.artist(F.CHER)["disambiguation"], "v1")
+            self.assertEqual(len(t.calls), 1)
+
+            # Advance past cache_ttl (30d) but within stale_ttl: serves v1 immediately and refreshes to v2.
+            version[0] = 2
+            clock.t += app.config.upstream.cache_ttl + 10
+            stale = app.mb.artist(F.CHER)
+            self.assertEqual(stale["disambiguation"], "v1")
+            app.http.flush_revalidations()
+            self.assertEqual(len(t.calls), 2)
+            self.assertEqual(app.mb.artist(F.CHER)["disambiguation"], "v2")
+
+            # Stale 404 is NOT served stale: once negative_cache_ttl expires, it re-fetches synchronously.
+            missing = "00000000-0000-0000-0000-000000000404"
+            t.add_json(f"{F.MB}/artist/{missing}", {}, status=404)
+            self.assertIsNone(app.mb.artist(missing))
+            clock.t += app.config.upstream.negative_cache_ttl + 10
+            t.add_json(f"{F.MB}/artist/{missing}", dict(F.cher_artist(), id=missing, name="Appeared"))
+            self.assertEqual(app.mb.artist(missing)["name"], "Appeared")
+
+            # Past cache_ttl + stale_ttl, entry is too old and re-fetches synchronously.
+            version[0] = 3
+            clock.t += app.config.upstream.cache_ttl + app.config.upstream.stale_ttl + 10
+            self.assertEqual(app.mb.artist(F.CHER)["disambiguation"], "v3")
+
+            # Transaction rollback clears LRU so it cannot diverge from SQLite.
+            try:
+                with app.store.transaction():
+                    app.store.cache_put("tx:key", {"v": 1}, 3600)
+                    raise RuntimeError("abort")
+            except RuntimeError:
+                pass
+            self.assertIsNone(app.store.cache_get("tx:key"))
+
+            # Stale summary peek schedules SWR when online, and serves stale without refresh when offline.
+            app.store.cache_put("resolve:artist:cher", F.CHER, 10**8)
+            version[0] = 4
+            clock.t += app.config.upstream.cache_ttl + 10
+            app.config.upstream.offline = True
+            n_before = len(t.calls)
+            self.assertEqual(app.resolver.artist_summary(name="Cher")["id"], F.CHER)
+            app.http.flush_revalidations()
+            self.assertEqual(len(t.calls), n_before)
+            app.config.upstream.offline = False
+            self.assertEqual(app.resolver.artist_summary(name="Cher")["id"], F.CHER)
+            app.http.flush_revalidations()
+            self.assertEqual(len(t.calls), n_before + 1)
+            self.assertEqual(app.mb.artist(F.CHER)["disambiguation"], "v4")
+
+            # LRU byte cap evicts oldest entries cleanly.
+            app.store.CACHE_LRU_MAX_BYTES = 100
+            for i in range(5):
+                app.store.cache_put(f"lru:{i}", {"pad": "x" * 30}, 3600)
+            self.assertLessEqual(app.store._cache_lru_bytes, 100)
+            self.assertEqual(app.store.cache_get("lru:0"), {"pad": "x" * 30})  # still in SQLite
+        finally:
+            app.close()
+
+    def test_popularity_concurrent_coalesce_overlap_zero_and_legacy_offline(self):
+        clock = FakeClock()
+        # 1) Concurrent cold misses coalesce: only 1 POST even if a second would fail.
+        started = threading.Event()
+        release = threading.Event()
+        calls = [0]
+
+        def first_ok_second_fail(m, u, h, b):
+            calls[0] += 1
+            if calls[0] == 1:
+                started.set()
+                release.wait(timeout=3.0)
+                return 200, [{"artist_mbid": F.CHER, "total_user_count": 900, "total_listen_count": 1000}]
+            return 500, {}
+
+        t = FakeTransport().add(f"{F.LB}/1/popularity/artist", first_ok_second_fail, method="POST")
+        app = make_app(t, clock)
+        try:
+            r1: list = []
+            r2: list = []
+            t1 = threading.Thread(target=lambda: r1.append(app.lb.artist_popularity([F.CHER], 3600)))
+            t1.start()
+            self.assertTrue(started.wait(timeout=2.0))
+            t2 = threading.Thread(target=lambda: r2.append(app.lb.artist_popularity([F.CHER], 3600)))
+            t2.start()
+            threading.Event().wait(0.03)
+            release.set()
+            t1.join(timeout=3.0)
+            t2.join(timeout=3.0)
+            self.assertEqual(calls[0], 1)
+            self.assertEqual(r1[0][F.CHER]["listeners"], 900)
+            self.assertEqual(r2[0][F.CHER]["listeners"], 900)
+        finally:
+            app.close()
+
+        # 2) Explicit zero counts vs omitted MBIDs behave identically cold and warm;
+        # overlapping stale batches [A, B] and [A] deduplicate and share cooldown per MBID.
+        zero_id = "00000000-0000-0000-0000-000000000000"
+        omit_id = "00000000-0000-0000-0000-000000000001"
+        clock2 = FakeClock()
+        t2 = FakeTransport().add_json(
+            f"{F.LB}/1/popularity/artist",
+            [{"artist_mbid": F.CHER, "total_user_count": 10, "total_listen_count": 20},
+             {"artist_mbid": zero_id, "total_user_count": 0, "total_listen_count": 0}],
+            method="POST",
+        )
+        app2 = make_app(t2, clock2)
+        try:
+            cold = app2.lb.artist_popularity([F.CHER, zero_id, omit_id], 3600)
+            warm = app2.lb.artist_popularity([F.CHER, zero_id, omit_id], 3600)
+            self.assertEqual(cold, warm)
+            self.assertIn(zero_id, warm)
+            self.assertEqual(warm[zero_id], {"listeners": 0, "playcount": 0})
+            self.assertNotIn(omit_id, warm)
+            self.assertEqual(len(t2.calls), 1)
+
+            # Expire past TTL (within capped stale window = min(stale_ttl, ttl) = 3600s).
+            clock2.t += 3610
+            t2.add_json(f"{F.LB}/1/popularity/artist", {}, status=500, method="POST")
+            # Overlapping [CHER, zero_id] fails -> puts both on per-MBID cooldown; [CHER] must NOT re-trigger.
+            app2.lb.artist_popularity([F.CHER, zero_id], 3600)
+            app2.http.flush_revalidations()
+            n_after_fail = len(t2.calls)
+            app2.lb.artist_popularity([F.CHER], 3600)
+            app2.http.flush_revalidations()
+            self.assertEqual(len(t2.calls), n_after_fail)
+        finally:
+            app2.close()
+
+        # 3) Legacy HTTP-cached popularity batch still works offline after upgrade.
+        clock3 = FakeClock()
+        t3 = FakeTransport()
+        app3 = make_app(t3, clock3)
+        try:
+            url = f"{F.LB}/1/popularity/artist"
+            body = json.dumps({"artist_mbids": [F.CHER]}, separators=(",", ":")).encode()
+            legacy_key = app3.http._key("POST", url, body)
+            app3.store.cache_put(legacy_key, [{"artist_mbid": F.CHER, "total_user_count": 42,
+                                               "total_listen_count": 99}], 3600)
+            app3.config.upstream.offline = True
+            res = app3.lb.artist_popularity([F.CHER], 3600)
+            self.assertEqual(res[F.CHER], {"listeners": 42, "playcount": 99})
+        finally:
+            app3.close()
 
     def test_merged_mbid_refetches_enrichment_for_canonical_id(self):
         # Artist, album, and track search return an old/merged MBID, while MB

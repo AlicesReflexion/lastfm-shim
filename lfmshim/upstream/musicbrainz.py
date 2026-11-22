@@ -58,7 +58,7 @@ class MusicBrainz:
             q += " AND status:official AND primarytype:album"
         return self.search("recording", q, limit, 0, **kw)
 
-    def _peek(self, path: str, params: dict[str, Any] | None = None) -> tuple[bool, Any | None]:
+    def _peek(self, path: str, params: dict[str, Any] | None = None) -> tuple[bool, Any | None, bool]:
         p = {"fmt": "json"}
         p.update(params or {})
         return self.http.cache_peek(f"{self.base}/{path}", p)
@@ -67,11 +67,14 @@ class MusicBrainz:
     def artist(self, mbid: str, **kw) -> dict[str, Any] | None:
         return self._get(f"artist/{mbid}", {"inc": "url-rels+tags+genres+aliases"}, **kw)
 
-    def artist_cached(self, mbid: str) -> tuple[bool, dict[str, Any] | None]:
+    def artist_cached(self, mbid: str) -> tuple[bool, dict[str, Any] | None, bool]:
         return self._peek(f"artist/{mbid}", {"inc": "url-rels+tags+genres+aliases"})
 
     def release_group(self, mbid: str, **kw) -> dict[str, Any] | None:
         return self._get(f"release-group/{mbid}", {"inc": "artist-credits+tags+genres+url-rels+releases"}, **kw)
+
+    def release_group_cached(self, mbid: str) -> tuple[bool, dict[str, Any] | None, bool]:
+        return self._peek(f"release-group/{mbid}", {"inc": "artist-credits+tags+genres+url-rels+releases"})
 
     def release(self, mbid: str, **kw) -> dict[str, Any] | None:
         return self._get(f"release/{mbid}",
@@ -81,7 +84,7 @@ class MusicBrainz:
         return self._get(f"recording/{mbid}",
                          {"inc": "artist-credits+releases+release-groups+tags+genres+url-rels"}, **kw)
 
-    def recording_cached(self, mbid: str) -> tuple[bool, dict[str, Any] | None]:
+    def recording_cached(self, mbid: str) -> tuple[bool, dict[str, Any] | None, bool]:
         return self._peek(f"recording/{mbid}",
                           {"inc": "artist-credits+releases+release-groups+tags+genres+url-rels"})
 
