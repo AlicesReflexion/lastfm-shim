@@ -72,4 +72,5 @@ class App:
     def close(self) -> None:
         self.sync.stop()
         self.pool.shutdown(wait=True, cancel_futures=True)
+        self.http.close()
         self.store.close()

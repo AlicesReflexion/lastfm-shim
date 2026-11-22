@@ -65,6 +65,376 @@ class HttpClientTests(unittest.TestCase):
             app.mb.artist(F.CHER)
 
 
+class PooledHttpTransportTests(unittest.TestCase):
+    def _start_server(self, handler_cls):
+        from http.server import ThreadingHTTPServer
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
+        srv.daemon_threads = True
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        return srv, srv.server_address[1]
+
+    def test_reuses_keepalive_connection_and_decompresses_gzip(self):
+        import gzip
+        from http.server import BaseHTTPRequestHandler
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        peer_ports = []
+
+        class H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                peer_ports.append(self.client_address[1])
+                raw = json.dumps({"path": self.path}).encode()
+                if self.path == "/gz":
+                    payload = gzip.compress(raw)
+                    self.send_response(200)
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                else:
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+
+        srv, port = self._start_server(H)
+        tr = PooledHttpTransport()
+        try:
+            for path in ("/a", "/b", "/gz"):
+                st, _, body = tr.request("GET", f"http://127.0.0.1:{port}{path}", {"User-Agent": "t"}, None, 5.0)
+                self.assertEqual(st, 200)
+                self.assertEqual(json.loads(body), {"path": path})
+            # All three requests used the exact same client TCP port (single keep-alive connection).
+            self.assertEqual(len(set(peer_ports)), 1)
+        finally:
+            tr.close()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_recovers_from_server_closing_idle_connection(self):
+        from http.server import BaseHTTPRequestHandler
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        calls = []
+
+        class H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                calls.append(self.client_address[1])
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                if len(calls) == 1:
+                    # Drop the socket without sending Connection: close, simulating an idle timeout.
+                    self.close_connection = True
+
+        srv, port = self._start_server(H)
+        tr = PooledHttpTransport()
+        try:
+            st1, _, b1 = tr.request("GET", f"http://127.0.0.1:{port}/1", {}, None, 5.0)
+            # Give the server a moment to close the socket so it sits stale in the pool.
+            threading.Event().wait(0.05)
+            st2, _, b2 = tr.request("GET", f"http://127.0.0.1:{port}/2", {}, None, 5.0)
+            self.assertEqual((st1, st2), (200, 200))
+            self.assertEqual((json.loads(b1), json.loads(b2)), ({"ok": True}, {"ok": True}))
+            self.assertEqual(len(set(calls)), 2)
+        finally:
+            tr.close()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_redirects_and_cross_origin_auth_stripping(self):
+        from http.server import BaseHTTPRequestHandler
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        received_auth = []
+        received_method = []
+
+        class TargetH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                received_method.append("GET")
+                received_auth.append(self.headers.get("Authorization"))
+                body = b'{"dest":true}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                data = self.rfile.read(n)
+                received_method.append("POST")
+                received_auth.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        srv2, port2 = self._start_server(TargetH)
+
+        class OriginH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if self.path == "/loop":
+                    self.send_response(302)
+                    self.send_header("Location", "/loop")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                self.send_response(307)
+                self.send_header("Location", f"http://127.0.0.1:{port2}/final")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(n)
+                self.send_response(307 if self.path == "/p307" else 302)
+                self.send_header("Location", f"http://127.0.0.1:{port2}/final")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        srv1, port1 = self._start_server(OriginH)
+        tr = PooledHttpTransport()
+        try:
+            st, _, body = tr.request("GET", f"http://127.0.0.1:{port1}/go",
+                                     {"Authorization": "Token secret"}, None, 5.0)
+            self.assertEqual(st, 200)
+            self.assertEqual(json.loads(body), {"dest": True})
+            self.assertIsNone(received_auth[-1])  # stripped across origin (different port)
+
+            # 307 preserves POST + body
+            st, _, body = tr.request("POST", f"http://127.0.0.1:{port1}/p307",
+                                     {"Content-Type": "application/json", "Authorization": "Token s"},
+                                     b'{"x":1}', 5.0)
+            self.assertEqual((st, received_method[-1], json.loads(body)), (200, "POST", {"x": 1}))
+            self.assertIsNone(received_auth[-1])
+
+            # 302 converts POST -> GET
+            st, _, _ = tr.request("POST", f"http://127.0.0.1:{port1}/p302", {}, b"abc", 5.0)
+            self.assertEqual((st, received_method[-1]), (200, "GET"))
+
+            # Redirect loop fails cleanly
+            with self.assertRaises(UpstreamError):
+                tr.request("GET", f"http://127.0.0.1:{port1}/loop", {}, None, 5.0)
+        finally:
+            tr.close()
+            srv1.shutdown()
+            srv1.server_close()
+            srv2.shutdown()
+            srv2.server_close()
+
+    def test_proxy_redirect_strips_credentials_and_blocks_unsafe_schemes(self):
+        from http.server import BaseHTTPRequestHandler
+        from unittest import mock
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        seen_auth = []
+        seen_methods = []
+
+        class TargetH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                seen_methods.append("GET")
+                seen_auth.append(self.headers.get("Authorization"))
+                body = b'{"proxied":true}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def do_HEAD(self):
+                seen_methods.append("HEAD")
+                seen_auth.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        srv2, port2 = self._start_server(TargetH)
+
+        class OriginH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if self.path == "/ftp":
+                    self.send_response(302)
+                    self.send_header("Location", "ftp://example.invalid/file")
+                elif self.path == "/badport":
+                    self.send_response(302)
+                    self.send_header("Location", "http://example.invalid:bad/path")
+                else:
+                    self.send_response(302)
+                    self.send_header("Location", f"http://127.0.0.1:{port2}/ok")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            def do_HEAD(self):
+                self.send_response(303)
+                self.send_header("Location", f"http://127.0.0.1:{port2}/ok")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        srv1, port1 = self._start_server(OriginH)
+        tr = PooledHttpTransport()
+        try:
+            # 1) Direct origin redirects to a proxied target: Authorization must remain stripped.
+            with mock.patch.object(tr, "_has_proxy", side_effect=lambda s, h, p: p == port2):
+                st, _, body = tr.request("GET", f"http://127.0.0.1:{port1}/go",
+                                         {"Authorization": "Token secret"}, None, 5.0)
+                self.assertEqual((st, json.loads(body)), (200, {"proxied": True}))
+                self.assertIsNone(seen_auth[-1])
+
+            # 2) Proxy-originated redirect shares scheme validation and credential stripping.
+            with mock.patch.object(tr, "_has_proxy", return_value=True):
+                st, _, body = tr.request("GET", f"http://127.0.0.1:{port1}/go",
+                                         {"Authorization": "Token secret"}, None, 5.0)
+                self.assertEqual((st, json.loads(body)), (200, {"proxied": True}))
+                self.assertIsNone(seen_auth[-1])
+                with self.assertRaises(UpstreamError):
+                    tr.request("GET", f"http://127.0.0.1:{port1}/ftp", {}, None, 5.0)
+
+            # 3) Malformed redirect port raises UpstreamError, not ValueError.
+            with self.assertRaises(UpstreamError):
+                tr.request("GET", f"http://127.0.0.1:{port1}/badport", {}, None, 5.0)
+
+            # 4) HEAD -> 303 preserves HEAD.
+            st, _, body = tr.request("HEAD", f"http://127.0.0.1:{port1}/head", {}, None, 5.0)
+            self.assertEqual((st, seen_methods[-1], body), (200, "HEAD", b""))
+        finally:
+            tr.close()
+            srv1.shutdown()
+            srv1.server_close()
+            srv2.shutdown()
+            srv2.server_close()
+
+    def test_corrupt_gzip_and_trickle_deadline_and_port_no_proxy(self):
+        import gzip
+        from http.server import BaseHTTPRequestHandler
+        from unittest import mock
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        class H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if self.path == "/truncated":
+                    raw = gzip.compress(b'{"hello":"world"}')[:10]
+                    self.send_response(200)
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                elif self.path == "/corrupt":
+                    raw = bytearray(gzip.compress(b'{"hello":"world"}'))
+                    raw[-5] ^= 0xFF
+                    self.send_response(200)
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(bytes(raw))
+                elif self.path == "/trickle":
+                    self.send_response(200)
+                    self.send_header("Content-Length", "10")
+                    self.end_headers()
+                    for _ in range(10):
+                        try:
+                            self.wfile.write(b"a")
+                            self.wfile.flush()
+                            threading.Event().wait(0.08)
+                        except OSError:
+                            break
+                else:
+                    raw = gzip.compress(b'{"ok":true}')
+                    self.send_response(200)
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+
+        srv, port = self._start_server(H)
+        tr = PooledHttpTransport()
+        try:
+            st, rheaders, body = tr.request("GET", f"http://127.0.0.1:{port}/ok", {}, None, 5.0)
+            self.assertEqual((st, json.loads(body)), (200, {"ok": True}))
+            self.assertNotIn("content-encoding", {k.lower() for k in rheaders})
+
+            with self.assertRaises(UpstreamError):
+                tr.request("GET", f"http://127.0.0.1:{port}/truncated", {}, None, 5.0)
+            with self.assertRaises(UpstreamError):
+                tr.request("GET", f"http://127.0.0.1:{port}/corrupt", {}, None, 5.0)
+            with self.assertRaises(UpstreamError):
+                tr.request("GET", f"http://127.0.0.1:{port}/trickle", {}, None, 0.25)
+
+            # Port-qualified NO_PROXY bypasses matching port only.
+            with mock.patch("urllib.request.getproxies", return_value={"http": "http://proxy.invalid:8080"}), \
+                 mock.patch.dict("os.environ", {"no_proxy": "example.com:8443"}, clear=False):
+                tr_p = PooledHttpTransport()
+                try:
+                    self.assertFalse(tr_p._has_proxy("http", "example.com", 8443))
+                    self.assertTrue(tr_p._has_proxy("http", "example.com", 8444))
+                finally:
+                    tr_p.close()
+        finally:
+            tr.close()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_stale_get_retry_and_post_uses_fresh_connection(self):
+        from http.server import BaseHTTPRequestHandler
+        from unittest import mock
+        from lfmshim.upstream.http import PooledHttpTransport
+
+        ports_seen = []
+
+        class H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *a): pass
+            def do_GET(self):
+                ports_seen.append(("GET", self.client_address[1]))
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                if len(ports_seen) == 1:
+                    self.close_connection = True
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(n)
+                ports_seen.append(("POST", self.client_address[1]))
+                body = b'{"posted":true}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        srv, port = self._start_server(H)
+        tr = PooledHttpTransport()
+        try:
+            # Force _socket_stale to return False so the reconnect-on-RemoteDisconnected path runs.
+            with mock.patch.object(tr, "_socket_stale", return_value=False):
+                st1, _, _ = tr.request("GET", f"http://127.0.0.1:{port}/1", {}, None, 5.0)
+                threading.Event().wait(0.05)
+                st2, _, _ = tr.request("GET", f"http://127.0.0.1:{port}/2", {}, None, 5.0)
+                self.assertEqual((st1, st2), (200, 200))
+                self.assertNotEqual(ports_seen[0][1], ports_seen[1][1])
+            # POST must use a fresh connection rather than reusing the idle GET connection.
+            st3, _, _ = tr.request("POST", f"http://127.0.0.1:{port}/p", {}, b"{}", 5.0)
+            self.assertEqual(st3, 200)
+            self.assertNotEqual(ports_seen[1][1], ports_seen[2][1])
+        finally:
+            tr.close()
+            srv.shutdown()
+            srv.server_close()
+
+
 class NormalisationTests(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(norm("  Simon & Garfunkel "), "simon and garfunkel")
