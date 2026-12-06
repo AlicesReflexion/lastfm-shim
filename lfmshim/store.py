@@ -492,7 +492,7 @@ class Store:
         return self._all(sql, args)
 
     def purge_expired_outbox(self) -> int:
-        """Drop items past their expiry (stale now-playing), delivered or not."""
+        """Drop items past their expiry (stale now-playing or tag warm-ups), delivered or not."""
         return self._exec("DELETE FROM outbox WHERE expires IS NOT NULL AND expires < ?", (self.now(),)).rowcount
 
     def outbox_delete(self, ids: Iterable[int]) -> int:

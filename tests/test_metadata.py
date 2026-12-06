@@ -767,6 +767,406 @@ class ArtistTests(unittest.TestCase):
         finally:
             app.close()
 
+    def test_album_get_info_parallelises_stage2_with_release_lookup(self):
+        def build_transport():
+            t = F.install_believe(F.install_cher(FakeTransport()))
+            rg_orig = json.loads(t.request("GET", f"{F.MB}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+            rel_orig = json.loads(t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+            rg_with_links = dict(rg_orig, relations=[
+                {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q792341"}},
+                {"type": "discogs", "url": {"resource": "https://www.discogs.com/master/69294"}},
+            ])
+            t.add_json(f"{F.MB}/release-group/{F.BELIEVE_RG}", rg_with_links)
+            t.add_json("https://en.wikipedia.org/api/rest_v1/page/summary/Believe_%28Cher_album%29",
+                       {"title": "Believe (Cher album)", "extract": "Believe is Cher's album.", "timestamp": ""})
+            t.calls.clear()
+            return t, rg_with_links, rel_orig
+
+        def gated(data, barrier):
+            def handler(m, u, h, b):
+                barrier.wait()
+                return 200, data
+            return handler
+
+        # Stage 2 (artist+album): MB release, Wikidata, and Discogs master overlap concurrently.
+        t, _, rel_orig = build_transport()
+        stage2 = threading.Barrier(3, timeout=3.0)
+        t.add(f"{F.MB}/release/{F.BELIEVE_REL}", gated(rel_orig, stage2))
+        t.add("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q792341",
+              gated({"entities": {"Q792341": {"sitelinks": {"enwiki": {"title": "Believe (Cher album)"}}}}}, stage2))
+        t.add("https://api.discogs.com/masters/69294",
+              gated({"id": 69294, "styles": ["Euro House"], "genres": ["Electronic"]}, stage2))
+        app = make_app(t)
+        try:
+            status, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["tags"]["tag"][0]["name"], "euro house")
+            self.assertIn("Believe is Cher's album", body["album"]["wiki"]["summary"])
+        finally:
+            app.close()
+
+        # Discogs disabled: TheAudioDB album lookup overlaps with MB release and Wikidata.
+        t2, _, rel_orig2 = build_transport()
+        stage2_tadb = threading.Barrier(3, timeout=3.0)
+        t2.add(f"{F.MB}/release/{F.BELIEVE_REL}", gated(rel_orig2, stage2_tadb))
+        t2.add("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q792341",
+               gated({"entities": {"Q792341": {"sitelinks": {"enwiki": {"title": "Believe (Cher album)"}}}}},
+                     stage2_tadb))
+        t2.add(f"{F.TADB}/album-mb.php", gated({"album": [{"idAlbum": "2109615", "strGenre": "Dance"}]}, stage2_tadb))
+        app2 = make_app(t2, upstream={"discogs_enabled": False})
+        try:
+            status, body = call(app2, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["tags"]["tag"][0]["name"], "dance")
+        finally:
+            app2.close()
+
+        # Explicit release MBID: MB release-group overlaps with LB popularity and CAA cover.
+        t3, rg_links3, _ = build_transport()
+        caa_orig = json.loads(t3.request("GET", f"{F.CAA}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        t3.calls.clear()
+        rel_mbid_barrier = threading.Barrier(3, timeout=3.0)
+        t3.add(f"{F.MB}/release-group/{F.BELIEVE_RG}", gated(rg_links3, rel_mbid_barrier))
+        t3.add(f"{F.LB}/1/popularity/release-group",
+               gated([{"release_group_mbid": F.BELIEVE_RG, "total_user_count": 7000, "total_listen_count": 99000}],
+                     rel_mbid_barrier),
+               method="POST")
+        t3.add(f"{F.CAA}/release-group/{F.BELIEVE_RG}", gated(caa_orig, rel_mbid_barrier))
+        t3.add_json("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q792341",
+                    {"entities": {"Q792341": {"sitelinks": {"enwiki": {"title": "Believe (Cher album)"}}}}})
+        t3.add_json("https://api.discogs.com/masters/69294",
+                    {"id": 69294, "styles": ["Euro House"], "genres": ["Electronic"]})
+        app3 = make_app(t3)
+        try:
+            status, body = call(app3, "album.getInfo", mbid=F.BELIEVE_REL)
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["listeners"], "7000")
+            self.assertEqual(body["album"]["tags"]["tag"][0]["name"], "euro house")
+        finally:
+            app3.close()
+
+        # Cold release-group MBID: MB release overlaps with LB popularity, Wikidata, and Discogs master.
+        t4, _, rel_orig4 = build_transport()
+        t4.add_json(f"{F.MB}/release/{F.BELIEVE_RG}", {}, status=404)
+        rg_mbid_barrier = threading.Barrier(4, timeout=3.0)
+        t4.add(f"{F.MB}/release/{F.BELIEVE_REL}", gated(rel_orig4, rg_mbid_barrier))
+        t4.add(f"{F.LB}/1/popularity/release-group",
+               gated([{"release_group_mbid": F.BELIEVE_RG, "total_user_count": 7000, "total_listen_count": 99000}],
+                     rg_mbid_barrier),
+               method="POST")
+        t4.add("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q792341",
+               gated({"entities": {"Q792341": {"sitelinks": {"enwiki": {"title": "Believe (Cher album)"}}}}},
+                     rg_mbid_barrier))
+        t4.add("https://api.discogs.com/masters/69294",
+               gated({"id": 69294, "styles": ["Euro House"], "genres": ["Electronic"]}, rg_mbid_barrier))
+        app4 = make_app(t4)
+        try:
+            status, body = call(app4, "album.getInfo", mbid=F.BELIEVE_RG)
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["mbid"], F.BELIEVE_REL)
+            self.assertEqual(body["album"]["tags"]["tag"][0]["name"], "euro house")
+        finally:
+            app4.close()
+
+    def test_coverart_timeout_skips_release_fallback_while_404_overlaps_release_lookup(self):
+        # 1st timeout on release-group skips release fallback for this album WITHOUT pausing the whole service.
+        clock = FakeClock()
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        other_rg = "00000000-0000-0000-0000-0000000000aa"
+        third_rg = "00000000-0000-0000-0000-0000000000bb"
+        fourth_rg = "00000000-0000-0000-0000-0000000000cc"
+
+        def caa_timeout(*a):
+            raise UpstreamError("archive.org", "network error: timed out", network=True)
+
+        t.add(f"{F.CAA}/release-group/{F.BELIEVE_RG}", caa_timeout)
+        t.add(f"{F.CAA}/release-group/{other_rg}", caa_timeout)
+        t.add(f"{F.CAA}/release-group/{third_rg}", caa_timeout)
+        t.add_json(f"{F.CAA}/release-group/{fourth_rg}", {"images": [
+            {"front": True, "image": "https://coverartarchive.org/release/4/1.jpg",
+             "thumbnails": {"250": "https://coverartarchive.org/release/4/1-250.jpg"}}
+        ]})
+        t.add_json(f"{F.CAA}/release/{F.BELIEVE_REL}", {"images": [
+            {"front": True, "image": "https://coverartarchive.org/release/rel/1.jpg",
+             "thumbnails": {"250": "https://coverartarchive.org/release/rel/1-250.jpg"}}
+        ]})
+        app = make_app(t, clock)
+        try:
+            status, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(status, 200)
+            self.assertEqual(t.urls(f"{F.CAA}/release/{F.BELIEVE_REL}"), [])
+            # Single timeout must not trip service-wide outage cooldown; an unrelated album still succeeds
+            # (and resets the consecutive outage streak).
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            self.assertEqual(app.caa.front("release-group", fourth_rg)["250"],
+                             "https://coverartarchive.org/release/4/1-250.jpg")
+
+            # Two consecutive timeouts trip the 60s coverart outage cooldown.
+            self.assertEqual(app.caa.front("release-group", other_rg), {})
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            self.assertEqual(app.caa.front("release-group", third_rg), {})
+            self.assertTrue(app.http.service_in_cooldown("coverart"))
+            self.assertEqual(app.http.service_cooldown_kind("coverart"), "outage")
+
+            # Lookup during cooldown skips the network without poisoning its URL.
+            self.assertEqual(app.caa.front("release", F.BELIEVE_REL), {})
+            self.assertEqual(t.urls(f"{F.CAA}/release/{F.BELIEVE_REL}"), [])
+
+            # Immediately after 60s cooldown expires (well before 300s failure_cache_ttl),
+            # the skipped URL fetches cleanly.
+            clock.t += 61
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            self.assertEqual(app.caa.front("release", F.BELIEVE_REL)["250"],
+                             "https://coverartarchive.org/release/rel/1-250.jpg")
+
+            # Both cache-only and normal album_cover / album.getInfo still serve cached release artwork
+            # when release-group has a fresh cached FAILED entry (zero network calls).
+            from lfmshim.api.music import album_cover
+            from lfmshim.api.registry import Request
+            n_before = len(t.calls)
+            cached_imgs = album_cover(Request({}, app), F.BELIEVE_RG, F.BELIEVE_REL, cache_only=True)
+            self.assertEqual(cached_imgs[0]["#text"], "https://coverartarchive.org/release/rel/1-250.jpg")
+            normal_imgs = album_cover(Request({}, app), F.BELIEVE_RG, F.BELIEVE_REL, cache_only=False)
+            self.assertEqual(normal_imgs[0]["#text"], "https://coverartarchive.org/release/rel/1-250.jpg")
+            status, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["image"][0]["#text"],
+                             "https://coverartarchive.org/release/rel/1-250.jpg")
+            self.assertEqual(len(t.calls), n_before)
+        finally:
+            app.close()
+
+        # Clean 404 arriving WHILE MB release lookup is in flight triggers release cover concurrently.
+        t2 = F.install_believe(F.install_cher(FakeTransport()))
+        rel_orig = json.loads(t2.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        t2.calls.clear()
+        mb_rel_started = threading.Event()
+        overlap = threading.Barrier(2, timeout=3.0)
+
+        def rg_404_during_mb_rel(m, u, h, b):
+            # Hold the 404 until MB #3 has started so the callback (not a pre-MB3 check) fires fallback.
+            mb_rel_started.wait(timeout=3.0)
+            return 404, {}, {}
+
+        def mb_rel_handler(m, u, h, b):
+            mb_rel_started.set()
+            overlap.wait()
+            return 200, rel_orig
+
+        def caa_rel_handler(m, u, h, b):
+            overlap.wait()
+            return 200, {"images": [
+                {"front": True, "image": "https://coverartarchive.org/release/rel/1.jpg",
+                 "thumbnails": {"250": "https://coverartarchive.org/release/rel/1-250.jpg"}}
+            ]}
+
+        t2.add(f"{F.CAA}/release-group/{F.BELIEVE_RG}", rg_404_during_mb_rel)
+        t2.add(f"{F.MB}/release/{F.BELIEVE_REL}", mb_rel_handler)
+        t2.add(f"{F.CAA}/release/{F.BELIEVE_REL}", caa_rel_handler)
+        app2 = make_app(t2)
+        try:
+            status, body = call(app2, "album.getInfo", artist="Cher", album="Believe")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["image"][0]["#text"],
+                             "https://coverartarchive.org/release/rel/1-250.jpg")
+        finally:
+            app2.close()
+
+    def test_optional_invalid_json_does_not_trip_service_cooldown(self):
+        t = FakeTransport()
+        t.add(f"{F.CAA}/release-group/{F.BELIEVE_RG}", (200, b"<html>not json</html>", {}))
+        t.add_json(f"{F.CAA}/release/{F.BELIEVE_REL}", {"images": [
+            {"front": True, "image": "https://coverartarchive.org/release/rel/1.jpg",
+             "thumbnails": {"250": "https://coverartarchive.org/release/rel/1-250.jpg"}}
+        ]})
+        app = make_app(t)
+        try:
+            self.assertEqual(app.caa.front("release-group", F.BELIEVE_RG), {})
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            self.assertEqual(app.caa.front("release", F.BELIEVE_REL)["250"],
+                             "https://coverartarchive.org/release/rel/1-250.jpg")
+        finally:
+            app.close()
+
+    def test_listenbrainz_cooldown_does_not_poison_popularity_cache(self):
+        clock = FakeClock()
+        t = F.install_cher(FakeTransport())
+        t.add_json(f"{F.LB}/1/popularity/top-recordings-for-artist/{F.CHER}", {"error": "down"}, status=503)
+        t.add_json(f"{F.LB}/1/popularity/top-release-groups-for-artist/{F.CHER}", {"error": "down"}, status=503)
+        app = make_app(t, clock)
+        try:
+            # Pre-cache Nirvana US popularity so we can also test stale SWR cooldown-skip recovery.
+            self.assertEqual(app.lb.artist_popularity([F.NIRVANA_US], 3600)[F.NIRVANA_US]["listeners"], 2000000)
+
+            # Two consecutive 503s on unrelated optional LB endpoints trip 60s outage cooldown.
+            call(app, "artist.getTopTracks", artist="Cher")
+            self.assertFalse(app.http.service_in_cooldown("listenbrainz"))
+            call(app, "artist.getTopAlbums", artist="Cher")
+            self.assertTrue(app.http.service_in_cooldown("listenbrainz"))
+            t.calls.clear()
+
+            # Cold popularity lookup during cooldown returns empty WITHOUT writing FAILED to lbpop cache.
+            self.assertEqual(app.lb.artist_popularity([F.CHER], 3600), {})
+            self.assertEqual(t.urls("/1/popularity/artist"), [])
+
+            # Immediately after 60s cooldown expires (well before 300s failure_cache_ttl), cold popularity works.
+            clock.t += 61
+            self.assertFalse(app.http.service_in_cooldown("listenbrainz"))
+            pop = app.lb.artist_popularity([F.CHER], 3600)
+            self.assertEqual(pop[F.CHER]["listeners"], 900000)
+
+            # Stale popularity SWR skipped during cooldown must NOT install a 300s per-MBID backoff.
+            clock.t += 3610  # Nirvana US is now stale (within capped stale window = 3600s)
+            app.http.trip_service_cooldown("listenbrainz", 60.0, "outage", kind="outage")
+            # Directly invoke _schedule_pop_swr to simulate a refresh that was already queued when cooldown started.
+            app.lb._schedule_pop_swr("artist", "artist_mbid", [F.NIRVANA_US], 3600)
+            app.http.flush_revalidations()
+            self.assertNotIn(("artist", F.NIRVANA_US), app.lb._pop_swr_cooldown)
+
+            # Right after the 60s service cooldown expires (NOT 300s), stale popularity refreshes cleanly.
+            clock.t += 61
+            t.add_json(f"{F.LB}/1/popularity/artist",
+                       [{"artist_mbid": F.NIRVANA_US, "total_user_count": 2100000, "total_listen_count": 51000000}],
+                       method="POST")
+            stale = app.lb.artist_popularity([F.NIRVANA_US], 3600)
+            self.assertEqual(stale[F.NIRVANA_US]["listeners"], 2000000)
+            app.http.flush_revalidations()
+            refreshed = app.lb.artist_popularity([F.NIRVANA_US], 3600)
+            self.assertEqual(refreshed[F.NIRVANA_US]["listeners"], 2100000)
+        finally:
+            app.close()
+
+    def test_http_swr_cooldown_skip_recovers_after_service_cooldown(self):
+        clock = FakeClock()
+        t = FakeTransport()
+        url = f"{F.CAA}/release-group/{F.BELIEVE_RG}"
+        t.add_json(url, {"images": [{"front": True, "image": "https://coverartarchive.org/release/1/v1.jpg",
+                                     "thumbnails": {"250": "https://coverartarchive.org/release/1/v1-250.jpg"}}]})
+        app = make_app(t, clock)
+        try:
+            self.assertEqual(app.caa.front("release-group", F.BELIEVE_RG)["250"],
+                             "https://coverartarchive.org/release/1/v1-250.jpg")
+            # Advance into stale window and update upstream to v2.
+            clock.t += app.config.upstream.cache_ttl + 10
+            t.add_json(url, {"images": [{"front": True, "image": "https://coverartarchive.org/release/1/v2.jpg",
+                                         "thumbnails": {"250": "https://coverartarchive.org/release/1/v2-250.jpg"}}]})
+            # Trip service cooldown and run a queued _revalidate_http for the stale key.
+            app.http.trip_service_cooldown("coverart", 60.0, "outage", kind="outage")
+            key = app.http._key("GET", url, None)
+            app.http.submit_revalidation(
+                key,
+                lambda: app.http._revalidate_http(
+                    key, "coverart", "GET", url, None, {}, 0, 5.0, app.config.upstream.cache_ttl, optional=True
+                ),
+            )
+            app.http.flush_revalidations()
+            # Must NOT install a 300s per-key SWR cooldown.
+            self.assertNotIn(key, app.http._swr_cooldown)
+
+            # Immediately after 60s service cooldown expires, stale read triggers SWR and updates to v2.
+            clock.t += 61
+            self.assertEqual(app.caa.front("release-group", F.BELIEVE_RG)["250"],
+                             "https://coverartarchive.org/release/1/v1-250.jpg")
+            app.http.flush_revalidations()
+            self.assertEqual(app.caa.front("release-group", F.BELIEVE_RG)["250"],
+                             "https://coverartarchive.org/release/1/v2-250.jpg")
+        finally:
+            app.close()
+
+    def test_optional_cooldown_status_matrix_and_zero_failure_ttl(self):
+        # 500 and 429 do not trip outage cooldown; 2 consecutive 502/503/504 within 60s do;
+        # 404/200, non-outage failures (429/500), and >60s gaps all reset the streak.
+        clock = FakeClock()
+        t = FakeTransport()
+        t.add_json(f"{F.CAA}/release-group/err500-1", {}, status=500)
+        t.add_json(f"{F.CAA}/release-group/err500-2", {}, status=500)
+        t.add_json(f"{F.CAA}/release-group/err429-1", {}, status=429)
+        t.add_json(f"{F.CAA}/release-group/err429-2", {}, status=429)
+        t.add_json(f"{F.CAA}/release-group/err502-a", {}, status=502)
+        t.add_json(f"{F.CAA}/release-group/err429-mid", {}, status=429)
+        t.add_json(f"{F.CAA}/release-group/err502-b", {}, status=502)
+        t.add_json(f"{F.CAA}/release-group/err502-stale", {}, status=502)
+        t.add_json(f"{F.CAA}/release-group/ok404", {}, status=404)
+        t.add_json(f"{F.CAA}/release-group/err504", {}, status=504)
+        t.add_json(f"{F.CAA}/release-group/err503", {}, status=503)
+        app = make_app(t, clock)
+        try:
+            for slug in ("err500-1", "err500-2", "err429-1", "err429-2"):
+                app.caa.front("release-group", slug)
+                self.assertFalse(app.http.service_in_cooldown("coverart"))
+            # 502 -> 429 -> 502 must NOT trip cooldown (intervening 429 resets consecutive streak).
+            app.caa.front("release-group", "err502-a")
+            app.caa.front("release-group", "err429-mid")
+            app.caa.front("release-group", "err502-b")
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            # Two 502s separated by >60s must NOT trip cooldown either.
+            clock.t += 65
+            app.caa.front("release-group", "err502-stale")
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            # Clean 404 resets streak to 0; then consecutive 504 + 503 trips outage cooldown.
+            app.caa.front("release-group", "ok404")
+            app.caa.front("release-group", "err504")
+            self.assertFalse(app.http.service_in_cooldown("coverart"))
+            app.caa.front("release-group", "err503")
+            self.assertTrue(app.http.service_in_cooldown("coverart"))
+        finally:
+            app.close()
+
+        # failure_cache_ttl=0 disables both auth and outage cooldowns.
+        t2 = FakeTransport()
+        t2.add_json("https://api.discogs.com/masters/1", {"message": "auth"}, status=401)
+        t2.add_json(f"{F.CAA}/release-group/a", {}, status=503)
+        t2.add_json(f"{F.CAA}/release-group/b", {}, status=503)
+        app2 = make_app(t2, upstream={"failure_cache_ttl": 0})
+        try:
+            self.assertIsNone(app2.discogs.lookup("master", 1))
+            self.assertFalse(app2.discogs.in_cooldown())
+            app2.caa.front("release-group", "a")
+            app2.caa.front("release-group", "b")
+            self.assertFalse(app2.http.service_in_cooldown("coverart"))
+        finally:
+            app2.close()
+
+    def test_album_get_info_release_mbid_redirects_release_group_and_cancels_old_futures(self):
+        old_rg = "00000000-0000-0000-0000-0000000000d9"
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        rg_canon = json.loads(t.request("GET", f"{F.MB}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        rel_orig = json.loads(t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        t.calls.clear()
+        # Release embeds old_rg, while MB release-group(old_rg) redirects to canonical F.BELIEVE_RG.
+        rel_with_old_rg = dict(rel_orig, **{"release-group": {"id": old_rg, "title": "Believe"}})
+        t.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", rel_with_old_rg)
+        t.add_json(f"{F.MB}/release-group/{old_rg}", rg_canon)
+        t.add_json(f"{F.CAA}/release-group/{old_rg}", {}, status=404)
+        t.add_json(f"{F.CAA}/release/{F.BELIEVE_REL}", {}, status=404)
+        t.add_json(f"{F.TADB}/album-mb.php?i={old_rg}", {"album": [{"idAlbum": "1", "strGenre": "OldGenre"}]})
+        t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}", {"album": [{"idAlbum": "2109615", "strGenre": "Dance"}]})
+        app = make_app(t, upstream={"discogs_enabled": False})
+        try:
+            status, body = call(app, "album.getInfo", mbid=F.BELIEVE_REL)
+            self.assertEqual(status, 200)
+            self.assertEqual(body["album"]["listeners"], "7000")
+            self.assertEqual(body["album"]["image"][0]["#text"],
+                             "https://coverartarchive.org/release/x/1-250.jpg")
+            self.assertEqual(body["album"]["tags"]["tag"][0]["name"], "dance")
+        finally:
+            app.close()
+
+    def test_listenbrainz_401_on_top_tracks_does_not_block_popularity(self):
+        t = F.install_cher(FakeTransport())
+        t.add_json(f"{F.LB}/1/popularity/top-recordings-for-artist/{F.CHER}", {"error": "auth"}, status=401)
+        app = make_app(t)
+        try:
+            status, body = call(app, "artist.getTopTracks", artist="Cher")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["toptracks"]["track"], [])
+            self.assertFalse(app.http.service_in_cooldown("listenbrainz"))
+            # Unauthenticated popularity still works immediately.
+            pop = app.lb.artist_popularity([F.CHER], 3600)
+            self.assertEqual(pop[F.CHER]["listeners"], 900000)
+        finally:
+            app.close()
+
     def test_per_mbid_popularity_cache_reuses_batch_results_and_swr(self):
         clock = FakeClock()
         t = F.install_believe(F.install_cher(FakeTransport()))

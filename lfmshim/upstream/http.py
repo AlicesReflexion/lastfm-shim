@@ -30,6 +30,7 @@ log = logging.getLogger("lfmshim.upstream")
 
 NOT_FOUND = {"__lfmshim_not_found__": True}
 FAILED = {"__lfmshim_failed__": True}
+_FETCH_CANCELLED = object()
 
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -54,7 +55,7 @@ class UrllibTransport:
         except urllib.error.HTTPError as exc:
             return exc.code, dict(exc.headers.items()) if exc.headers else {}, exc.read() or b""
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise UpstreamError(url.split("/")[2], f"network error: {getattr(exc, 'reason', exc)}") from None
+            raise UpstreamError(url.split("/")[2], f"network error: {getattr(exc, 'reason', exc)}", network=True) from None
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -213,7 +214,7 @@ class PooledHttpTransport:
                         deadline: float, host: str) -> tuple[int, dict[str, str], bytes]:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise UpstreamError(host, "network error: timed out")
+            raise UpstreamError(host, "network error: timed out", network=True)
         req = urllib.request.Request(url, data=body, method=method, headers=headers)
         try:
             with self._proxy_opener.open(req, timeout=remaining) as resp:
@@ -228,21 +229,21 @@ class PooledHttpTransport:
                 data = self._read_body_until(exc, sock, deadline, host) if exc.fp is not None else b""
                 return exc.code, dict(exc.headers.items()) if exc.headers else {}, data
             except (TimeoutError, OSError) as read_exc:
-                raise UpstreamError(host, f"network error: {read_exc}") from None
+                raise UpstreamError(host, f"network error: {read_exc}", network=True) from None
             finally:
                 try:
                     exc.close()
                 except Exception:
                     pass
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise UpstreamError(host, f"network error: {getattr(exc, 'reason', exc)}") from None
+            raise UpstreamError(host, f"network error: {getattr(exc, 'reason', exc)}", network=True) from None
 
     def _send_once(self, key: tuple[str, str, int], method: str, target: str,
                    headers: dict[str, str], body: bytes | None, deadline: float
                    ) -> tuple[int, dict[str, str], bytes]:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise UpstreamError(key[1], "network error: timed out")
+            raise UpstreamError(key[1], "network error: timed out", network=True)
         allow_reuse = method in _IDEMPOTENT_METHODS
         conn, reused = self._checkout(key, remaining, allow_reuse=allow_reuse)
         for attempt in range(2):
@@ -270,17 +271,17 @@ class PooledHttpTransport:
                 if reused and attempt == 0 and allow_reuse and remaining > 0:
                     conn, reused = self._new_conn(key, remaining), False
                     continue
-                raise UpstreamError(key[1], f"network error: {exc}") from None
+                raise UpstreamError(key[1], f"network error: {exc}", network=True) from None
             except (http.client.HTTPException, TimeoutError, OSError) as exc:
                 self._safe_close(conn)
-                raise UpstreamError(key[1], f"network error: {exc}") from None
+                raise UpstreamError(key[1], f"network error: {exc}", network=True) from None
 
             if will_close:
                 self._safe_close(conn)
             else:
                 self._checkin(key, conn)
             return status, rheaders, data
-        raise UpstreamError(key[1], "network error: connection closed")
+        raise UpstreamError(key[1], "network error: connection closed", network=True)
 
     def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float):
         cur_method = method.upper()
@@ -294,7 +295,7 @@ class PooledHttpTransport:
         for _ in range(self.MAX_REDIRECTS + 1):
             scheme, host, port, target = self._parse_url(cur_url)
             if time.monotonic() >= deadline:
-                raise UpstreamError(host, "network error: timed out")
+                raise UpstreamError(host, "network error: timed out", network=True)
             key = (scheme, host, port)
             if self._has_proxy(scheme, host, port):
                 status, rheaders, data = self._send_via_proxy(cur_method, cur_url, cur_headers, cur_body,
@@ -318,7 +319,7 @@ class PooledHttpTransport:
                                        if k.lower() not in ("content-type", "content-length")}
                     cur_url = next_url
                     if time.monotonic() >= deadline:
-                        raise UpstreamError(host, "network error: timed out following redirects")
+                        raise UpstreamError(host, "network error: timed out following redirects", network=True)
                     continue
 
             encoding_key = next((k for k in rheaders if k.lower() == "content-encoding"), None)
@@ -402,10 +403,33 @@ class RateLimiter:
                 heapq.heapify(self._waiters)
                 self._cond.notify_all()
 
-    def wait(self, priority: int = 0, on_ticket: Any = None) -> None:
+    def wake_all(self) -> None:
+        """Wake all queued waiters (e.g. so optional callers can abort when cooldown starts)."""
+        with self._cond:
+            self._cond.notify_all()
+
+    def reclaim(self, grant: tuple[float] | None = None) -> None:
+        """Refund one unused grant (e.g. caller cancelled right after wait() returned)."""
         if not self.interval:
             return
         with self._cond:
+            self._tokens = min(self.burst, self._tokens + 1.0)
+            if self.window_limit and self._grants:
+                if grant is not None:
+                    try:
+                        self._grants.remove(grant[0])
+                    except ValueError:
+                        pass
+                else:
+                    self._grants.pop()
+            self._cond.notify_all()
+
+    def wait(self, priority: int = 0, on_ticket: Any = None, cancel_check: Any = None) -> tuple[float] | None:
+        if not self.interval:
+            return None if (cancel_check is not None and cancel_check()) else (0.0,)
+        with self._cond:
+            if cancel_check is not None and cancel_check():
+                return None
             self._seq += 1
             ticket: list[Any] = [priority, self._seq]
             heapq.heappush(self._waiters, ticket)
@@ -415,21 +439,35 @@ class RateLimiter:
                 self._cond.notify_all()
             try:
                 while True:
+                    if cancel_check is not None and cancel_check():
+                        if ticket in self._waiters:
+                            self._waiters.remove(ticket)
+                            heapq.heapify(self._waiters)
+                        self._cond.notify_all()
+                        return None
                     if self._waiters[0] is not ticket:
                         self._cond.wait()
                         continue
                     now = self.clock()
                     delay = self._delay_for_token(now)
                     if delay <= 0.0:
+                        if cancel_check is not None and cancel_check():
+                            if ticket in self._waiters:
+                                self._waiters.remove(ticket)
+                                heapq.heapify(self._waiters)
+                            self._cond.notify_all()
+                            return None
                         heapq.heappop(self._waiters)
                         self._tokens = max(0.0, self._tokens - 1.0)
                         if self.window_limit:
                             self._grants.append(now)
                         self._cond.notify_all()
-                        return
+                        return (now,)
                     if self.sleep is time.sleep:
                         self._cond.wait(timeout=delay)
                     else:
+                        # Custom sleep (used with injected test clocks) cannot be interrupted by wake_all();
+                        # cancel_check runs immediately on re-entry.
                         self._cond.release()
                         try:
                             self.sleep(delay)
@@ -538,6 +576,9 @@ class HttpClient:
         self._inflight_wait: dict[str, tuple[RateLimiter, list[Any]]] = {}
         self._inflight_fg: dict[str, int] = {}
         self._inflight_lock = threading.Lock()
+        self._cooldown_lock = threading.Lock()
+        self._service_cooldown: dict[str, tuple[float, str]] = {}
+        self._service_outage_streak: dict[str, tuple[int, float]] = {}
         self._swr_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="lfmshim-swr")
         self._swr_lock = threading.Lock()
         self._swr_inflight: set[str] = set()
@@ -610,21 +651,21 @@ class HttpClient:
             self._swr_inflight.add(dedupe_key)
 
         def _run() -> None:
-            ok = False
+            res: Any = False
             try:
                 with self.background():
-                    ok = bool(fn())
+                    res = fn()
             except Exception as exc:
                 log.info("background revalidation %s failed: %s", dedupe_key, exc)
-                ok = False
+                res = False
             finally:
                 with self._swr_lock:
                     self._swr_inflight.discard(dedupe_key)
-                    if not ok:
+                    if res is False:
                         now_end = self.app.clock()
                         self._prune_swr_cooldown(now_end)
                         self._swr_cooldown[dedupe_key] = now_end + self.cfg.failure_cache_ttl
-                    else:
+                    elif res:
                         self._swr_cooldown.pop(dedupe_key, None)
 
         try:
@@ -707,33 +748,126 @@ class HttpClient:
             return (False, None, False) if is_stale else (True, None, False)
         return True, hit, is_stale
 
+    OUTAGE_FAILURE_THRESHOLD = 2
+    OUTAGE_STREAK_WINDOW = 60.0
+
+    def _set_service_cooldown_locked(self, service: str, now: float, seconds: float, kind: str) -> bool:
+        """Record a service cooldown under ``_cooldown_lock``. Returns True if newly activated."""
+        until = now + float(seconds)
+        prev_entry = self._service_cooldown.get(service)
+        prev_until, prev_kind = prev_entry if prev_entry is not None else (0.0, "")
+        already_active = prev_until > now
+        if until > prev_until or (already_active and kind == "auth" and prev_kind != "auth"):
+            eff_kind = "auth" if (kind == "auth" or (already_active and prev_kind == "auth")) else kind
+            self._service_cooldown[service] = (max(until, prev_until), eff_kind)
+        self._service_outage_streak.pop(service, None)
+        return not already_active
+
+    def _notify_cooldown_tripped(self, service: str, seconds: float, reason: str, newly_active: bool) -> None:
+        limiter = self.limiters.get(service)
+        if limiter is not None:
+            limiter.wake_all()
+        if newly_active:
+            detail = f" ({reason})" if reason else ""
+            log.info("pausing optional %s lookups for %ds%s", service, int(round(seconds)), detail)
+
+    def _record_optional_success(self, service: str) -> None:
+        with self._cooldown_lock:
+            self._service_outage_streak.pop(service, None)
+
+    def _record_optional_failure(self, service: str, exc: UpstreamError, *, trip_on_auth_error: bool = False) -> None:
+        if self.cfg.failure_cache_ttl <= 0:
+            return
+        now = self.app.clock()
+        tripped: tuple[float, str, bool] | None = None
+        with self._cooldown_lock:
+            if trip_on_auth_error and exc.status in (401, 403):
+                secs = float(self.cfg.failure_cache_ttl)
+                newly_active = self._set_service_cooldown_locked(service, now, secs, "auth")
+                tripped = (secs, f"HTTP {exc.status}", newly_active)
+            elif exc.network or exc.status in (502, 503, 504):
+                prev_count, prev_ts = self._service_outage_streak.get(service, (0, 0.0))
+                streak = (prev_count + 1) if (prev_count and now - prev_ts <= self.OUTAGE_STREAK_WINDOW) else 1
+                if streak >= self.OUTAGE_FAILURE_THRESHOLD:
+                    secs = min(60.0, float(self.cfg.failure_cache_ttl))
+                    newly_active = self._set_service_cooldown_locked(service, now, secs, "outage")
+                    tripped = (secs, str(exc), newly_active)
+                else:
+                    self._service_outage_streak[service] = (streak, now)
+            else:
+                # Non-outage failure (e.g. 429, 500, invalid JSON) breaks a consecutive outage streak.
+                self._service_outage_streak.pop(service, None)
+        if tripped is not None:
+            self._notify_cooldown_tripped(service, tripped[0], tripped[1], tripped[2])
+
     def _revalidate_http(self, key: str, service: str, method: str, url: str, body: bytes | None,
-                         headers: dict[str, str], retries: int, timeout: float, ttl: int) -> bool:
+                         headers: dict[str, str], retries: int, timeout: float, ttl: int,
+                         *, optional: bool = False, trip_on_auth_error: bool = False) -> bool | None:
         with self._lock_for(key):
             # Another thread may already have refreshed this key.
             if self.app.store.cache_get(key) is not None:
                 return True
+            if optional and self.service_in_cooldown(service):
+                return None  # skipped due to cooldown: do not install a long per-key SWR backoff
             try:
-                value = self._fetch(service, method, url, body, headers, retries, timeout, inflight_key=key)
+                value = self._fetch(
+                    service, method, url, body, headers, retries, timeout, inflight_key=key, optional=optional
+                )
             except UpstreamError as exc:
                 log.info("SWR refresh for %s failed: %s", service, exc)
+                if optional:
+                    self._record_optional_failure(service, exc, trip_on_auth_error=trip_on_auth_error)
                 # Keep the existing stale positive entry intact rather than overwriting with FAILED.
                 return False
+            if value is _FETCH_CANCELLED:
+                return None
+            if optional:
+                self._record_optional_success(service)
             if value is None:
                 self.app.store.cache_put(key, NOT_FOUND, min(ttl, self.cfg.negative_cache_ttl))
             else:
                 self.app.store.cache_put(key, value, ttl)
             return True
 
+    def service_cooldown_kind(self, service: str) -> str | None:
+        """Return 'auth' or 'outage' while optional lookups to ``service`` are paused, else None."""
+        now = self.app.clock()
+        with self._cooldown_lock:
+            entry = self._service_cooldown.get(service)
+            if entry is not None:
+                until, kind = entry
+                if until > now:
+                    return kind
+                self._service_cooldown.pop(service, None)
+            return None
+
+    def service_in_cooldown(self, service: str) -> bool:
+        """True while optional lookups to ``service`` are paused after an outage or auth failure."""
+        return self.service_cooldown_kind(service) is not None
+
+    def trip_service_cooldown(self, service: str, seconds: float, reason: str = "", *, kind: str = "outage") -> None:
+        """Pause optional network requests to ``service`` for ``seconds``."""
+        if seconds <= 0:
+            return
+        now = self.app.clock()
+        with self._cooldown_lock:
+            newly_active = self._set_service_cooldown_locked(service, now, seconds, kind)
+        self._notify_cooldown_tripped(service, seconds, reason, newly_active)
+
     def get_json(self, service: str, url: str, params: dict[str, Any] | None = None, *, ttl: int | None = None,
                  method: str = "GET", json_body: Any = None, headers: dict[str, str] | None = None,
                  cache: bool = True, cache_only: bool = False, retries: int = 2,
-                 optional: bool = False) -> Any | None:
+                 optional: bool = False, trip_on_auth_error: bool = False,
+                 cooldown_default: Any = None, error_default: Any = None) -> Any | None:
         """Fetch JSON. Returns None for 404/empty (negatively cached).
 
         ``optional`` marks enrichment data (popularity, images, wikis): it uses
-        a short timeout, and a failure is cached briefly and reported as None so
-        one slow service cannot stall every request.
+        a short timeout, and a failure is cached briefly and reported as
+        ``error_default`` (None by default) so one slow service cannot stall
+        every request. Consecutive network/gateway outages (and auth errors when
+        ``trip_on_auth_error=True``) also trip a service-level cooldown so
+        subsequent optional calls degrade immediately (returning
+        ``cooldown_default``) while still serving cached entries.
         """
         url = self._full_url(url, params)
         body = json.dumps(json_body, separators=(",", ":")).encode() if json_body is not None else None
@@ -743,18 +877,24 @@ class HttpClient:
         if cache:
             hit, is_stale = store.cache_get_with_stale(key, self._stale_window(ttl))
             if hit is not None:
-                if hit in (NOT_FOUND, FAILED):
+                if hit == NOT_FOUND:
                     if not is_stale:
                         return None
+                elif hit == FAILED:
+                    if not is_stale:
+                        return error_default
                 else:
-                    if is_stale and not cache_only and not self.cfg.offline:
+                    if is_stale and not cache_only and not self.cfg.offline and not (
+                        optional and self.service_in_cooldown(service)
+                    ):
                         req_timeout = min(self.cfg.timeout, self.cfg.optional_timeout) if optional else self.cfg.timeout
                         req_headers = dict(headers) if headers else {}
                         req_retries = 0 if optional else retries
                         self.submit_revalidation(
                             key,
                             lambda: self._revalidate_http(
-                                key, service, method, url, body, req_headers, req_retries, req_timeout, ttl
+                                key, service, method, url, body, req_headers, req_retries, req_timeout, ttl,
+                                optional=optional, trip_on_auth_error=trip_on_auth_error,
                             ),
                         )
                     return hit
@@ -762,6 +902,8 @@ class HttpClient:
             return None
         if self.cfg.offline:
             raise UpstreamError(service, "offline mode")
+        if optional and self.service_in_cooldown(service):
+            return cooldown_default
         prio = self._current_priority()
         if prio == 0:
             with self._inflight_lock:
@@ -774,18 +916,31 @@ class HttpClient:
                 if cache:
                     hit = store.cache_get(key)
                     if hit is not None:
-                        return None if hit in (NOT_FOUND, FAILED) else hit
+                        if hit == NOT_FOUND:
+                            return None
+                        if hit == FAILED:
+                            return error_default
+                        return hit
+                if optional and self.service_in_cooldown(service):
+                    return cooldown_default
                 timeout = min(self.cfg.timeout, self.cfg.optional_timeout) if optional else self.cfg.timeout
                 try:
-                    value = self._fetch(service, method, url, body, headers or {}, 0 if optional else retries,
-                                        timeout, inflight_key=key)
+                    value = self._fetch(
+                        service, method, url, body, headers or {}, 0 if optional else retries,
+                        timeout, inflight_key=key, optional=optional,
+                    )
                 except UpstreamError as exc:
                     if not optional:
                         raise
                     log.info("optional %s data unavailable: %s", service, exc)
                     if cache:
                         store.cache_put(key, FAILED, self.cfg.failure_cache_ttl)
-                    return None
+                    self._record_optional_failure(service, exc, trip_on_auth_error=trip_on_auth_error)
+                    return error_default
+                if value is _FETCH_CANCELLED:
+                    return cooldown_default
+                if optional:
+                    self._record_optional_success(service)
                 if cache:
                     if value is None:
                         store.cache_put(key, NOT_FOUND, min(ttl, self.cfg.negative_cache_ttl))
@@ -802,14 +957,18 @@ class HttpClient:
                         self._inflight_fg[key] = rem
 
     def _fetch(self, service: str, method: str, url: str, body: bytes | None, extra: dict[str, str],
-               retries: int, timeout: float, *, inflight_key: str | None = None) -> Any | None:
+               retries: int, timeout: float, *, inflight_key: str | None = None,
+               optional: bool = False) -> Any | None:
         limiter = self.limiters.get(service)
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         if body is not None:
             headers["Content-Type"] = "application/json"
         headers.update(extra)
         attempt = 0
+        cancel_check = (lambda: self.service_in_cooldown(service)) if optional else None
         while True:
+            if cancel_check is not None and cancel_check():
+                return _FETCH_CANCELLED
             if limiter:
                 eff_prio = self._current_priority()
 
@@ -822,11 +981,20 @@ class HttpClient:
                                 heapq.heapify(limiter._waiters)
 
                 try:
-                    limiter.wait(priority=eff_prio, on_ticket=_register if inflight_key else None)
+                    granted = limiter.wait(
+                        priority=eff_prio,
+                        on_ticket=_register if inflight_key else None,
+                        cancel_check=cancel_check,
+                    )
                 finally:
                     if inflight_key is not None:
                         with self._inflight_lock:
                             self._inflight_wait.pop(inflight_key, None)
+                if granted is None:
+                    return _FETCH_CANCELLED
+                if cancel_check is not None and cancel_check():
+                    limiter.reclaim(granted)
+                    return _FETCH_CANCELLED
             status, rheaders, data = self.transport.request(method, url, headers, body, timeout)
             if limiter and status not in (429, 503):
                 limiter.observe(rheaders)

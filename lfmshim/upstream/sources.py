@@ -121,20 +121,28 @@ class TheAudioDB:
         return out
 
 
+_OPTIONAL_ERROR = object()
+
+
 class CoverArtArchive:
     def __init__(self, http, base_url: str):
         self.http = http
         self.base = base_url.rstrip("/")
 
-    def front(self, kind: str, mbid: str, **kw) -> dict[str, str]:
-        """kind: 'release-group' | 'release'. Returns {"250","500","1200","image"}."""
+    def front_status(self, kind: str, mbid: str, **kw) -> tuple[dict[str, str], bool]:
+        """Return (images, failed). ``failed`` is True on error/timeout/cooldown, False on hit or clean 404."""
         if not mbid:
-            return {}
+            return {}, False
         try:
-            data = self.http.get_json("coverart", f"{self.base}/{kind}/{mbid}", optional=True, **kw)
+            data = self.http.get_json(
+                "coverart", f"{self.base}/{kind}/{mbid}", optional=True,
+                cooldown_default=_OPTIONAL_ERROR, error_default=_OPTIONAL_ERROR, **kw
+            )
         except UpstreamError as exc:
             log.info("cover art lookup failed: %s", exc)
-            return {}
+            return {}, True
+        if data is _OPTIONAL_ERROR:
+            return {}, True
         for img in (data or {}).get("images") or []:
             if img.get("front"):
                 thumbs = img.get("thumbnails") or {}
@@ -143,8 +151,12 @@ class CoverArtArchive:
                     url = thumbs.get(size) or (thumbs.get(alias) if alias else None)
                     if url:
                         out[size] = url
-                return {k: _https(v) for k, v in out.items() if v}
-        return {}
+                return {k: _https(v) for k, v in out.items() if v}, False
+        return {}, False
+
+    def front(self, kind: str, mbid: str, **kw) -> dict[str, str]:
+        """kind: 'release-group' | 'release'. Returns {"250","500","1200","image"}."""
+        return self.front_status(kind, mbid, **kw)[0]
 
 
 def _https(url: str) -> str:

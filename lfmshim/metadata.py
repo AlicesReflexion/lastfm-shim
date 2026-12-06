@@ -303,14 +303,18 @@ class Resolver:
         rg = self.mb.release_group(chosen, cache_only=cache_only)
         return {"release_group": rg, "release": {}} if rg else None
 
-    def release_for_rg(self, rg: dict[str, Any], cache_only: bool = False) -> dict[str, Any] | None:
-        """Fetch the canonical official release for an already-loaded release group."""
+    @staticmethod
+    def pick_release_id(rg: dict[str, Any]) -> str:
+        """Pick the canonical official release MBID for an already-loaded release group."""
         releases = [r for r in rg.get("releases") or [] if (r.get("status") or "").lower() in ("official", "")]
         releases = releases or rg.get("releases") or []
         releases.sort(key=lambda r: (_date_key(r.get("date")), 0 if r.get("country") in ("XW", "US", "GB") else 1))
-        if not releases:
-            return None
-        return self.mb.release(releases[0]["id"], cache_only=cache_only)
+        return releases[0]["id"] if releases else ""
+
+    def release_for_rg(self, rg: dict[str, Any], cache_only: bool = False) -> dict[str, Any] | None:
+        """Fetch the canonical official release for an already-loaded release group."""
+        rid = self.pick_release_id(rg)
+        return self.mb.release(rid, cache_only=cache_only) if rid else None
 
     def album(self, artist: str | None = None, album: str | None = None, mbid: str | None = None,
               cache_only: bool = False) -> dict[str, Any] | None:

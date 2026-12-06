@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
+import threading
 from typing import Any
 
 from ..errors import INVALID_PARAMS, LastFmError, UpstreamError, not_found
@@ -12,6 +13,8 @@ from .common import (artist_images, cover_images, images, lfm_url, opensearch, p
                      user_url, wiki)
 from .registry import Request, method
 from ..tags import TagResult, sources_view
+from ..upstream.discogs import COOLDOWN_SKIP as DISCOGS_COOLDOWN_SKIP, discogs_links
+from ..upstream.musicbrainz import is_mbid
 
 STREAMABLE = {"#text": "0", "fulltrack": "0"}
 
@@ -48,9 +51,9 @@ def artist_image_list(req: Request, mbid: str, cache_only: bool = False) -> list
 def album_cover(req: Request, rg_mbid: str = "", release_mbid: str = "", cache_only: bool = False
                 ) -> list[dict[str, str]]:
     caa = req.app.caa
-    cover = caa.front("release-group", rg_mbid, cache_only=cache_only) if rg_mbid else {}
+    cover, failed = caa.front_status("release-group", rg_mbid, cache_only=cache_only) if rg_mbid else ({}, False)
     if not cover and release_mbid:
-        cover = caa.front("release", release_mbid, cache_only=cache_only)
+        cover = caa.front("release", release_mbid, cache_only=cache_only or failed)
     return cover_images(cover)
 
 
@@ -169,8 +172,8 @@ def _similar_artists(req: Request, mbid: str, limit: int, cache_only_images: boo
     return out
 
 
-def _submit(pending: list[Future[Any]], pool: Any, fn: Any, *args: Any) -> Future[Any]:
-    fut = pool.submit(fn, *args)
+def _submit(pending: list[Future[Any]], pool: Any, fn: Any, *args: Any, **kwargs: Any) -> Future[Any]:
+    fut = pool.submit(fn, *args, **kwargs)
     pending.append(fut)
     return fut
 
@@ -355,6 +358,82 @@ def _album_names(data: dict[str, Any]) -> tuple[str, str, str, str]:
     return title, artist, rel.get("id") or "", rg.get("id") or ""
 
 
+def _load_album_from_rg(
+    req: Request,
+    pending: list[Future[Any]],
+    cb_lock: threading.Lock,
+    abandoned: list[bool],
+    rg: dict[str, Any],
+    f_pop: Future[Any] | None = None,
+    f_cover_rg: Future[Any] | None = None,
+) -> tuple[dict[str, Any], Future[Any], list[dict[str, str]], Future[Any], TagResult]:
+    """Load an album's canonical release while overlapping wiki, tags, and cover lookups."""
+    pool = req.app.pool
+    rg_mbid = rg.get("id") or ""
+    if f_pop is None:
+        f_pop = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
+    if f_cover_rg is None:
+        f_cover_rg = _submit(pending, pool, req.app.caa.front_status, "release-group", rg_mbid)
+
+    f_wiki = _submit(pending, pool, req.app.wiki.summary, rg)
+    budget = req.app.tag_sources.budget()
+    f_dg_master: Future[Any] | None = None
+    dg_master_key: tuple[str, int] | None = None
+    f_tadb: Future[Any] | None = None
+    if not req.app.config.upstream.offline:
+        if req.app.discogs.enabled and not req.app.discogs.in_cooldown():
+            master_links = [link for link in discogs_links(rg) if link[0] == "master"]
+            if master_links and not req.app.discogs.is_cached(*master_links[0]) and budget.take():
+                dg_master_key = master_links[0]
+                f_dg_master = _submit(
+                    pending, req.app.discogs_pool, req.app.discogs.lookup,
+                    dg_master_key[0], dg_master_key[1], cooldown_default=DISCOGS_COOLDOWN_SKIP,
+                )
+        elif rg_mbid and req.app.tadb.enabled:
+            f_tadb = _submit(pending, pool, req.app.tadb.album, rg_mbid)
+
+    planned_release_id = _resolver(req).pick_release_id(rg)
+    rel_cover_holder: list[Future[Any]] = []
+    rel_cover_claimed = [False]
+    if planned_release_id:
+        def _maybe_start_rel_cover(done_fut: Future[Any]) -> None:
+            if done_fut.cancelled() or done_fut.exception() is not None:
+                return
+            cover_rg, failed_rg = done_fut.result()
+            if not cover_rg and not failed_rg and not req.app.http.service_in_cooldown("coverart"):
+                with cb_lock:
+                    if not abandoned[0] and not rel_cover_claimed[0] and not rel_cover_holder:
+                        try:
+                            fut = pool.submit(req.app.caa.front, "release", planned_release_id)
+                        except RuntimeError:
+                            return
+                        pending.append(fut)
+                        rel_cover_holder.append(fut)
+
+        f_cover_rg.add_done_callback(_maybe_start_rel_cover)
+
+    rel = _resolver(req).release_for_rg(rg) or {}
+    data = {"release_group": rg, "release": rel}
+    _, _, release_mbid, _ = _album_names(data)
+    prefetched_dg: dict[tuple[str, int], Any] | None = None
+    if f_dg_master is not None and dg_master_key is not None:
+        prefetched_dg = {dg_master_key: f_dg_master.result()}
+    if f_tadb is not None:
+        f_tadb.result()
+    tags_res = req.app.tag_sources.album(data, budget=budget, prefetched=prefetched_dg)
+
+    cover_dict, cover_failed = f_cover_rg.result()
+    if not cover_dict and release_mbid:
+        with cb_lock:
+            rel_cover_claimed[0] = True
+            f_cover_rel = rel_cover_holder[0] if rel_cover_holder else None
+        if f_cover_rel is not None and release_mbid == planned_release_id:
+            cover_dict = f_cover_rel.result()
+        else:
+            cover_dict = req.app.caa.front("release", release_mbid, cache_only=cover_failed)
+    return data, f_pop, cover_images(cover_dict), f_wiki, tags_res
+
+
 @method("album.getInfo", notes="MusicBrainz release group + earliest official release; CAA cover; Wikipedia wiki")
 def album_get_info(req: Request):
     pool = req.app.pool
@@ -362,42 +441,91 @@ def album_get_info(req: Request):
     if not mbid_param and not (artist_param and album_param):
         raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
     pending: list[Future[Any]] = []
+    cb_lock = threading.Lock()
+    abandoned = [False]
     try:
-        if not mbid_param:
+        data: dict[str, Any] | None = None
+        f_pop: Future[Any]
+        f_wiki: Future[Any]
+        cover: list[dict[str, str]]
+        tags_res: TagResult
+
+        if mbid_param and is_mbid(mbid_param):
+            low = mbid_param.lower()
+            hit, cached_rg, is_stale = req.app.mb.release_group_cached(low)
+            if hit and cached_rg:
+                if is_stale and not req.app.config.upstream.offline:
+                    req.app.mb.release_group(low)
+                data, f_pop, cover, f_wiki, tags_res = _load_album_from_rg(
+                    req, pending, cb_lock, abandoned, cached_rg
+                )
+            else:
+                release = req.app.mb.release(low)
+                if release:
+                    rel_id = release.get("id") or low
+                    rgid = (release.get("release-group") or {}).get("id") or ""
+                    f_pop = _submit(pending, pool, _popularity, req, "release-group", rgid)
+                    f_cover = _submit(pending, pool, album_cover, req, rgid, rel_id)
+                    f_tadb_rel: Future[Any] | None = None
+                    if (rgid and not req.app.config.upstream.offline and req.app.tadb.enabled
+                            and (not req.app.discogs.enabled or req.app.discogs.in_cooldown())):
+                        f_tadb_rel = _submit(pending, pool, req.app.tadb.album, rgid)
+                    rg = req.app.mb.release_group(rgid) if rgid else None
+                    eff_rg = rg or release.get("release-group") or {}
+                    eff_rg_id = eff_rg.get("id") or rgid
+                    if eff_rg_id and eff_rg_id != rgid:
+                        f_pop.cancel()
+                        f_cover.cancel()
+                        if f_tadb_rel is not None:
+                            f_tadb_rel.cancel()
+                            f_tadb_rel = None
+                        f_pop = _submit(pending, pool, _popularity, req, "release-group", eff_rg_id)
+                        f_cover = _submit(pending, pool, album_cover, req, eff_rg_id, rel_id)
+                    data = {"release_group": eff_rg, "release": release}
+                    f_wiki = _submit(pending, pool, req.app.wiki.summary, eff_rg)
+                    if f_tadb_rel is not None:
+                        f_tadb_rel.result()
+                    tags_res = req.app.tag_sources.album(data)
+                    cover = f_cover.result()
+                else:
+                    rg = req.app.mb.release_group(low)
+                    if rg:
+                        data, f_pop, cover, f_wiki, tags_res = _load_album_from_rg(
+                            req, pending, cb_lock, abandoned, rg
+                        )
+
+        if data is None:
+            if not album_param:
+                raise not_found("album")
             chosen = _resolver(req).album_mbid(artist_param, album_param)
             if not chosen:
                 raise not_found("album")
-            f_pop = _submit(pending, pool, _popularity, req, "release-group", chosen)
-            f_cover_rg = _submit(pending, pool, req.app.caa.front, "release-group", chosen)
-            data = _resolver(req).album_from_rg(chosen)
-            if not data:
+            f_pop_s1 = _submit(pending, pool, _popularity, req, "release-group", chosen)
+            f_cover_rg = _submit(pending, pool, req.app.caa.front_status, "release-group", chosen)
+            rg = req.app.mb.release_group(chosen)
+            if not rg:
                 raise not_found("album")
-            title, artist, release_mbid, rg_mbid = _album_names(data)
-            if rg_mbid and rg_mbid != chosen:
-                f_pop = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
-                f_cover_rg = _submit(pending, pool, req.app.caa.front, "release-group", rg_mbid)
-            f_wiki = _submit(pending, pool, req.app.wiki.summary, data["release_group"])
-            tags_res = req.app.tag_sources.album(data)
-            cover_dict = f_cover_rg.result()
-            if not cover_dict and release_mbid:
-                cover_dict = req.app.caa.front("release", release_mbid)
-            cover = cover_images(cover_dict)
-        else:
-            data = resolve_album(req)
-            title, artist, release_mbid, rg_mbid = _album_names(data)
-            f_pop = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
-            f_cover = _submit(pending, pool, album_cover, req, rg_mbid, release_mbid)
-            f_wiki = _submit(pending, pool, req.app.wiki.summary, data["release_group"])
-            tags_res = req.app.tag_sources.album(data)
-            cover = f_cover.result()
+            rg_mbid = rg.get("id") or chosen
+            if rg_mbid != chosen:
+                f_pop_s1.cancel()
+                f_cover_rg.cancel()
+                f_pop_s1 = _submit(pending, pool, _popularity, req, "release-group", rg_mbid)
+                f_cover_rg = _submit(pending, pool, req.app.caa.front_status, "release-group", rg_mbid)
+            data, f_pop, cover, f_wiki, tags_res = _load_album_from_rg(
+                req, pending, cb_lock, abandoned, rg, f_pop=f_pop_s1, f_cover_rg=f_cover_rg
+            )
 
+        title, artist, release_mbid, rg_mbid = _album_names(data)
         user = _user_for(req)
         userplaycount = req.app.store.playcount(user, artist, album=title) if user else None
 
         pop = f_pop.result()
         wiki_summary = f_wiki.result()
     finally:
-        _drain(pending)
+        with cb_lock:
+            abandoned[0] = True
+            to_drain = list(pending)
+        _drain(to_drain)
 
     rel = data["release"] or {}
     tracks = []

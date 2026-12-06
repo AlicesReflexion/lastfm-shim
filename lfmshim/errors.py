@@ -109,7 +109,8 @@ def missing(param: str) -> LastFmError:
 class UpstreamError(Exception):
     """An upstream metadata service failed (network, HTTP 5xx, bad payload)."""
 
-    def __init__(self, service: str, detail: str, status: int | None = None):
+    def __init__(self, service: str, detail: str, status: int | None = None, *, network: bool | None = None):
         self.service = service
         self.status = status
+        self.network = (status is None and detail.startswith("network error:")) if network is None else bool(network)
         super().__init__(f"{service}: {detail}")

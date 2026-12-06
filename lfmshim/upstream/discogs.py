@@ -19,6 +19,8 @@ log = logging.getLogger("lfmshim.upstream")
 
 DISCOGS_LINK = re.compile(r"^https?://(?:www\.)?discogs\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?"
                           r"(master|release|artist)/(\d+)(?:[-/?#].*)?$", re.IGNORECASE)
+COOLDOWN_SKIP = object()
+LOOKUP_ERROR = object()
 
 
 def discogs_links(entity: dict[str, Any] | None) -> list[tuple[str, int]]:
@@ -60,20 +62,34 @@ class Discogs:
     def is_cached(self, kind: str, discogs_id: int) -> bool:
         return self.http.is_cached(self._path(kind, discogs_id))
 
-    def lookup(self, kind: str, discogs_id: int, **kw) -> dict[str, Any] | None:
+    def in_cooldown(self) -> bool:
+        return self.http.service_in_cooldown("discogs")
+
+    def in_auth_cooldown(self) -> bool:
+        return self.http.service_cooldown_kind("discogs") == "auth"
+
+    def lookup(self, kind: str, discogs_id: int, *, cooldown_default: Any = None,
+               error_default: Any = None, **kw) -> Any:
         """A master (kind 'master') or release (kind 'release'), or None.
 
-        Optional enrichment: failures, 404s and rate limiting yield None.
+        Optional enrichment: failures, 404s and rate limiting yield None
+        (or ``error_default`` on error/cached-failure, ``cooldown_default``
+        when skipped due to an active service cooldown).
         """
         if not self.enabled or kind not in ("master", "release"):
             return None
         headers = {"Authorization": f"Discogs token={self.token}"} if self.token else None
         try:
             data = self.http.get_json("discogs", self._path(kind, discogs_id), headers=headers, optional=True,
-                                      **kw)
+                                      trip_on_auth_error=True, cooldown_default=cooldown_default,
+                                      error_default=error_default, **kw)
         except UpstreamError as exc:
             log.info("discogs lookup failed: %s", exc)
-            return None
+            return error_default
+        if cooldown_default is not None and data is cooldown_default:
+            return cooldown_default
+        if error_default is not None and data is error_default:
+            return error_default
         return data if isinstance(data, dict) else None
 
 

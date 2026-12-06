@@ -15,6 +15,7 @@ log = logging.getLogger("lfmshim.upstream")
 
 MAX_LISTENS_PER_REQUEST = 1000
 LISTEN_MINIMUM_TS = 1033430400
+_COOLDOWN_SKIPPED = object()
 
 
 def _flatten(data: Any) -> list[dict[str, Any]]:
@@ -77,18 +78,24 @@ class ListenBrainz:
         return out
 
     def _fetch_popularity_chunks(self, entity: str, field: str, mbids: list[str], ttl: int,
-                                 *, overwrite_on_failure: bool = True) -> tuple[dict[str, dict[str, int]], set[str]]:
+                                 *, overwrite_on_failure: bool = True
+                                 ) -> tuple[dict[str, dict[str, int]], set[str], set[str]]:
         store = self.http.app.store
         out: dict[str, dict[str, int]] = {}
         failed_mbids: set[str] = set()
+        skipped_mbids: set[str] = set()
         for i in range(0, len(mbids), 100):
             chunk = mbids[i:i + 100]
             try:
                 data = self.http.get_json("listenbrainz", f"{self.api}/1/popularity/{entity}", method="POST",
-                                          json_body={f"{field}s": chunk}, cache=False, optional=True)
+                                          json_body={f"{field}s": chunk}, cache=False, optional=True,
+                                          cooldown_default=_COOLDOWN_SKIPPED)
             except UpstreamError as exc:
                 log.info("listenbrainz popularity failed: %s", exc)
                 data = None
+            if data is _COOLDOWN_SKIPPED:
+                skipped_mbids.update(chunk)
+                continue
             if data is None:
                 failed_mbids.update(chunk)
                 if overwrite_on_failure:
@@ -108,7 +115,7 @@ class ListenBrainz:
                     out[m] = val
                 else:
                     store.cache_put(self._pop_key(entity, m), NOT_FOUND, min(ttl, self.http.cfg.negative_cache_ttl))
-        return out, failed_mbids
+        return out, failed_mbids, skipped_mbids
 
     def _schedule_pop_swr(self, entity: str, field: str, stale_mbids: list[str], ttl: int) -> None:
         now = self.http.app.clock()
@@ -128,6 +135,7 @@ class ListenBrainz:
 
         def _run() -> None:
             failed: set[str] = set(claimed)
+            skipped: set[str] = set()
             try:
                 store = self.http.app.store
                 with self._pop_lock(entity):
@@ -135,7 +143,7 @@ class ListenBrainz:
                     if not still_stale:
                         failed = set()
                     else:
-                        _, failed = self._fetch_popularity_chunks(
+                        _, failed, skipped = self._fetch_popularity_chunks(
                             entity, field, still_stale, ttl, overwrite_on_failure=False
                         )
             finally:
@@ -147,7 +155,7 @@ class ListenBrainz:
                         self._pop_swr_inflight.discard(k)
                         if m in failed:
                             self._pop_swr_cooldown[k] = end_now + self.http.cfg.failure_cache_ttl
-                        else:
+                        elif m not in skipped:
                             self._pop_swr_cooldown.pop(k, None)
 
         if not self.http.submit_background(_run):
@@ -155,7 +163,8 @@ class ListenBrainz:
                 for m in claimed:
                     self._pop_swr_inflight.discard((entity, m))
 
-    def _popularity(self, entity: str, field: str, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
+    def _popularity(self, entity: str, field: str, mbids: list[str], ttl: int,
+                    *, cache_only: bool = False) -> dict[str, dict[str, int]]:
         mbids = [m for m in dict.fromkeys(mbids) if m]
         if not mbids:
             return {}
@@ -175,7 +184,7 @@ class ListenBrainz:
                 out[m] = hit
                 if is_stale:
                     stale.append(m)
-        if stale and not self.http.cfg.offline:
+        if stale and not cache_only and not self.http.cfg.offline and not self.http.service_in_cooldown("listenbrainz"):
             self._schedule_pop_swr(entity, field, stale, ttl)
         if missing:
             legacy = self._read_legacy_popularity(entity, field, mbids, ttl)
@@ -188,7 +197,7 @@ class ListenBrainz:
                     else:
                         still_missing.append(m)
                 missing = still_missing
-        if missing and not self.http.cfg.offline:
+        if missing and not cache_only and not self.http.cfg.offline and not self.http.service_in_cooldown("listenbrainz"):
             with self._pop_lock(entity):
                 # Re-check under the entity lock so concurrent cold lookups coalesce.
                 truly_missing: list[str] = []
@@ -202,20 +211,21 @@ class ListenBrainz:
                     elif isinstance(hit, dict):
                         out[m] = hit
                 if truly_missing:
-                    fetched, _ = self._fetch_popularity_chunks(
+                    fetched, _, _ = self._fetch_popularity_chunks(
                         entity, field, truly_missing, ttl, overwrite_on_failure=True
                     )
                     out.update(fetched)
         return out
 
-    def artist_popularity(self, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
-        return self._popularity("artist", "artist_mbid", mbids, ttl)
+    def artist_popularity(self, mbids: list[str], ttl: int, *, cache_only: bool = False) -> dict[str, dict[str, int]]:
+        return self._popularity("artist", "artist_mbid", mbids, ttl, cache_only=cache_only)
 
-    def recording_popularity(self, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
-        return self._popularity("recording", "recording_mbid", mbids, ttl)
+    def recording_popularity(self, mbids: list[str], ttl: int, *, cache_only: bool = False) -> dict[str, dict[str, int]]:
+        return self._popularity("recording", "recording_mbid", mbids, ttl, cache_only=cache_only)
 
-    def release_group_popularity(self, mbids: list[str], ttl: int) -> dict[str, dict[str, int]]:
-        return self._popularity("release-group", "release_group_mbid", mbids, ttl)
+    def release_group_popularity(self, mbids: list[str], ttl: int,
+                                 *, cache_only: bool = False) -> dict[str, dict[str, int]]:
+        return self._popularity("release-group", "release_group_mbid", mbids, ttl, cache_only=cache_only)
 
     def _read_headers(self) -> dict[str, str]:
         """Some read endpoints now require a token (HTTP 401 otherwise)."""

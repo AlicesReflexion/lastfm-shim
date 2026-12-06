@@ -155,6 +155,26 @@ class AlbumTagTests(unittest.TestCase):
         finally:
             app2.close()
 
+    def test_discogs_401_skips_second_link_release_fetch_and_warm(self):
+        self.link_rg("https://www.discogs.com/master/3334")
+        self.t.add_json(f"{DG}/masters/3334", {"message": "You must authenticate"}, status=401)
+        release = json.loads(self.t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        release["relations"] = [rel("https://www.discogs.com/release/42")]
+        self.t.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", release)
+        self.t.add_json(f"{DG}/releases/42", {"id": 42, "styles": ["Club"], "genres": []})
+        self.t.calls.clear()
+        app = make_app(self.t, upstream={"discogs_request_budget": 1})
+        try:
+            _, body = call(app, "album.getTopTags", artist="Cher", album="Believe", tagsources=1)
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "musicbrainz")
+            self.assertEqual(self.t.urls(DG), [f"{DG}/masters/3334"])
+            # Must not fetch the MB release or enqueue background warming while Discogs is auth-blocked.
+            self.assertEqual(self.t.urls(f"/release/{F.BELIEVE_REL}"), [])
+            self.assertEqual(app.store.outbox_items(), [])
+            self.assertIsNone(app.store.cache_get(f"tagwarm:album:{F.BELIEVE_RG}"))
+        finally:
+            app.close()
+
     def test_personal_tags_untouched(self):
         self.link_rg("https://www.discogs.com/master/3334")
         self.t.add_json(f"{DG}/masters/3334", master(3334, ["Synth-pop"], ["Electronic"]))
@@ -314,6 +334,257 @@ class ArtistTagTests(unittest.TestCase):
         n = len(self.t.urls("artist-mb.php"))
         call(app, "artist.getInfo", artist="Cher")
         self.assertEqual(len(self.t.urls("artist-mb.php")), n)  # images reuse the same cached lookup
+
+    def test_discogs_auth_cooldown_skips_uncached_artist_albums_and_warm(self):
+        self.t.add_json(f"{DG}/masters/1", {"message": "You must authenticate"}, status=401)
+        app = self.app(budget=2)
+        try:
+            # Trip Discogs auth cooldown beforehand.
+            self.assertIsNone(app.discogs.lookup("master", 1))
+            self.t.calls.clear()
+            _, body = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "musicbrainz")
+            # Must not browse MB artist albums, call LB popularity, hit Discogs, or queue warm.
+            self.assertEqual(self.t.urls("type=album"), [])
+            self.assertEqual(self.t.urls("/1/popularity/release-group"), [])
+            self.assertEqual(self.t.urls(DG), [])
+            self.assertEqual(app.store.outbox_items(), [])
+        finally:
+            app.close()
+
+    def test_cached_artist_keeps_popularity_ranked_tags_during_discogs_cooldown(self):
+        # RG[1] (master 2, 1987) has higher listeners than RG[0] (master 1, 1998);
+        # date order alone would pick RG[1] differently if reversed, so invert dates vs listeners:
+        # RG[0] has later date (1998) and 50 listeners; RG[1] has 9000 listeners and earlier date (1987),
+        # while RG[0] has 9000 listeners in default setUp -> use default setUp where RG[0] (1998) has 900
+        # listeners and RG[1] (1987) has 50 listeners, so date-ascending would wrongly pick RG[1] (1987)!
+        app = self.app(budget=10, discogs_artist_albums=1)
+        try:
+            _, baseline = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual([t["name"] for t in baseline["toptags"]["tag"]],
+                             ["euro house", "synth-pop", "electronic", "pop"])
+            self.assertEqual(baseline["toptags"]["source"][-1]["url"],
+                             "https://www.discogs.com/master/1-Cher-M1")
+
+            # Trip Discogs 401 cooldown on an unrelated master.
+            self.t.add_json(f"{DG}/masters/999", {"message": "You must authenticate"}, status=401)
+            self.assertIsNone(app.discogs.lookup("master", 999))
+            self.assertTrue(app.discogs.in_cooldown())
+            self.t.calls.clear()
+
+            # Cached artist must keep the exact same popularity-ranked album (master 1) and attribution.
+            _, during = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual(during["toptags"]["tag"], baseline["toptags"]["tag"])
+            self.assertEqual(during["toptags"]["source"], baseline["toptags"]["source"])
+            self.assertEqual(self.t.calls, [])
+        finally:
+            app.close()
+
+    def test_discogs_outage_cooldown_defers_to_warm_unlike_auth_cooldown(self):
+        clock = FakeClock()
+        self.t.add_json(f"{DG}/masters/998", {"message": "down"}, status=503)
+        self.t.add_json(f"{DG}/masters/999", {"message": "down"}, status=503)
+        app = make_app(self.t, clock, upstream={"discogs_request_budget": 2})
+        try:
+            # Two consecutive 503s trip transient outage cooldown (NOT auth cooldown).
+            self.assertIsNone(app.discogs.lookup("master", 998))
+            self.assertFalse(app.discogs.in_cooldown())
+            self.assertIsNone(app.discogs.lookup("master", 999))
+            self.assertTrue(app.discogs.in_cooldown())
+            self.assertFalse(app.discogs.in_auth_cooldown())
+            self.t.calls.clear()
+
+            # During transient outage, artist tags skip Discogs network AND queue background warm.
+            _, body = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "musicbrainz")
+            self.assertEqual(self.t.urls(DG), [])
+            queued = [json.loads(r["payload"]) for r in app.store.outbox_items()]
+            self.assertEqual(queued, [{"task": "tags", "kind": "artist", "mbid": F.CHER}])
+
+            # Flushing while outage cooldown is STILL active must keep the warm job pending (not delete it).
+            self.assertEqual(app.sync.flush(), 0)
+            self.assertEqual(self.t.urls(DG), [])
+            remaining = app.store.outbox_items()
+            self.assertEqual(len(remaining), 1)
+            self.assertEqual(remaining[0]["attempts"], 1)
+
+            # Once the 60s outage cooldown (and 30s retry backoff) expires, flush warms Discogs tags.
+            clock.t += 61
+            self.assertFalse(app.discogs.in_cooldown())
+            self.assertEqual(app.sync.flush(), 1)
+            self.assertEqual(app.store.outbox_items(), [])
+            _, warmed = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual(warmed["toptags"]["source"][0]["provider"], "discogs")
+        finally:
+            app.close()
+
+    def test_discogs_mid_flight_outage_defers_both_prefetch_and_sync_paths(self):
+        import threading
+        import time
+        from lfmshim.upstream.http import RateLimiter
+
+        # 1) Artist Discogs prefetch: master 1 hits the 2nd consecutive 503 while master 2 is queued
+        # in the rate limiter -> master 2 gets COOLDOWN_SKIP, result is incomplete, and warm is queued.
+        started = threading.Event()
+        release = threading.Event()
+
+        def first_503(m, u, h, b):
+            started.set()
+            release.wait(timeout=3.0)
+            return 503, {"message": "down"}, {}
+
+        self.t.add_json(f"{DG}/masters/998", {"message": "down"}, status=503)
+        self.t.add(f"{DG}/masters/1", first_503)
+        app = self.app(budget=2)
+        limiter = RateLimiter(0.2, time.monotonic, time.sleep, burst=1, window_limit=24, window_seconds=60.0)
+        try:
+            # Prime outage streak to 1, then install the fresh 1-token limiter so masters/1 gets the
+            # sole token immediately and masters/2 queues in limiter._waiters.
+            self.assertIsNone(app.discogs.lookup("master", 998))
+            app.http.limiters["discogs"] = limiter
+
+            res_holder: list = []
+            a = app.resolver.artist(name="Cher")
+            th = threading.Thread(target=lambda: res_holder.append(app.tag_sources.artist(a, app.tag_sources.budget())))
+            th.start()
+            self.assertTrue(started.wait(timeout=2.0))
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline:
+                with limiter._cond:
+                    if limiter._waiters:
+                        break
+                time.sleep(0.005)
+            release.set()
+            th.join(timeout=3.0)
+            self.assertFalse(th.is_alive())
+            self.assertFalse(res_holder[0].complete)
+            self.assertEqual(self.t.urls(f"{DG}/masters/2"), [])
+            queued = [json.loads(r["payload"]) for r in app.store.outbox_items()]
+            self.assertEqual(queued, [{"task": "tags", "kind": "artist", "mbid": F.CHER}])
+        finally:
+            release.set()
+            app.close()
+
+        # 2) Synchronous _discogs(): cooldown starts right after precheck -> COOLDOWN_SKIP sets deferred=True.
+        t2 = F.install_cher(FakeTransport())
+        app2 = make_app(t2, upstream={"discogs_request_budget": 2})
+        try:
+            orig_get_json = app2.http.get_json
+
+            def trip_then_get(*args, **kwargs):
+                app2.http.trip_service_cooldown("discogs", 60.0, "outage", kind="outage")
+                return orig_get_json(*args, **kwargs)
+
+            app2.http.get_json = trip_then_get
+            data, deferred = app2.tag_sources._discogs("master", 1, app2.tag_sources.budget())
+            self.assertIsNone(data)
+            self.assertTrue(deferred)
+            self.assertEqual(t2.urls(DG), [])
+        finally:
+            app2.close()
+
+    def test_warm_preserves_job_when_final_lookup_trips_outage_or_hits_cached_failed(self):
+        clock = FakeClock()
+        app = make_app(self.t, clock, upstream={"discogs_request_budget": 1})
+        try:
+            # Foreground request caches master 1 and enqueues warm for the remaining lookups.
+            call(app, "artist.getTopTags", artist="Cher")
+            self.assertEqual(len(app.store.outbox_items()), 1)
+
+            # Warm pass fails on master 2 (streak 1) and release 9 (final lookup, streak 2 -> trips outage).
+            self.t.add_json(f"{DG}/masters/2", {"message": "down"}, status=503)
+            self.t.add_json(f"{DG}/releases/9", {"message": "down"}, status=503)
+            self.assertEqual(app.sync.flush(), 0)
+            self.assertTrue(app.discogs.in_cooldown())
+            self.assertEqual(len(app.store.outbox_items()), 1)
+
+            # After 60s cooldown expires, FAILED cache entries (300s TTL) are still fresh;
+            # retry must NOT treat them as complete and delete the warm job.
+            clock.t += 61
+            self.assertFalse(app.discogs.in_cooldown())
+            self.assertEqual(app.sync.flush(), 0)
+            self.assertEqual(len(app.store.outbox_items()), 1)
+
+            # Once failure_cache_ttl expires and Discogs recovers, warm completes and caches all tags.
+            self.t.add_json(f"{DG}/masters/2", master(2, ["Soft Rock", "Synth-pop"], ["Rock", "Electronic"]))
+            self.t.add_json(f"{DG}/releases/9", {"id": 9, "master_id": 2, "styles": ["Soft Rock"], "genres": ["Rock"]})
+            clock.t += app.config.upstream.failure_cache_ttl + 1
+            self.assertEqual(app.sync.flush(), 1)
+            self.assertEqual(app.store.outbox_items(), [])
+            _, body = call(app, "artist.getTopTags", artist="Cher", tagsources=1)
+            self.assertEqual(body["toptags"]["tag"][0]["name"], "synth-pop")
+            self.assertEqual(body["toptags"]["source"][0]["provider"], "discogs")
+        finally:
+            app.close()
+
+        # A warm job that stays blocked expires cleanly with WARM_MARK_TTL instead of retrying forever.
+        clock2 = FakeClock()
+        t2 = F.install_cher(FakeTransport())
+        t2.add_json(f"{F.MB}/release-group?type=album", {"release-group-count": 1, "release-groups": [
+            rg("b0000000-0000-0000-0000-000000000001", "https://www.discogs.com/master/1"),
+        ]})
+        t2.add_json(f"{DG}/masters/1", {"message": "down"}, status=503)
+        app2 = make_app(t2, clock2, upstream={"discogs_request_budget": 0})
+        try:
+            call(app2, "artist.getTopTags", artist="Cher")
+            self.assertEqual(len(app2.store.outbox_items()), 1)
+            clock2.t += 3601
+            self.assertEqual(app2.sync.flush(), 0)
+            self.assertEqual(app2.store.outbox_items(), [])
+        finally:
+            app2.close()
+
+        # Transient MusicBrainz release failure during album warm preserves the job for retry.
+        clock3 = FakeClock()
+        t3 = F.install_believe(F.install_cher(FakeTransport()))
+        rel_orig = json.loads(t3.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        rel_with_dg = dict(rel_orig, relations=[rel("https://www.discogs.com/release/9")])
+        t3.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", {}, status=503)
+        t3.add_json(f"{DG}/releases/9", {"id": 9, "styles": ["Euro House"], "genres": ["Electronic"]})
+        t3.calls.clear()
+        app3 = make_app(t3, clock3, upstream={"discogs_request_budget": 0})
+        try:
+            call(app3, "album.getTopTags", artist="Cher", album="Believe")
+            self.assertEqual(len(app3.store.outbox_items()), 1)
+            self.assertEqual(app3.sync.flush(), 0)
+            self.assertEqual(len(app3.store.outbox_items()), 1)
+            t3.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", rel_with_dg)
+            clock3.t += app3.config.listenbrainz.retry_interval + 1
+            self.assertEqual(app3.sync.flush(), 1)
+            self.assertEqual(app3.store.outbox_items(), [])
+            _, warmed = call(app3, "album.getTopTags", artist="Cher", album="Believe", tagsources=1)
+            self.assertEqual(warmed["toptags"]["source"][0]["provider"], "discogs")
+        finally:
+            app3.close()
+
+    def test_album_uses_prefetched_discogs_master_without_re_fetching(self):
+        self.t.add_json(f"{F.TADB}/album-mb.php", {"album": None})
+        app = self.app(budget=1)
+        try:
+            rg_data = rg(F.BELIEVE_RG, "https://www.discogs.com/master/1")
+            # Prefetched hit is used directly without cache, transport calls, or extra budget.
+            budget = app.tag_sources.budget()
+            res = app.tag_sources.album(
+                {"release_group": rg_data, "release": {}},
+                budget=budget,
+                prefetched={("master", 1): master(1, ["Euro House"], ["Electronic"])},
+            )
+            self.assertEqual(res.provider, "discogs")
+            self.assertEqual([name for name, _ in res.tags], ["Euro House", "Electronic"])
+            self.assertEqual(self.t.urls(DG), [])
+            self.assertEqual(budget.left, 1)
+
+            # Prefetched miss does not re-fetch masters/1 or spend budget either.
+            res_miss = app.tag_sources.album(
+                {"release_group": rg_data, "release": {}},
+                budget=budget,
+                prefetched={("master", 1): None},
+            )
+            self.assertEqual(res_miss.provider, "musicbrainz")
+            self.assertEqual(self.t.urls(DG), [])
+            self.assertEqual(budget.left, 1)
+        finally:
+            app.close()
 
     def test_offline_uses_cache_only(self):
         app = self.app(budget=1)
