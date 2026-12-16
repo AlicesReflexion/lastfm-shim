@@ -88,6 +88,18 @@ def choice_key(kind: str, *parts: str | None) -> str:
 _JOIN = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|with|and|x|vs\.?|[+&/×])\s+|[,;、]", re.I)
 _FEATURE = re.compile(r"\s+(?:feat\.?|ft\.?|featuring)\s+", re.I)
 _SYMBOL = re.compile(r"[$+#]")
+_CONJUNCTION = re.compile(r"\s+(?:and|[+&])\s+", re.I)
+
+
+def _participant_hint(artist: str | None) -> str | None:
+    # MusicBrainz indexes the joined *display* name and the individual canonical
+    # names, but a joined canonical name can miss both. Widen only the query.
+    if not artist:
+        return None
+    join = _JOIN.search(artist)
+    if not join:
+        return None
+    return artist[:join.start()].strip() or None
 
 
 def _match(wanted: str, name: str | None) -> int:
@@ -136,6 +148,11 @@ def credit_rank(wanted: str | None, credits: list[dict[str, Any]] | None, pin: s
         full = max(full, _match(wanted, canonical))
     if full or len(credits) == 1:
         return full
+    # Album and recording credits can use different conjunctions for the same
+    # people. Only treat them as equivalent for structured multi-artist credits.
+    joined = _CONJUNCTION.sub(" & ", wanted)
+    if any(_match(joined, _CONJUNCTION.sub(" & ", text)) for text in (display, canonical)):
+        return 2
     return int(any(_match(wanted, name) for c in credits
                    for name in (c.get("name"), (c.get("artist") or {}).get("name"))))
 
@@ -397,7 +414,8 @@ class Resolver:
         return self.album_from_rg(chosen, cache_only=cache_only)
 
     def _search_album(self, artist: str | None, album: str) -> str:
-        results = (self.mb.search_release_groups(album, artist, limit=25).get("release-groups")) or []
+        data = self.mb.search_release_groups(album, artist, limit=25, participant=_participant_hint(artist))
+        results = data.get("release-groups") or []
         pin = self.cfg.artist_mbids.get(artist or "", "")
         scores = {r["id"]: credit_rank(artist, r.get("artist-credit"), pin) for r in results}
         results = [r for r in results if scores[r["id"]] >= 2]
@@ -501,7 +519,8 @@ class Resolver:
         if arid:
             attempts.append(lambda: self.mb.search_recordings_by_artist_id(track, arid, True))
             attempts.append(lambda: self.mb.search_recordings_by_artist_id(track, arid, False))
-        attempts.append(lambda: self.mb.search_recordings(track, artist, limit=50))
+        attempts.append(lambda: self.mb.search_recordings(track, artist, limit=50,
+                                                         participant=_participant_hint(artist)))
         for attempt in attempts:
             chosen = self._pick_track_entry(artist, track, attempt().get("recordings") or [])
             if chosen:

@@ -19,6 +19,14 @@ def lucene(value: str) -> str:
     return _LUCENE_SPECIAL.sub(r"\\\1", value)
 
 
+def _artist_clause(artist: str | None, participant: str | None) -> str:
+    if not artist:
+        return ""
+    name = lucene(artist)
+    extra = f' OR artistname:"{lucene(participant)}"' if participant else ""
+    return f' AND (artist:"{name}" OR artistname:"{name}"{extra})'
+
+
 class MusicBrainz:
     def __init__(self, http, base_url: str):
         self.http = http
@@ -38,17 +46,13 @@ class MusicBrainz:
         return self.search("artist", q, limit, offset, **kw)
 
     def search_release_groups(self, album: str, artist: str | None, limit: int = 10, offset: int = 0,
-                              **kw) -> dict[str, Any]:
-        q = f'releasegroup:"{lucene(album)}"'
-        if artist:
-            q += f' AND (artist:"{lucene(artist)}" OR artistname:"{lucene(artist)}")'
+                              participant: str | None = None, **kw) -> dict[str, Any]:
+        q = f'releasegroup:"{lucene(album)}"' + _artist_clause(artist, participant)
         return self.search("release-group", q, limit, offset, **kw)
 
     def search_recordings(self, track: str, artist: str | None, limit: int = 25, offset: int = 0,
-                          **kw) -> dict[str, Any]:
-        q = f'recording:"{lucene(track)}"'
-        if artist:
-            q += f' AND (artist:"{lucene(artist)}" OR artistname:"{lucene(artist)}")'
+                          participant: str | None = None, **kw) -> dict[str, Any]:
+        q = f'recording:"{lucene(track)}"' + _artist_clause(artist, participant)
         return self.search("recording", q, limit, offset, **kw)
 
     def search_recordings_by_artist_id(self, track: str, arid: str, official_album: bool, limit: int = 50,

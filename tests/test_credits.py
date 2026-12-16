@@ -55,13 +55,26 @@ class CreditTests(unittest.TestCase):
         duo = {"id": "duo", "title": "Song", "artist-credit": DUET, "releases": [{}]}
         solo = {"id": "solo", "title": "Song", "artist-credit": SOLO}
         self.assertEqual(self.r._pick_track_entry("Feist", "Song", [duo, solo]), solo)
-        for name in ("Benjamin Gibbard", "Feist + Ben Gibbard", "Feist + Benjamin Gibbard"):
+        for name in ("Benjamin Gibbard", "Feist + Ben Gibbard", "Feist + Benjamin Gibbard", "Feist and Ben Gibbard"):
             self.assertEqual(self.r._pick_track_entry(name, "Song", [duo, solo]), duo)
         self.app.mb.search_release_groups = Mock(return_value={"release-groups": [duo]})
         self.assertEqual(self.r.album_mbid("Feist", "Song"), "")
         self.assertEqual(self.r.album_mbid("Feist + Benjamin Gibbard", "Song"), "duo")
         fuzzy = [dict(r, title="Train Song", score=95) for r in (duo, solo)]
         self.assertEqual(self.r._pick_track_entry("Feist", "Train Sng", fuzzy)["id"], "solo")
+
+    def test_joined_canonical_search_verifies_whole_credit(self):
+        # The joined name is indexed with "Ben", not "Benjamin".
+        name = "Feist + Benjamin Gibbard"
+        self.app.mb.search_artists = Mock(return_value={})
+        self.app.mb.search = Mock(return_value={"recordings": [
+            {"id": "solo", "title": "Train Song", "artist-credit": SOLO},
+            {"id": "duet", "title": "Train Song", "artist-credit": DUET},
+        ]})
+        self.assertEqual(self.r.track_mbid(name, "Train Song"), "duet")
+        self.app.mb.search.assert_called_once()
+        self.assertIn('OR artistname:"Feist"', self.app.mb.search.call_args.args[1])
+        self.assertEqual(self.r.track_mbid("Feist + Somebody Else", "Train Song"), "")
 
     def test_feature_search_goes_directly_to_recordings(self):
         self.app.mb.search_artists = Mock(side_effect=AssertionError("redundant lookup"))
