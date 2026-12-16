@@ -7,7 +7,7 @@ import threading
 from typing import Any
 
 from ..errors import INVALID_PARAMS, LastFmError, UpstreamError, not_found
-from ..metadata import Resolver, credit_name, merged_tags, norm, primary_artist
+from ..metadata import Resolver, credit_name, merged_tags, norm, credited_artist
 from ..render import JsonInt, json_int_or_null
 from .common import (artist_images, cover_images, images, lfm_url, opensearch, paging_attr, tag_url, toptags,
                      user_url, wiki)
@@ -354,7 +354,7 @@ def _album_names(data: dict[str, Any]) -> tuple[str, str, str, str]:
     rg, rel = data["release_group"] or {}, data["release"] or {}
     title = rel.get("title") or rg.get("title") or ""
     credits = rg.get("artist-credit") or rel.get("artist-credit")
-    artist = credit_name(credits) or primary_artist(credits)["name"]
+    artist = credit_name(credits)
     return title, artist, rel.get("id") or "", rg.get("id") or ""
 
 
@@ -534,7 +534,7 @@ def album_get_info(req: Request):
         for t in medium.get("tracks") or []:
             rank += 1
             credits = t.get("artist-credit") or (t.get("recording") or {}).get("artist-credit")
-            pa = primary_artist(credits) if credits else {"name": artist, "mbid": ""}
+            pa = credited_artist(credits) if credits else {"name": artist, "mbid": ""}
             tname = t.get("title") or (t.get("recording") or {}).get("title") or ""
             length = t.get("length") or (t.get("recording") or {}).get("length")
             # Observed live: duration and @attr.rank are JSON numbers here
@@ -610,8 +610,7 @@ def album_search(req: Request):
 # ---------------------------------------------------------------------------
 def _track_core(rec: dict[str, Any]) -> tuple[str, dict[str, str]]:
     credits = rec.get("artist-credit")
-    pa = primary_artist(credits)
-    return rec.get("title") or "", {"name": credit_name(credits) or pa["name"], "mbid": pa["mbid"]}
+    return rec.get("title") or "", credited_artist(credits)
 
 
 @method("track.getInfo", notes="MusicBrainz recording; album = canonical official album release")
@@ -712,7 +711,7 @@ def track_get_similar(req: Request):
                        "match": match_score(float(r.get("score") or 0), top),
                        "url": lfm_url(aname, "_", tname), "streamable": dict(STREAMABLE),
                        "duration": int((r.get("length") or 0) / 1000) or None,
-                       "artist": artist_ref(aname, ambids[0] if ambids else ""),
+                       "artist": artist_ref(aname, ambids[0] if len(ambids) == 1 else ""),
                        "image": caa_direct(r.get("caa_release_mbid"), r.get("caa_id"))})
     return {"similartracks": {"track": tracks, "@attr": {"artist": artist["name"]}}}
 

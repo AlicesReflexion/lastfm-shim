@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..metadata import credit_name, primary_artist
+from ..metadata import credited_artist
 from ..upstream.musicbrainz import lucene
 from .common import images, lfm_url, paging_attr, tag_url
 from .music import STREAMABLE, artist_image_list, artist_ref, caa_direct
@@ -36,7 +36,7 @@ def _chart_tracks(rows: list[dict[str, Any]], start_rank: int | None = None) -> 
         mbids = r.get("artist_mbids") or []
         t = {"name": r.get("track_name", ""), "duration": 0, "playcount": int(r.get("listen_count") or 0),
              "listeners": 0, "mbid": r.get("recording_mbid") or "", "url": lfm_url(artist, "_", r.get("track_name", "")),
-             "streamable": dict(STREAMABLE), "artist": artist_ref(artist, mbids[0] if mbids else ""),
+             "streamable": dict(STREAMABLE), "artist": artist_ref(artist, mbids[0] if len(mbids) == 1 else ""),
              "image": caa_direct(r.get("caa_release_mbid"), r.get("caa_id"))}
         if start_rank is not None:
             t["@attr"] = {"rank": i}
@@ -120,8 +120,8 @@ def tag_get_top_albums(req: Request):
     rows, total, page, limit, tag = _tag_search(req, "release-group", " AND primarytype:album")
     out = []
     for i, r in enumerate(rows, start=(page - 1) * limit + 1):
-        pa = primary_artist(r.get("artist-credit"))
-        artist = credit_name(r.get("artist-credit")) or pa["name"]
+        pa = credited_artist(r.get("artist-credit"))
+        artist = pa["name"]
         out.append({"name": r.get("title", ""), "mbid": r["id"], "url": lfm_url(artist, r.get("title", "")),
                     "artist": artist_ref(artist, pa["mbid"]), "image": images(), "@attr": {"rank": i}})
     return {"albums": {"album": out, "@attr": paging_attr(page, limit, total, tag=tag)}}
@@ -132,8 +132,8 @@ def tag_get_top_tracks(req: Request):
     rows, total, page, limit, tag = _tag_search(req, "recording")
     out = []
     for i, r in enumerate(rows, start=(page - 1) * limit + 1):
-        pa = primary_artist(r.get("artist-credit"))
-        artist = credit_name(r.get("artist-credit")) or pa["name"]
+        pa = credited_artist(r.get("artist-credit"))
+        artist = pa["name"]
         out.append({"name": r.get("title", ""), "duration": int((r.get("length") or 0) / 1000), "mbid": r["id"],
                     "url": lfm_url(artist, "_", r.get("title", "")), "streamable": dict(STREAMABLE),
                     "artist": artist_ref(artist, pa["mbid"]), "image": images(), "@attr": {"rank": i}})

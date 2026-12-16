@@ -33,6 +33,7 @@ from typing import Any
 
 from . import __version__
 from .errors import UpstreamError
+from .metadata import participant_mbid
 from .upstream.listenbrainz import LISTEN_MINIMUM_TS, listen_payload
 
 log = logging.getLogger("lfmshim.sync")
@@ -90,6 +91,7 @@ class Sync:
         if self.app.config.upstream.enrich_scrobbles and not self.app.config.upstream.offline:
             for r in records:
                 self.app.store.enqueue("enrich", {"user": user, "artist": r["artist"], "track": r["track"],
+                                                  "timestamp": r["timestamp"], "albumArtist": r.get("albumArtist", ""),
                                                   "album": r.get("album", ""), "mbid": r.get("mbid", "")})
         self._wake.set()
 
@@ -183,16 +185,18 @@ class Sync:
         if rec:
             track_mbid = rec["id"]
             credits = rec.get("artist-credit") or []
-            artist_mbid = ((credits[0].get("artist") or {}).get("id") or "") if credits else ""
+            # The submitted name may be a participant, a joined credit, or an alias.
+            # Only attach a single ID when the text identifies that participant.
+            artist_mbid = participant_mbid(p["artist"], credits)
         if p.get("album"):
-            alb = r.album(artist=p["artist"], album=p["album"])
+            alb = r.album(artist=p.get("albumArtist") or p["artist"], album=p["album"])
             if alb and alb.get("release"):
                 album_mbid = alb["release"].get("id", "")
                 rg = (alb.get("release_group") or {}).get("id", "")
                 if rg:
                     self.app.caa.front("release-group", rg)
         self.app.store.fill_scrobble_mbids(p["user"], p["artist"], p["track"], p.get("album", ""),
-                                           track_mbid, artist_mbid, album_mbid)
+                                           track_mbid, artist_mbid, album_mbid, p.get("timestamp"), p.get("albumArtist", ""))
 
     # ---- thread --------------------------------------------------------------
     def start(self) -> None:

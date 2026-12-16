@@ -16,6 +16,7 @@ Resolutions are cached (name -> MBID) in addition to the HTTP cache.
 from __future__ import annotations
 
 import difflib
+import json
 import logging
 import re
 import unicodedata
@@ -58,7 +59,8 @@ def base_title(text: str) -> str:
 
 
 def similar(a: str, b: str) -> float:
-    return difflib.SequenceMatcher(None, loose(a), loose(b)).ratio()
+    x, y = loose(a), loose(b)
+    return difflib.SequenceMatcher(None, x, y).ratio() if x and y else 0.0
 
 
 def credit_name(credits: list[dict[str, Any]] | None) -> str:
@@ -66,20 +68,76 @@ def credit_name(credits: list[dict[str, Any]] | None) -> str:
                    for c in credits or [])
 
 
-def primary_artist(credits: list[dict[str, Any]] | None) -> dict[str, str]:
-    for c in credits or []:
-        a = c.get("artist") or {}
-        return {"name": a.get("name") or c.get("name") or "", "mbid": a.get("id") or ""}
-    return {"name": "", "mbid": ""}
+def credited_artist(credits: list[dict[str, Any]] | None) -> dict[str, str]:
+    """A joined display credit has no single artist MBID."""
+    artist = (credits[0].get("artist") or {}) if credits and len(credits) == 1 else {}
+    return {"name": credit_name(credits), "mbid": artist.get("id") or ""}
 
 
-def artist_matches(wanted: str | None, credits: list[dict[str, Any]] | None) -> bool:
+def identity(text: str | None) -> str:
+    """Keep significant punctuation, including names like !!!, + and $NOT."""
+    text = unicodedata.normalize("NFKC", text or "").casefold()
+    return " ".join(text.replace("’", "'").replace("‘", "'").split())
+
+
+def choice_key(kind: str, *parts: str | None) -> str:
+    # Bypass choices made with lossy keys and the old ranking, retaining HTTP data.
+    return kind + ":v2:" + json.dumps([identity(p) for p in parts], ensure_ascii=False)
+
+
+_JOIN = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|with|and|x|vs\.?|[+&/×])\s+|[,;、]", re.I)
+_FEATURE = re.compile(r"\s+(?:feat\.?|ft\.?|featuring)\s+", re.I)
+_SYMBOL = re.compile(r"[$+#]")
+
+
+def _match(wanted: str, name: str | None) -> int:
+    if not name:
+        return 0
+    if identity(wanted) == identity(name):
+        return 3
+    key = loose(wanted)
+    if key and key == loose(name) and _SYMBOL.findall(wanted) == _SYMBOL.findall(name):
+        return 2
+    return 0
+
+
+def participant_mbid(wanted: str, credits: list[dict[str, Any]]) -> str:
+    """Identify a single participant, including their credited-as name."""
+    ids = set()
+    best = 0
+    for c in credits:
+        artist = c.get("artist") or {}
+        rank = max(_match(wanted, c.get("name")), _match(wanted, artist.get("name")))
+        if rank > best:
+            ids.clear()
+            best = rank
+        if rank and rank == best:
+            ids.add(artist.get("id") or "")
+    return ids.pop() if len(ids) == 1 else ""
+
+
+def credit_rank(wanted: str | None, credits: list[dict[str, Any]] | None, pin: str = "") -> int:
+    """Prefer a whole credit over a participating artist. Never guess by substring."""
     if not wanted:
-        return True
-    w = loose(wanted)
-    names = [credit_name(credits)] + [c.get("name", "") for c in credits or []] + \
-            [(c.get("artist") or {}).get("name", "") for c in credits or []]
-    return any(loose(n) == w for n in names if n) or any(similar(wanted, n) >= 0.9 for n in names if n)
+        return 3
+    if not credits:
+        return 0
+    if pin:
+        if not any((c.get("artist") or {}).get("id") == pin for c in credits):
+            return 0
+        return 3 if len(credits) == 1 else 1
+    display = credit_name(credits)
+    full = _match(wanted, display)
+    if full == 3:
+        return 3
+    canonical = "".join(((c.get("artist") or {}).get("name") or c.get("name") or "")
+                        + (c.get("joinphrase") or "") for c in credits)
+    if canonical != display:
+        full = max(full, _match(wanted, canonical))
+    if full or len(credits) == 1:
+        return full
+    return int(any(_match(wanted, name) for c in credits
+                   for name in (c.get("name"), (c.get("artist") or {}).get("name"))))
 
 
 def merged_tags(entity: dict[str, Any] | None) -> list[tuple[str, int]]:
@@ -107,8 +165,8 @@ def _date_key(date: str | None) -> str:
     return date if date else "9999"
 
 
-_VERSION_WORDS = re.compile(r"(live|demo|remix|mix|edit|version|acoustic|instrumental|karaoke|cover|"
-                            r"rehearsal|session|mono|remaster(ed)?)", re.IGNORECASE)
+_VERSION_WORDS = re.compile(r"\b(live|demo|remix|mix|edit|version|acoustic|instrumental|karaoke|cover|"
+                            r"rehearsal|session|mono|remaster(ed)?)\b", re.IGNORECASE)
 
 
 def release_rank(r: dict[str, Any]) -> tuple:
@@ -163,8 +221,7 @@ class Resolver:
         if not pop:
             return candidates[0]
         # Stable: ties keep MusicBrainz order.
-        return max(candidates, key=lambda c: (pop.get(c["id"], {}).get("playcount", 0),
-                                              -candidates.index(c)))
+        return max(candidates, key=lambda c: pop.get(c["id"], {}).get("playcount", 0))
 
     # ---- artists -----------------------------------------------------------
     def artist(self, name: str | None = None, mbid: str | None = None, cache_only: bool = False
@@ -176,31 +233,32 @@ class Resolver:
                 return data
         if not name:
             return None
-        key = "artist:" + norm(name)
-        chosen = self._cached_choice(key)
-        if chosen is None:
-            if cache_only:
-                return None
-            chosen = self._search_artist(name)
-            self._remember(key, chosen)
+        chosen = self.artist_mbid(name, cache_only)
         return self.mb.artist(chosen, cache_only=cache_only) if chosen else None
 
     def _search_artist_entry(self, name: str) -> dict[str, Any] | None:
         results = (self.mb.search_artists(name, limit=15).get("artists")) or []
         if not results:
             return None
-        n, ln = norm(name), loose(name)
 
-        def exact(a: dict[str, Any]) -> bool:
-            names = [a.get("name", ""), a.get("sort-name", "")] + [al.get("name", "") for al in a.get("aliases") or []]
-            return any(norm(x) == n for x in names) or any(loose(x) == ln for x in names if x)
+        def rank(a: dict[str, Any]) -> tuple[int, int]:
+            primary = _match(name, a.get("name"))
+            score = max(primary, _match(name, a.get("sort-name")))
+            for alias in a.get("aliases") or []:
+                if score == 3:
+                    break
+                score = max(score, _match(name, alias.get("name")))
+            return score, primary
 
-        exacts = [a for a in results if exact(a)]
-        if exacts:
-            primary = [a for a in exacts if norm(a.get("name")) == n] or exacts
-            return self._pick_by_popularity("artist", primary)
+        ranked = [(rank(a), a) for a in results]
+        best_rank = max(score for score, _ in ranked)
+        if best_rank[0]:
+            return self._pick_by_popularity("artist", [a for score, a in ranked if score == best_rank])
         best = results[0]
-        if int(best.get("score") or 0) >= 85 and similar(name, best.get("name", "")) >= 0.8:
+        candidate = best.get("name") or ""
+        if (not _JOIN.search(name) and not _JOIN.search(candidate)
+                and _SYMBOL.findall(name) == _SYMBOL.findall(candidate)
+                and int(best.get("score") or 0) >= 85 and similar(name, candidate) >= 0.8):
             return best
         return None
 
@@ -222,17 +280,7 @@ class Resolver:
                 return {"id": data["id"], "name": data["name"]}
         if not name:
             return None
-        key = "artist:" + norm(name)
-        chosen = self._cached_choice(key)
-        entry: dict[str, Any] | None = None
-        if chosen is None:
-            if cache_only:
-                return None
-            entry = self._search_artist_entry(name)
-            chosen = entry["id"] if entry else ""
-            self._remember(key, chosen)
-            if entry and entry.get("name"):
-                self._remember("artist-name:" + chosen, entry["name"])
+        chosen = self.artist_mbid(name, cache_only)
         if not chosen:
             return None
         hit, cached, is_stale = self.mb.artist_cached(chosen)
@@ -241,19 +289,21 @@ class Resolver:
                 # Route through normal lookup so stale positive data schedules SWR.
                 self.mb.artist(chosen)
             return {"id": cached["id"], "name": cached["name"]} if cached else None
-        if entry and entry.get("name"):
-            return {"id": chosen, "name": entry["name"]}
         cached_name = self._cached_choice("artist-name:" + chosen)
         if cached_name:
             return {"id": chosen, "name": cached_name}
         data = self.mb.artist(chosen, cache_only=cache_only)
         return {"id": data["id"], "name": data["name"]} if data else None
 
-    def artist_mbid(self, name: str) -> str:
+    def artist_mbid(self, name: str, cache_only: bool = False) -> str:
         """Resolved artist MBID for a name (one search, cached), or ''."""
-        key = "artist:" + norm(name)
+        if name in self.cfg.artist_mbids:
+            return self.cfg.artist_mbids[name]
+        key = choice_key("artist", name)
         chosen = self._cached_choice(key)
         if chosen is None:
+            if cache_only:
+                return ""
             chosen = self._search_artist(name)
             self._remember(key, chosen)
         return chosen
@@ -261,10 +311,15 @@ class Resolver:
     def correction(self, name: str) -> dict[str, Any] | None:
         return self.artist(name=name)
 
+    def _title_key(self, kind: str, artist: str | None, title: str) -> str:
+        key = choice_key(kind, artist, title)
+        pin = self.cfg.artist_mbids.get(artist or "")
+        return f"{key}:{pin}" if pin else key
+
     # ---- albums ------------------------------------------------------------
     def album_mbid(self, artist: str | None, album: str, cache_only: bool = False) -> str:
         """Resolved release-group MBID for an artist+album (one search, cached), or ''."""
-        key = "album:" + norm(artist) + "\x1f" + norm(album)
+        key = self._title_key("album", artist, album)
         chosen = self._cached_choice(key)
         if chosen is None:
             if cache_only:
@@ -343,21 +398,27 @@ class Resolver:
 
     def _search_album(self, artist: str | None, album: str) -> str:
         results = (self.mb.search_release_groups(album, artist, limit=25).get("release-groups")) or []
-        results = [r for r in results if artist_matches(artist, r.get("artist-credit"))]
+        pin = self.cfg.artist_mbids.get(artist or "", "")
+        scores = {r["id"]: credit_rank(artist, r.get("artist-credit"), pin) for r in results}
+        results = [r for r in results if scores[r["id"]] >= 2]
         if not results:
             return ""
-        n, nb = norm(album), norm(base_title(album))
+        exact, n, nb = identity(album), norm(album), norm(base_title(album))
 
         def rank(r: dict[str, Any]) -> tuple:
             title = norm(r.get("title"))
-            exactness = 0 if title == n else (1 if norm(base_title(r.get("title", ""))) == nb else 2)
+            exactness = -1 if identity(r.get("title")) == exact else 2
+            if exactness == 2 and n:
+                if title == n:
+                    exactness = 0
+                elif nb and norm(base_title(r.get("title", ""))) == nb:
+                    exactness = 1
             primary = PRIMARY_RANK.get((r.get("primary-type") or "other").lower(), 5)
             secondary = sum(SECONDARY_PENALTY.get(s.lower(), 1) for s in r.get("secondary-types") or [])
-            return (exactness, secondary, primary, -int(r.get("score") or 0),
+            return (exactness, -scores[r["id"]], secondary, primary, -int(r.get("score") or 0),
                     _date_key(r.get("first-release-date")))
 
-        results.sort(key=rank)
-        best = results[0]
+        best = min(results, key=rank)
         if rank(best)[0] < 2 or similar(album, best.get("title", "")) >= 0.85:
             return best["id"]
         return ""
@@ -368,7 +429,7 @@ class Resolver:
     # ---- tracks ------------------------------------------------------------
     def track_mbid(self, artist: str | None, track: str, cache_only: bool = False) -> str:
         """Resolved recording MBID for an artist+track (cached), or ''."""
-        key = "track:" + norm(artist) + "\x1f" + norm(track)
+        key = self._title_key("track", artist, track)
         chosen = self._cached_choice(key)
         if chosen is None:
             if cache_only:
@@ -404,7 +465,7 @@ class Resolver:
                 return rec
         if not track:
             return None
-        key = "track:" + norm(artist) + "\x1f" + norm(track)
+        key = self._title_key("track", artist, track)
         chosen = self._cached_choice(key)
         summary: dict[str, Any] | None = None
         if chosen is None:
@@ -433,7 +494,9 @@ class Resolver:
         # Popular songs have hundreds of equally-scored (often bootleg) recordings,
         # so first narrow by the resolved artist MBID and official album releases,
         # then widen.
-        arid = self.artist_mbid(artist) if artist else ""
+        # Explicit featured credits rarely have an artist entity of their own.
+        # Reuse a pin or cached result, otherwise go straight to recording search.
+        arid = self.artist_mbid(artist, cache_only=bool(_FEATURE.search(artist))) if artist else ""
         attempts = []
         if arid:
             attempts.append(lambda: self.mb.search_recordings_by_artist_id(track, arid, True))
@@ -453,13 +516,20 @@ class Resolver:
         return entry["id"]
 
     def _pick_track_entry(self, artist: str | None, track: str, results: list[dict[str, Any]]) -> dict[str, Any] | None:
-        results = [r for r in results if not r.get("video") and artist_matches(artist, r.get("artist-credit"))]
+        pin = self.cfg.artist_mbids.get(artist or "", "")
+        ranked = [(credit_rank(artist, r.get("artist-credit"), pin), r) for r in results if not r.get("video")]
+        results = [r for rank, r in ranked if rank]
         if not results:
             return None
         n, nb = norm(track), norm(base_title(track))
-        exact = [r for r in results if norm(r.get("title")) == n]
-        loose_hits = exact or [r for r in results if norm(base_title(r.get("title", ""))) == nb]
+        title = identity(track)
+        exact = [r for r in results if identity(r.get("title")) == title]
+        loose_hits = (exact or [r for r in results if n and norm(r.get("title")) == n]
+                      or [r for r in results if nb and norm(base_title(r.get("title", ""))) == nb])
         if loose_hits:
+            scores = {r["id"]: rank for rank, r in ranked}
+            best_credit = max(scores[r["id"]] for r in loose_hits)
+            loose_hits = [r for r in loose_hits if scores[r["id"]] == best_credit]
             # Order by release evidence first (official studio album, earliest),
             # so the choice is sensible even when ListenBrainz popularity is
             # unavailable; popularity then decides among the candidates, since
@@ -467,9 +537,10 @@ class Resolver:
             with_releases = [r for r in loose_hits if r.get("releases")] or loose_hits
             with_releases.sort(key=recording_rank)
             return self._pick_by_popularity("recording", with_releases)
-        best = results[0]
-        if int(best.get("score") or 0) >= 85 and similar(track, best.get("title", "")) >= 0.85:
-            return best
+        for rank, candidate in sorted(ranked, key=lambda pair: -pair[0]):
+            if (rank and int(candidate.get("score") or 0) >= 85
+                    and similar(track, candidate.get("title", "")) >= 0.85):
+                return candidate
         return None
 
     @staticmethod

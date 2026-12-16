@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .upstream.musicbrainz import is_mbid
+
 DEFAULT_PORT = 9549
 
 
@@ -96,6 +98,7 @@ class UpstreamConfig:
     # failures cached for failure_cache_ttl seconds.
     optional_timeout: float = 3.0
     failure_cache_ttl: int = 300
+    artist_mbids: dict[str, str] = field(default_factory=dict, repr=False)
     musicbrainz_url: str = "https://musicbrainz.org/ws/2"
     # MusicBrainz allows 1 request/s on average; keep a margin (503s seen at exactly 1/s).
     musicbrainz_rate: float = 0.9
@@ -206,6 +209,11 @@ class Config:
             raise ConfigError("api.signature_policy must be verify-known, strict or off")
         if self.api.accept_unknown_sessions and not self.api.default_user:
             raise ConfigError("api.accept_unknown_sessions requires api.default_user")
+        pins = self.upstream.artist_mbids
+        if not isinstance(pins, dict) or any(not name.strip() or not isinstance(mid, str) or not is_mbid(mid)
+                                             for name, mid in pins.items()):
+            raise ConfigError("upstream.artist_mbids must map artist names to MusicBrainz IDs")
+        self.upstream.artist_mbids = {name: mid.strip().lower() for name, mid in pins.items()}
         if self.upstream.discogs_request_budget < 0 or self.upstream.discogs_artist_albums < 0:
             raise ConfigError("upstream.discogs_request_budget and discogs_artist_albums must be >= 0")
         if self.upstream.stale_ttl < 0:
@@ -278,7 +286,7 @@ def load_config(path: str | os.PathLike | None = None, env: dict[str, str] | Non
         section, _, key = rest.partition("_")
         if section in _SECTIONS and key:
             obj = getattr(cfg, section)
-            if hasattr(obj, key) and key != "clients":
+            if hasattr(obj, key) and key not in ("clients", "artist_mbids"):
                 setattr(obj, key, _coerce(value, getattr(obj, key)))
     cfg.validate()
     return cfg

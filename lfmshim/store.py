@@ -322,14 +322,20 @@ class Store:
         return cur.rowcount > 0
 
     def fill_scrobble_mbids(self, user: str, artist: str, track: str, album: str, track_mbid: str,
-                            artist_mbid: str, album_mbid: str) -> None:
+                            artist_mbid: str, album_mbid: str, ts: int | None = None,
+                            album_artist: str = "") -> None:
         """Fill MBIDs the client did not send; never overwrite client values."""
+        if not (track_mbid or artist_mbid or album_mbid):
+            return
+        # Keep the unique (user, ts, artist, track) index usable. Only legacy jobs lack ts.
+        when = " AND ts=?" if ts is not None else ""
+        args = (track_mbid, artist_mbid, album_mbid, user, artist, track, album, album_artist)
         self._exec(
             "UPDATE scrobbles SET track_mbid=CASE WHEN track_mbid='' THEN ? ELSE track_mbid END, "
             "artist_mbid=CASE WHEN artist_mbid='' THEN ? ELSE artist_mbid END, "
-            "album_mbid=CASE WHEN album_mbid='' AND album=? COLLATE NOCASE THEN ? ELSE album_mbid END "
-            "WHERE user=? AND artist=? COLLATE NOCASE AND track=? COLLATE NOCASE",
-            (track_mbid, artist_mbid, album, album_mbid, user, artist, track),
+            "album_mbid=CASE WHEN album_mbid='' THEN ? ELSE album_mbid END "
+            "WHERE user=? AND artist=? AND track=? AND album=? AND album_artist=?" + when,
+            args + (ts,) if ts is not None else args,
         )
 
     def recent_scrobbles(self, user: str, limit: int, offset: int = 0, since: int | None = None,
@@ -372,8 +378,11 @@ class Store:
             where.append("ts <= ?")
             args.append(until)
         cond = " AND ".join(where)
+        artist_id = "artist_mbid"
+        if kind == "album":
+            artist_id = "CASE WHEN album_artist='' OR album_artist=artist COLLATE NOCASE THEN artist_mbid END"
         cols = (
-            "artist, MAX(artist_mbid) AS artist_mbid, COUNT(*) AS playcount, MAX(ts) AS last_ts, "
+            f"artist, MAX({artist_id}) AS artist_mbid, COUNT(*) AS playcount, MAX(ts) AS last_ts, "
             "COALESCE(NULLIF(album_artist,''), artist) AS album_artist_eff, album, MAX(album_mbid) AS album_mbid, "
             "track, MAX(track_mbid) AS track_mbid, MAX(duration) AS duration"
         )

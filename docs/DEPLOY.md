@@ -104,6 +104,56 @@ crashes, it also logs an allowlist of metadata parameters (such as `artist`, `tr
 `api_sig` values, unrecognised parameters or the ListenBrainz token. Session keys and
 tokens are stored as SHA-256 digests; passwords as salted PBKDF2.
 
+### Local artist identity
+
+For an artist with several MusicBrainz namesakes, add an exact, case-sensitive
+name to `upstream.artist_mbids` in the config and restart the shim. See
+[config.example.toml](../config.example.toml). A direct MBID lookup still takes
+precedence. Keep names shared by several artists in your library unpinned.
+Clients need to send the MBID to distinguish those artists reliably.
+
+The shim keeps a joined track credit intact and returns an empty artist MBID
+for a collaboration. A scrobble naming a single participant can still get that
+participant's ID. After upgrading, name choices are recomputed on demand using
+the existing HTTP cache. Offline installations should warm those choices before
+switching offline again.
+
+### Repairing a Gonic index
+
+Gonic reads release types and artist names from file tags independently of the
+shim. For Gonic versions with `album_credits` and `track_credits`, preview with
+`python tools/repair_gonic.py /path/to/gonic.db`. This recognizes character lists
+like `a, l, b, u, m` and joined lists like `album; live` stored one character at a time.
+It leaves unrecognized values and music files alone.
+
+To repair artist names, pass `--artists reviewed.json` with a mapping keyed by
+the artist MBID. Check the artist's identity and file credits before adding a pair.
+
+```json
+{
+  "a670e05a-cea8-4b37-bce9-d82daf1a0fa4": {
+    "from": "Feist + Benjamin Gibbard",
+    "to": "Feist"
+  }
+}
+```
+
+Supply `name_u_dec` for a transliterated search spelling. A conflicting name
+blocks the repair. Only for a verified duplicate with no MBID, add its numeric
+Gonic ID as `merge_id`. The tool moves its credits and removes that name-only
+row. It refuses overlapping credits, stars or ratings. Renamed artists lose
+their stale info cache so Gonic can refresh it.
+
+After reviewing the preview, repeat the command with `--apply` during a quiet
+period. It verifies a private SQLite backup before taking a writer lock and
+aborts if another writer committed during the preview or backup. Include
+`--guard-releases` on that same run to install two SQLite triggers correcting
+the exact malformed values found in that run on later inserts and updates.
+Later runs add any newly reviewed spellings to the same lookup table. To undo
+the guard, drop the triggers `lfmshim_release_INSERT` and `lfmshim_release_UPDATE`
+before dropping the table `lfmshim_release_types`. A database rebuild can discard
+the guards and restore bad file tags. Recheck the preview after rebuilding.
+
 ### Upstream etiquette
 
 | Service | Limit enforced by the shim |

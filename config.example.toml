@@ -30,6 +30,8 @@ require_post_for_writes = true
 [upstream]
 contact = ""                             # REQUIRED etiquette: email/URL sent in the User-Agent to MusicBrainz & co.
 offline = false                          # serve only cached data
+# Optional exact-name overrides for ambiguous artists in a local library.
+# artist_mbids = { "Nirvana" = "5b11f4ce-a62d-471e-81fc-a69a8278c7da" }
 musicbrainz_rate = 0.9                   # requests/second (MusicBrainz policy: 1/s average; margin kept)
 wikipedia_lang = "en"
 theaudiodb_enabled = true

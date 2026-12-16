@@ -5,7 +5,7 @@ from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 from lfmshim.errors import UpstreamError
-from lfmshim.metadata import base_title, loose, norm
+from lfmshim.metadata import base_title, choice_key, loose, norm
 
 from . import fixtures as F
 from .helpers import FakeClock, FakeTransport, call, make_app
@@ -760,7 +760,7 @@ class ArtistTests(unittest.TestCase):
             self.assertEqual(abody["album"]["image"][0]["#text"], "https://coverartarchive.org/release/x/1-250.jpg")
             # Pre-seed the track choice so _search_track doesn't pre-populate per-MBID popularity;
             # mb.recording and LB popularity then run concurrently via trk_barrier.
-            app.store.cache_put("resolve:track:cher\x1fbelieve", F.BELIEVE_REC, 3600)
+            app.store.cache_put("resolve:" + choice_key("track", "Cher", "Believe"), F.BELIEVE_REC, 3600)
             tstatus, tbody = call(app, "track.getInfo", artist="Cher", track="Believe")
             self.assertEqual(tstatus, 200)
             self.assertEqual(tbody["track"]["listeners"], "500000")
@@ -1262,7 +1262,7 @@ class ArtistTests(unittest.TestCase):
             self.assertIsNone(app.store.cache_get("tx:key"))
 
             # Stale summary peek schedules SWR when online, and serves stale without refresh when offline.
-            app.store.cache_put("resolve:artist:cher", F.CHER, 10**8)
+            app.store.cache_put("resolve:" + choice_key("artist", "Cher"), F.CHER, 10**8)
             version[0] = 4
             clock.t += app.config.upstream.cache_ttl + 10
             app.config.upstream.offline = True
@@ -1399,9 +1399,9 @@ class ArtistTests(unittest.TestCase):
 
         app = make_app(t)
         try:
-            app.store.cache_put("resolve:artist:cher", old_artist, 3600)
-            app.store.cache_put("resolve:album:cher\x1fbelieve", old_rg, 3600)
-            app.store.cache_put("resolve:track:cher\x1fbelieve", old_rec, 3600)
+            app.store.cache_put("resolve:" + choice_key("artist", "Cher"), old_artist, 3600)
+            app.store.cache_put("resolve:" + choice_key("album", "Cher", "Believe"), old_rg, 3600)
+            app.store.cache_put("resolve:" + choice_key("track", "Cher", "Believe"), old_rec, 3600)
 
             _, ab = call(app, "artist.getInfo", artist="Cher")
             self.assertEqual(ab["artist"]["mbid"], F.CHER)
