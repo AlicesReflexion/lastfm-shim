@@ -1,7 +1,10 @@
-"""Album and artist descriptions: Wikipedia, including pages MusicBrainz does not link."""
+"""Album and artist descriptions: Wikipedia (including pages MusicBrainz does not link), then
+TheAudioDB."""
 
 import unittest
 from urllib.parse import unquote
+
+from lfmshim.upstream.sources import split_description
 
 from . import fixtures as F
 from .helpers import FakeTransport, call, make_app
@@ -170,6 +173,74 @@ class UnlinkedWikipediaTests(unittest.TestCase):
     def test_recordings_are_not_searched(self):
         self.assertIsNone(self.app.wiki.summary({"id": F.BELIEVE_REC, "title": "Believe", "relations": []}))
         self.assertEqual(self.searches(), [])
+
+
+OK_COMPUTER_TEXT = ("OK Computer is the third studio album by Radiohead.\r\nIt was self-produced.\r\n\r\n"
+                    "On delivery to Capitol, label representatives lowered their sales estimates.\r\n\r\n\r\n")
+
+
+class TheAudioDBDescriptionTests(unittest.TestCase):
+    def setUp(self):
+        self.t = F.install_believe(F.install_cher(FakeTransport()))
+        self.app = make_app(self.t)
+
+    def tearDown(self):
+        self.app.close()
+
+    def album_wiki(self):
+        _, body = call(self.app, "album.getInfo", artist="Cher", album="Believe")
+        return body["album"].get("wiki")
+
+    def test_used_when_wikipedia_has_nothing(self):
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}", {"album": [
+            {"idAlbum": "2112023", "strAlbum": "Believe", "strDescription": OK_COMPUTER_TEXT,
+             "strDescriptionEN": None, "strDescriptionFR": "Texte français."}]})
+        w = self.album_wiki()
+        link = ' <a href="https://www.theaudiodb.com/album/2112023">Read more on TheAudioDB</a>'
+        # Short paragraphs: the summary runs on to the second.
+        self.assertEqual(w["summary"], w["content"])
+        self.assertEqual(w["content"], "OK Computer is the third studio album by Radiohead. It was self-produced."
+                         "\n\nOn delivery to Capitol, label representatives lowered their sales estimates." + link)
+        self.assertNotIn("Creative Commons", w["content"])
+
+    def test_summary_is_leading_paragraphs_of_about_200_characters(self):
+        long_first = "A" * 210
+        self.assertEqual(split_description(f"{long_first}\n\nMore."), (long_first, f"{long_first}\n\nMore."))
+        self.assertEqual(split_description("Out now!\r\n\r\n" + "B" * 195 + "\n\nC.\n\n"),
+                         ("Out now!\n\n" + "B" * 195, "Out now!\n\n" + "B" * 195 + "\n\nC."))
+        self.assertEqual(split_description(" \r\n "), ("", ""))
+
+    def test_suffixed_english_field_and_configured_language(self):
+        album = {"idAlbum": "1", "strDescriptionEN": "English text.", "strDescription": "Other text.",
+                 "strDescriptionJP": "日本語のテキスト。"}
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}", {"album": [album]})
+        self.assertIn("English text.", self.album_wiki()["summary"])
+        self.assertEqual(self.app.tadb.album_description(F.BELIEVE_RG, "ja")["extract"], "日本語のテキスト。")
+        self.assertIsNone(self.app.tadb.album_description(F.BELIEVE_RG, "de"))
+
+    def test_wikipedia_wins(self):
+        self.t.add_json(f"{F.WIKIDATA_SEARCH}&srsearch=haswbstatement:P436={F.BELIEVE_RG}", search_hits("Q792341"))
+        self.t.add_json(f"{WIKIDATA}?action=wbgetentities&ids=Q792341", sitelinks(Q792341="Believe (Cher album)"))
+        self.t.add_json(SUMMARY + "Believe_%28Cher_album%29",
+                        {"title": "Believe (Cher album)", "extract": "Believe is Cher's album."})
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}",
+                        {"album": [{"idAlbum": "1", "strDescription": "TheAudioDB text."}]})
+        w = self.album_wiki()
+        self.assertIn("Believe is Cher's album.", w["summary"])
+        self.assertIn("Read more on Wikipedia", w["summary"])
+        self.assertIn("Creative Commons", w["content"])
+
+    def test_no_description_and_disabled_service(self):
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}", {"album": [{"idAlbum": "1", "strDescription": " "}]})
+        self.assertIsNone(self.album_wiki())
+        app = make_app(self.t, upstream={"theaudiodb_enabled": False})
+        try:
+            self.t.calls.clear()
+            _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertNotIn("wiki", body["album"])
+            self.assertEqual(self.t.urls("theaudiodb"), [])
+        finally:
+            app.close()
 
 
 if __name__ == "__main__":

@@ -69,9 +69,16 @@ def toptags(tags: Iterable[tuple[str, int]], limit: int = 5, with_url: bool = Tr
 
 
 def wiki(summary: dict[str, Any] | None, lfm_page: str, now: float | None = None) -> dict[str, Any] | None:
+    """Last.fm wiki/bio block from a description source's summary.
+
+    ``summary``: {"extract", "url", optional "content" (full text when longer
+    than the extract), "timestamp" (ISO 8601), "source" (name for the link,
+    default Wikipedia), "cc_by_sa" (append Last.fm's CC BY-SA notice)}.
+    """
     if not summary:
         return None
     text = summary["extract"]
+    full = summary.get("content") or text
     href = summary["url"]
     published = summary.get("timestamp") or ""
     try:
@@ -79,12 +86,16 @@ def wiki(summary: dict[str, Any] | None, lfm_page: str, now: float | None = None
     except ValueError:
         dt = None
     dt = dt or datetime.fromtimestamp(now or time.time(), tz=timezone.utc)
-    link = f' <a href="{html.escape(href, quote=True)}">Read more on Wikipedia</a>'
+    source = summary.get("source") or "Wikipedia"
+    link = f' <a href="{html.escape(href, quote=True)}">Read more on {html.escape(source, quote=False)}</a>'
+    content = html.escape(full, quote=False) + link
+    if summary.get("cc_by_sa", source == "Wikipedia"):
+        content += "\n\n" + LICENSE
     return {
         "links": {"link": {"#text": "", "rel": "original", "href": lfm_page + "/+wiki"}},
         "published": dt.strftime("%d %b %Y, %H:%M"),
         "summary": html.escape(text, quote=False) + link,
-        "content": html.escape(text, quote=False) + link + "\n\n" + LICENSE,
+        "content": content,
     }
 
 

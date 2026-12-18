@@ -358,6 +358,14 @@ def _album_names(data: dict[str, Any]) -> tuple[str, str, str, str]:
     return title, artist, rel.get("id") or "", rg.get("id") or ""
 
 
+def _album_description(req: Request, rg: dict[str, Any]) -> dict[str, Any] | None:
+    """Wiki summary for a release group: Wikipedia, else TheAudioDB's album description."""
+    found = req.app.wiki.summary(rg, "release-group")
+    if found is None and rg.get("id") and req.app.tadb.enabled:
+        found = req.app.tadb.album_description(rg["id"], req.app.config.upstream.wikipedia_lang)
+    return found
+
+
 def _load_album_from_rg(
     req: Request,
     pending: list[Future[Any]],
@@ -375,7 +383,7 @@ def _load_album_from_rg(
     if f_cover_rg is None:
         f_cover_rg = _submit(pending, pool, req.app.caa.front_status, "release-group", rg_mbid)
 
-    f_wiki = _submit(pending, pool, req.app.wiki.summary, rg, "release-group")
+    f_wiki = _submit(pending, pool, _album_description, req, rg)
     budget = req.app.tag_sources.budget()
     f_dg_master: Future[Any] | None = None
     dg_master_key: tuple[str, int] | None = None
@@ -434,7 +442,8 @@ def _load_album_from_rg(
     return data, f_pop, cover_images(cover_dict), f_wiki, tags_res
 
 
-@method("album.getInfo", notes="MusicBrainz release group + earliest official release; CAA cover; Wikipedia wiki")
+@method("album.getInfo", notes="MusicBrainz release group + earliest official release; CAA cover; "
+                                "Wikipedia wiki, else TheAudioDB description")
 def album_get_info(req: Request):
     pool = req.app.pool
     mbid_param, artist_param, album_param = req.get("mbid"), req.get("artist"), req.get("album")
@@ -482,7 +491,7 @@ def album_get_info(req: Request):
                         f_pop = _submit(pending, pool, _popularity, req, "release-group", eff_rg_id)
                         f_cover = _submit(pending, pool, album_cover, req, eff_rg_id, rel_id)
                     data = {"release_group": eff_rg, "release": release}
-                    f_wiki = _submit(pending, pool, req.app.wiki.summary, eff_rg, "release-group")
+                    f_wiki = _submit(pending, pool, _album_description, req, eff_rg)
                     if f_tadb_rel is not None:
                         f_tadb_rel.result()
                     tags_res = req.app.tag_sources.album(data)

@@ -1,4 +1,4 @@
-"""Wikipedia/Wikidata summaries, TheAudioDB artist art, Cover Art Archive."""
+"""Wikipedia/Wikidata summaries, TheAudioDB artist art and album descriptions, Cover Art Archive."""
 
 from __future__ import annotations
 
@@ -180,6 +180,32 @@ class Wikipedia:
                 "timestamp": data.get("timestamp") or ""}
 
 
+_BLANK_LINES_RE = re.compile(r"\n\s*\n")
+
+# TheAudioDB's strDescriptionXX suffixes that are not the upper-cased ISO 639-1 code.
+_TADB_LANGS = {"ja": "JP", "zh": "CN", "sv": "SE", "he": "IL", "nb": "NO", "nn": "NO"}
+# Paragraphs go into a summary until it is at least this long, so a one-line
+# opener ("Out now on vinyl!") is not all a client shows.
+_SUMMARY_MIN_CHARS = 200
+
+
+def split_description(text: str) -> tuple[str, str]:
+    """(summary, whole text) of a plain-text description, whitespace tidied.
+
+    The summary is the leading paragraphs, up to the first that brings it to
+    ``_SUMMARY_MIN_CHARS``.
+    """
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    paragraphs = [" ".join(p.split()) for p in _BLANK_LINES_RE.split(text)]
+    paragraphs = [p for p in paragraphs if p]
+    lead: list[str] = []
+    for paragraph in paragraphs:
+        lead.append(paragraph)
+        if sum(map(len, lead)) >= _SUMMARY_MIN_CHARS:
+            break
+    return "\n\n".join(lead), "\n\n".join(paragraphs)
+
+
 class TheAudioDB:
     def __init__(self, http, base_url: str, key: str, enabled: bool = True):
         self.http = http
@@ -208,6 +234,24 @@ class TheAudioDB:
     def album(self, rg_mbid: str, **kw) -> dict[str, Any]:
         """Raw TheAudioDB album for an MB release-group MBID."""
         return self._lookup("album-mb.php", "album", rg_mbid, **kw)
+
+    def album_description(self, rg_mbid: str, lang: str = "en", **kw) -> dict[str, Any] | None:
+        """Album description for an MB release-group MBID, as a wiki summary, or None."""
+        album = self.album(rg_mbid, **kw)
+        if not album:
+            return None
+        suffix = _TADB_LANGS.get(lang.lower(), lang.upper())
+        # English text is in strDescriptionEN on some albums and the unsuffixed
+        # strDescription on others (observed live for OK Computer).
+        fields = [f"strDescription{suffix}"] + (["strDescription"] if suffix == "EN" else [])
+        text = next((album[f] for f in fields if isinstance(album.get(f), str) and album[f].strip()), "")
+        if not text:
+            return None
+        extract, content = split_description(text)
+        ident = str(album.get("idAlbum") or "")
+        return {"title": album.get("strAlbum") or "", "extract": extract, "content": content,
+                "url": f"{self.WEB}/album/{ident}" if ident.isdigit() else self.WEB,
+                "timestamp": "", "source": "TheAudioDB"}
 
     def genre(self, kind: str, item: dict[str, Any]) -> tuple[str, str] | None:
         """(strGenre, public page URL) of an artist/album lookup, or None."""
