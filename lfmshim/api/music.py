@@ -226,7 +226,7 @@ def artist_get_info(req: Request):
             f_sim = _submit(pending, pool, _similar_artists, req, mbid, 5)
 
         name, mbid = a["name"], a["id"]
-        f_bio = _submit(pending, pool, req.app.wiki.summary, a)
+        f_bio = _submit(pending, pool, req.app.wiki.summary, a, "artist")
         tags_res = req.app.tag_sources.artist(a)
 
         user = _user_for(req)
@@ -375,7 +375,7 @@ def _load_album_from_rg(
     if f_cover_rg is None:
         f_cover_rg = _submit(pending, pool, req.app.caa.front_status, "release-group", rg_mbid)
 
-    f_wiki = _submit(pending, pool, req.app.wiki.summary, rg)
+    f_wiki = _submit(pending, pool, req.app.wiki.summary, rg, "release-group")
     budget = req.app.tag_sources.budget()
     f_dg_master: Future[Any] | None = None
     dg_master_key: tuple[str, int] | None = None
@@ -482,7 +482,7 @@ def album_get_info(req: Request):
                         f_pop = _submit(pending, pool, _popularity, req, "release-group", eff_rg_id)
                         f_cover = _submit(pending, pool, album_cover, req, eff_rg_id, rel_id)
                     data = {"release_group": eff_rg, "release": release}
-                    f_wiki = _submit(pending, pool, req.app.wiki.summary, eff_rg)
+                    f_wiki = _submit(pending, pool, req.app.wiki.summary, eff_rg, "release-group")
                     if f_tadb_rel is not None:
                         f_tadb_rel.result()
                     tags_res = req.app.tag_sources.album(data)

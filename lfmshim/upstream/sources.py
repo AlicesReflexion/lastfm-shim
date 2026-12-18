@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
 from ..errors import UpstreamError
+from ..metadata import norm
 
 log = logging.getLogger("lfmshim.upstream")
 
@@ -21,6 +23,32 @@ def _rels(entity: dict[str, Any] | None, rel_type: str) -> list[str]:
     return out
 
 
+_QID_RE = re.compile(r"^Q[1-9][0-9]*$")
+_DISAMBIGUATOR_RE = re.compile(r"\s*\([^)]*\)$")
+
+# Wikidata properties holding MusicBrainz IDs, by MB entity kind.
+_MBID_PROPERTIES = {"artist": "P434", "release-group": "P436"}
+# Sitelink badges "sitelink to redirect" and "intentional sitelink to redirect":
+# an album item's page that redirects to its artist's article, typically.
+_REDIRECT_BADGES = frozenset({"Q70893996", "Q70894304"})
+
+
+def _title_key(title: str) -> str:
+    """A page title as MediaWiki compares them (underscores, first letter)."""
+    title = " ".join(title.replace("_", " ").split())
+    return title[:1].upper() + title[1:]
+
+
+def _named_like(title: str, entity: dict[str, Any]) -> bool:
+    """True when a page title, as is or minus a "(disambiguator)", is the entity's name.
+
+    Names may end in parentheses themselves: "1989 (Taylor's Version)".
+    """
+    want = norm(entity.get("title") or entity.get("name"))
+    plain = title.replace("_", " ")
+    return bool(want) and (norm(plain) == want or norm(_DISAMBIGUATOR_RE.sub("", plain)) == want)
+
+
 class Wikipedia:
     """Resolves an MB entity's Wikipedia/Wikidata relations to a page summary."""
 
@@ -30,41 +58,121 @@ class Wikipedia:
         self.wp_base = (wikipedia_url or f"https://{lang}.wikipedia.org").rstrip("/")
         self.wd_base = wikidata_url.rstrip("/")
 
-    def title_for(self, entity: dict[str, Any] | None) -> str | None:
+    def _sitelinks(self, qids: list[str]) -> dict[str, tuple[str, str]]:
+        """{requested QID: (page title, item's QID)} for the QIDs with an article on this wiki.
+
+        The item's QID differs from the requested one when Wikidata merged it.
+        Sitelinks badged as pointing at a redirect are left out.
+        """
+        # wbgetentities with a sitelink filter is a few hundred bytes; the
+        # full Special:EntityData dump can be megabytes for famous artists.
+        data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
+                                  {"action": "wbgetentities", "ids": "|".join(qids), "props": "sitelinks",
+                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=True)
+        entities = (data or {}).get("entities") or {}
+        out = {}
+        for key, ent in entities.items():
+            if not isinstance(ent, dict):
+                continue
+            site = (ent.get("sitelinks") or {}).get(f"{self.lang}wiki") or {}
+            link = site.get("title")
+            if link and not _REDIRECT_BADGES.intersection(site.get("badges") or ()):
+                # A redirected QID comes back under its target's id.
+                out[(ent.get("redirects") or {}).get("from") or key] = (link, str(ent.get("id") or key))
+        if len(qids) == 1 and out and qids[0] not in out:
+            out = {qids[0]: next(iter(out.values()))}
+        return out
+
+    def _qids_by_mbid(self, prop: str, mbid: str) -> list[str]:
+        """Wikidata items whose MusicBrainz ID property names this MBID, best match first."""
+        data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
+                                  {"action": "query", "list": "search", "srsearch": f"haswbstatement:{prop}={mbid}",
+                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=True)
+        hits = ((data or {}).get("query") or {}).get("search") or []
+        return [h["title"] for h in hits if isinstance(h, dict) and _QID_RE.match(str(h.get("title") or ""))]
+
+    def _unlinked_page(self, entity: dict[str, Any], kind: str) -> tuple[str, str] | None:
+        """(page title, QID) found from Wikidata's side when MusicBrainz has no Wikidata link."""
+        prop, mbid = _MBID_PROPERTIES.get(kind), entity.get("id")
+        if not prop or not mbid:
+            return None
+        qids = self._qids_by_mbid(prop, mbid)
+        if not qids:
+            return None
+        links = self._sitelinks(qids)
+        pages = [links[q] for q in qids if q in links]
+        if len(qids) == 1:
+            return pages[0] if pages else None
+        # Several items can carry one MBID (an album and its reissue, or a
+        # title track given the album's ID by mistake): take the one named
+        # like the entity, else nothing rather than a guess.
+        return next((page for page in pages if _named_like(page[0], entity)), None)
+
+    def _page_for(self, entity: dict[str, Any] | None, kind: str) -> tuple[str, str] | None:
+        """(page title, QID or "" when MusicBrainz links the page itself)."""
         host = urlsplit(self.wp_base).hostname
         for url in _rels(entity, "wikipedia"):
             parts = urlsplit(url)
             if parts.hostname == host and parts.path.startswith("/wiki/"):
-                return unquote(parts.path[len("/wiki/"):])
-        for url in _rels(entity, "wikidata"):
+                return unquote(parts.path[len("/wiki/"):]), ""
+        wikidata_rels = _rels(entity, "wikidata")
+        for url in wikidata_rels:
             qid = url.rstrip("/").rsplit("/", 1)[-1]
-            if not qid.startswith("Q"):
+            if not _QID_RE.match(qid):
                 continue
-            # wbgetentities with a sitelink filter is a few hundred bytes; the
-            # full Special:EntityData dump can be megabytes for famous artists.
-            data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
-                                      {"action": "wbgetentities", "ids": qid, "props": "sitelinks",
-                                       "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=True)
-            entity_data = ((data or {}).get("entities") or {})
-            # Wikidata may redirect the QID; take whichever entity came back.
-            for ent in entity_data.values():
-                link = ((ent.get("sitelinks") or {}).get(f"{self.lang}wiki") or {}).get("title")
-                if link:
-                    return link
+            page = self._sitelinks([qid]).get(qid)
+            if page:
+                return page
+        # A linked Wikidata item is the item that would carry the MBID, so a
+        # reverse search is only worth it when MusicBrainz links none.
+        if not wikidata_rels and entity and kind:
+            return self._unlinked_page(entity, kind)
         return None
 
-    def summary(self, entity: dict[str, Any] | None) -> dict[str, Any] | None:
-        """Returns {"title", "extract", "url", "timestamp"} or None."""
+    @staticmethod
+    def _same_subject(data: dict[str, Any], title: str, qid: str, entity: dict[str, Any] | None) -> bool:
+        """False when the summary is of another article than the entity's.
+
+        The summary endpoint follows redirects, and album or song titles often
+        redirect to the artist's article.
+        """
+        if qid:
+            page_qid = data.get("wikibase_item")
+            return not page_qid or page_qid == qid
+        # Linked by MusicBrainz, so no item to compare: a redirect (a renamed
+        # page, say) is fine while the target is still named like the entity,
+        # unless it is also named like a credited artist. A self-titled album
+        # redirecting to "Foo (band)" looks like a rename otherwise; losing a
+        # renamed self-titled album page is the lesser harm.
+        landed = (data.get("titles") or {}).get("normalized") or data.get("title") or title
+        if _title_key(landed) == _title_key(title):
+            return True
+        entity = entity or {}
+        credits = entity.get("artist-credit") or []
+        artists = [{"name": c.get("name")} for c in credits if isinstance(c, dict)]
+        artists += [{"name": (c.get("artist") or {}).get("name")} for c in credits if isinstance(c, dict)]
+        return _named_like(landed, entity) and not any(_named_like(landed, a) for a in artists)
+
+    def summary(self, entity: dict[str, Any] | None, kind: str = "") -> dict[str, Any] | None:
+        """Returns {"title", "extract", "url", "timestamp"} or None.
+
+        ``kind`` ("artist" or "release-group") also allows finding a page that
+        MusicBrainz does not link, through the MBID stored on Wikidata.
+        """
         try:
-            title = self.title_for(entity)
-            if not title:
+            page = self._page_for(entity, kind)
+            if not page:
                 return None
+            title, qid = page
             data = self.http.get_json("wikipedia", f"{self.wp_base}/api/rest_v1/page/summary/"
                                       + quote(title.replace(" ", "_"), safe=""), optional=True)
         except UpstreamError as exc:
             log.info("wikipedia lookup failed: %s", exc)
             return None
         if not data or data.get("type") == "disambiguation" or not data.get("extract"):
+            return None
+        if not self._same_subject(data, title, qid, entity):
+            log.info("wikipedia page %r led to %r; not used", title, data.get("title"))
             return None
         url = (((data.get("content_urls") or {}).get("desktop") or {}).get("page")
                or f"{self.wp_base}/wiki/{quote(title.replace(' ', '_'))}")

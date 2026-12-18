@@ -44,14 +44,14 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | Method | Status | Source / notes |
 | --- | --- | --- |
 | `album.addTags` | full | Stored locally only. |
-| `album.getInfo` | full | MusicBrainz release group, plus its earliest official release for the tracklist. `mbid` is the release MBID; release or release-group MBIDs are accepted as input. CAA cover, Wikipedia wiki, ListenBrainz release-group stats. `tags` as in `album.getTopTags`. |
+| `album.getInfo` | full | MusicBrainz release group, plus its earliest official release for the tracklist. `mbid` is the release MBID; release or release-group MBIDs are accepted as input. CAA cover, Wikipedia wiki (found as for `artist.getInfo`, with Wikidata's release-group ID P436; when several items carry the ID, the one named like the album, else none), ListenBrainz release-group stats. `tags` as in `album.getTopTags`. |
 | `album.getTags` | full | Local personal tags. |
 | `album.getTopTags` | approximate | Discogs styles, then genres, of the master linked from the MusicBrainz release group (else of the release linked from the chosen MB release). Else TheAudioDB's album genre, else MusicBrainz release-group tags and genres. Discogs tags are unranked, so each has count 100. See [Tag sources](#tag-sources-and-attribution). |
 | `album.removeTag` | full | Local. |
 | `album.search` | approximate | MusicBrainz relevance ranking. Covers only when cached. |
 | `artist.addTags` | full | Local. |
 | `artist.getCorrection` | full | Canonical MusicBrainz name. Returns an empty `corrections` when the input is already canonical. |
-| `artist.getInfo` | full | MusicBrainz identity and tags. Bio from Wikipedia via the MusicBrainz wikipedia/wikidata relations (CC BY-SA attribution included). Image from TheAudioDB. `stats` from ListenBrainz. `similar` from ListenBrainz Labs. `ontour` is always 0. `bio.published` is the Wikipedia revision time. Similar artists come without images (see `artist.getSimilar`). `tags` as in `artist.getTopTags`. |
+| `artist.getInfo` | full | MusicBrainz identity and tags. Bio from Wikipedia via the MusicBrainz wikipedia/wikidata relations, or, when MusicBrainz links no Wikidata item, the item whose MusicBrainz artist ID (P434) is this artist (CC BY-SA attribution included). Image from TheAudioDB. `stats` from ListenBrainz. `similar` from ListenBrainz Labs. `ontour` is always 0. `bio.published` is the Wikipedia revision time. Similar artists come without images (see `artist.getSimilar`). `tags` as in `artist.getTopTags`. |
 | `artist.getSimilar` | approximate | ListenBrainz Labs session-based similarity. `match` is the score normalised to the top result (`"1"` for the first). Images appear only for artists whose TheAudioDB image is already cached (for example from an earlier `artist.getInfo`); fetching them would cost about 2 s per artist at TheAudioDB's free-key rate, so the list is usually imageless. |
 | `artist.getTags` | full | Local. |
 | `artist.getTopAlbums` | approximate | ListenBrainz top release groups (all-time listens). **Needs `listenbrainz.token`**: this endpoint answers HTTP 401 without one (observed 2026-11-19), and the list is then empty. |

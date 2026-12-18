@@ -10,6 +10,7 @@ LB = "https://api.listenbrainz.org"
 LABS = "https://labs.api.listenbrainz.org"
 CAA = "https://coverartarchive.org"
 TADB = "https://www.theaudiodb.com/api/v1/json/123"
+WIKIDATA_SEARCH = "https://www.wikidata.org/w/api.php?action=query&list=search"
 
 CHER = "bfcc6d75-a6a5-4bc6-8282-47aec8531818"
 NIRVANA_US = "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
@@ -70,6 +71,8 @@ def install_cher(t):
     t.add_json(f"{MB}/artist/{CHER}", cher_artist())
     t.add_json(f"{MB}/artist/{NIRVANA_US}", nirvana(NIRVANA_US, "90s US grunge band"))
     t.add_json(f"{MB}/artist/{NIRVANA_UK}", nirvana(NIRVANA_UK, "60s band from the UK"))
+    # Reverse MBID search for entities MusicBrainz links to no Wikidata item: no hits.
+    t.add_json(WIKIDATA_SEARCH, {"batchcomplete": "", "query": {"search": []}})
     t.add_json("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q12003",
                {"entities": {"Q12003": {"sitelinks": {"enwiki": {"title": "Cher"}}}}})
     t.add_json("https://en.wikipedia.org/api/rest_v1/page/summary/Cher", {
