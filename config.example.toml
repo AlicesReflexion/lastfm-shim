@@ -36,6 +36,7 @@ musicbrainz_rate = 0.9                   # requests/second (MusicBrainz policy: 
 wikipedia_lang = "en"
 theaudiodb_enabled = true
 theaudiodb_key = "123"                   # TheAudioDB public test key
+bandcamp_enabled = true                  # album wikis from linked Bandcamp pages when Wikipedia/TheAudioDB have none
 discogs_enabled = true                   # album/artist tags from Discogs styles & genres (via MusicBrainz links)
 # discogs_token_file = "C:/Users/me/.config/lfmshim/discogs-token"  # optional: 60 instead of 25 requests/min
 discogs_request_budget = 2               # uncached Discogs lookups one API call may wait for; rest run in background

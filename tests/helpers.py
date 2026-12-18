@@ -45,6 +45,7 @@ class FakeTransport:
         self.routes: list[tuple[str, str, Any]] = []
         self.calls: list[tuple[str, str, dict[str, str], bytes | None]] = []
         self.timeouts: list[float] = []
+        self.follow_redirects: list[bool] = []
         self._lock = threading.Lock()
 
     def add(self, url_prefix: str, response: Any, method: str = "GET") -> "FakeTransport":
@@ -55,10 +56,12 @@ class FakeTransport:
     def add_json(self, url_prefix: str, data: Any, status: int = 200, method: str = "GET") -> "FakeTransport":
         return self.add(url_prefix, (status, data), method)
 
-    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float):
+    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float,
+                follow_redirects: bool = True):
         with self._lock:
             self.calls.append((method, url, dict(headers), body))
             self.timeouts.append(timeout)
+            self.follow_redirects.append(follow_redirects)
             routes = list(self.routes)
         for m, prefix, resp in routes:
             if m == method and _matches(url, prefix):

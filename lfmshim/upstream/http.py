@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.request
 import zlib
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from .. import __version__
@@ -47,13 +47,21 @@ _STALE_CONN_ERRORS = (
 class UrllibTransport:
     """Fallback transport using urllib (used when an OS/env proxy is configured)."""
 
-    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float):
+    def __init__(self):
+        self._no_redirect_opener = urllib.request.build_opener(_NoRedirectHandler())
+
+    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float,
+                follow_redirects: bool = True):
         req = urllib.request.Request(url, data=body, method=method, headers=headers)
+        open_url = urllib.request.urlopen if follow_redirects else self._no_redirect_opener.open
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with open_url(req, timeout=timeout) as resp:
                 return resp.status, dict(resp.headers.items()), resp.read()
         except urllib.error.HTTPError as exc:
-            return exc.code, dict(exc.headers.items()) if exc.headers else {}, exc.read() or b""
+            try:
+                return exc.code, dict(exc.headers.items()) if exc.headers else {}, exc.read() or b""
+            finally:
+                exc.close()
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise UpstreamError(url.split("/")[2], f"network error: {getattr(exc, 'reason', exc)}", network=True) from None
 
@@ -275,6 +283,11 @@ class PooledHttpTransport:
             except (http.client.HTTPException, TimeoutError, OSError) as exc:
                 self._safe_close(conn)
                 raise UpstreamError(key[1], f"network error: {exc}", network=True) from None
+            except ValueError:
+                # An unsendable request (non-ASCII URL): not a network fault,
+                # but the connection may be mid-request, so do not pool it.
+                self._safe_close(conn)
+                raise
 
             if will_close:
                 self._safe_close(conn)
@@ -283,7 +296,8 @@ class PooledHttpTransport:
             return status, rheaders, data
         raise UpstreamError(key[1], "network error: connection closed", network=True)
 
-    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float):
+    def request(self, method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float,
+                follow_redirects: bool = True):
         cur_method = method.upper()
         cur_url = url
         cur_body = body
@@ -303,7 +317,7 @@ class PooledHttpTransport:
             else:
                 status, rheaders, data = self._send_once(key, cur_method, target, cur_headers, cur_body, deadline)
 
-            if status in _REDIRECT_STATUSES:
+            if status in _REDIRECT_STATUSES and follow_redirects:
                 location = next((v for k, v in rheaders.items() if k.lower() == "location"), None)
                 if location:
                     next_url = urljoin(cur_url, location)
@@ -537,10 +551,11 @@ class HttpClient:
     # TheAudioDB free key: 30/min rolling window (cap at 29/60s).
     # ListenBrainz: ~2/s (headers report exact window).
     # Discogs: 25/min without a token (cap at 24/60s), 60/min with one (cap at 58/60s).
+    # Bandcamp: album pages, no API; one page a second is plenty for descriptions.
     DEFAULT_RATES = {"musicbrainz": 1.0, "theaudiodb": 0.5, "listenbrainz": 2.0, "labs": 1.0,
-                     "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60}
+                     "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60, "bandcamp": 1.0}
     DEFAULT_BURSTS = {"musicbrainz": 1, "theaudiodb": 3, "listenbrainz": 5, "labs": 2,
-                      "coverart": 5, "wikipedia": 5, "wikidata": 5, "discogs": 4}
+                      "coverart": 5, "wikipedia": 5, "wikidata": 5, "discogs": 4, "bandcamp": 2}
     DEFAULT_WINDOWS: dict[str, tuple[int, float]] = {"theaudiodb": (29, 60.0), "discogs": (24, 60.0)}
     DISCOGS_TOKEN_RATE = 58 / 60
     DISCOGS_TOKEN_WINDOW = (58, 60.0)
@@ -802,7 +817,8 @@ class HttpClient:
 
     def _revalidate_http(self, key: str, service: str, method: str, url: str, body: bytes | None,
                          headers: dict[str, str], retries: int, timeout: float, ttl: int,
-                         *, optional: bool = False, trip_on_auth_error: bool = False) -> bool | None:
+                         *, optional: bool = False, trip_on_auth_error: bool = False,
+                         parse: Callable[[bytes], Any] | None = None, follow_redirects: bool = True) -> bool | None:
         with self._lock_for(key):
             # Another thread may already have refreshed this key.
             if self.app.store.cache_get(key) is not None:
@@ -811,7 +827,8 @@ class HttpClient:
                 return None  # skipped due to cooldown: do not install a long per-key SWR backoff
             try:
                 value = self._fetch(
-                    service, method, url, body, headers, retries, timeout, inflight_key=key, optional=optional
+                    service, method, url, body, headers, retries, timeout, inflight_key=key, optional=optional,
+                    parse=parse, follow_redirects=follow_redirects,
                 )
             except UpstreamError as exc:
                 log.info("SWR refresh for %s failed: %s", service, exc)
@@ -858,8 +875,14 @@ class HttpClient:
                  method: str = "GET", json_body: Any = None, headers: dict[str, str] | None = None,
                  cache: bool = True, cache_only: bool = False, retries: int = 2,
                  optional: bool = False, trip_on_auth_error: bool = False,
-                 cooldown_default: Any = None, error_default: Any = None) -> Any | None:
+                 cooldown_default: Any = None, error_default: Any = None,
+                 parse: Callable[[bytes], Any] | None = None, follow_redirects: bool = True) -> Any | None:
         """Fetch JSON. Returns None for 404/empty (negatively cached).
+
+        ``parse`` replaces JSON decoding (for HTML pages): it turns the body
+        into the value to cache, None meaning "nothing here"; anything it
+        raises counts as a failed fetch. With ``follow_redirects=False`` a
+        redirect counts as "nothing here".
 
         ``optional`` marks enrichment data (popularity, images, wikis): it uses
         a short timeout, and a failure is cached briefly and reported as
@@ -895,6 +918,7 @@ class HttpClient:
                             lambda: self._revalidate_http(
                                 key, service, method, url, body, req_headers, req_retries, req_timeout, ttl,
                                 optional=optional, trip_on_auth_error=trip_on_auth_error,
+                                parse=parse, follow_redirects=follow_redirects,
                             ),
                         )
                     return hit
@@ -927,7 +951,8 @@ class HttpClient:
                 try:
                     value = self._fetch(
                         service, method, url, body, headers or {}, 0 if optional else retries,
-                        timeout, inflight_key=key, optional=optional,
+                        timeout, inflight_key=key, optional=optional, parse=parse,
+                        follow_redirects=follow_redirects,
                     )
                 except UpstreamError as exc:
                     if not optional:
@@ -958,7 +983,8 @@ class HttpClient:
 
     def _fetch(self, service: str, method: str, url: str, body: bytes | None, extra: dict[str, str],
                retries: int, timeout: float, *, inflight_key: str | None = None,
-               optional: bool = False) -> Any | None:
+               optional: bool = False, parse: Callable[[bytes], Any] | None = None,
+               follow_redirects: bool = True) -> Any | None:
         limiter = self.limiters.get(service)
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         if body is not None:
@@ -995,7 +1021,13 @@ class HttpClient:
                 if cancel_check is not None and cancel_check():
                     limiter.reclaim(granted)
                     return _FETCH_CANCELLED
-            status, rheaders, data = self.transport.request(method, url, headers, body, timeout)
+            try:
+                status, rheaders, data = self.transport.request(method, url, headers, body, timeout,
+                                                                follow_redirects=follow_redirects)
+            except ValueError as exc:
+                # A URL http.client cannot send (non-ASCII, say): a failed
+                # lookup, not a crash of the API call that wanted it.
+                raise UpstreamError(service, f"unsendable request: {exc}") from None
             if limiter and status not in (429, 503):
                 limiter.observe(rheaders)
             if status in (429, 503) and attempt >= retries and limiter:
@@ -1011,16 +1043,22 @@ class HttpClient:
                 else:
                     self.app.sleep(retry_after)
                 continue
-            if status == 404 or status == 204:
+            if status == 404 or status == 204 or (not follow_redirects and status in _REDIRECT_STATUSES):
                 return None
             if status >= 400:
                 raise UpstreamError(service, f"HTTP {status}", status)
             if not data.strip():
                 return None
+            if parse is None:
+                try:
+                    value = json.loads(data)
+                except ValueError:
+                    raise UpstreamError(service, "invalid JSON") from None
+                return value
             try:
-                value = json.loads(data)
-            except ValueError:
-                raise UpstreamError(service, "invalid JSON") from None
+                value = parse(data)
+            except Exception as exc:  # a custom parser's bug must not escape an optional lookup
+                raise UpstreamError(service, f"unparseable response: {exc!r}") from None
             return value
 
 

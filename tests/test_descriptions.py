@@ -1,10 +1,11 @@
 """Album and artist descriptions: Wikipedia (including pages MusicBrainz does not link), then
-TheAudioDB."""
+TheAudioDB, then Bandcamp."""
 
+import json
 import unittest
 from urllib.parse import unquote
 
-from lfmshim.upstream.sources import split_description
+from lfmshim.upstream.sources import bandcamp_urls, parse_bandcamp_page, split_description
 
 from . import fixtures as F
 from .helpers import FakeTransport, call, make_app
@@ -239,6 +240,145 @@ class TheAudioDBDescriptionTests(unittest.TestCase):
             _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
             self.assertNotIn("wiki", body["album"])
             self.assertEqual(self.t.urls("theaudiodb"), [])
+        finally:
+            app.close()
+
+
+BANDCAMP_PAGE = "https://artist.bandcamp.com/album/believe"
+
+
+def bandcamp_html(ld) -> bytes:
+    blob = json.dumps(ld).replace("</", "<\\/")
+    return ("<!DOCTYPE html><html><head><title>Believe | Artist</title>"
+            '<script type="text/javascript">var x = 1;</script>'
+            f'<script type="application/ld+json">\n{blob}\n</script></head><body>...</body></html>').encode()
+
+
+def album_ld(**extra):
+    ld = {"@type": "MusicAlbum", "@id": BANDCAMP_PAGE, "name": "Believe",
+          "dateModified": "01 Aug 2025 17:41:22 GMT", "datePublished": "04 Mar 2011 00:00:00 GMT",
+          "description": "Believe is out now!\r\n\r\nRecorded in a <basement> & mixed at home.\r\n"}
+    ld.update(extra)
+    return ld
+
+
+def rel(url, rel_type="purchase for download", **extra):
+    return dict({"type": rel_type, "url": {"resource": url}}, **extra)
+
+
+class BandcampParsingTests(unittest.TestCase):
+    def test_urls_from_release_relations(self):
+        release = {"relations": [
+            rel("https://artist.bandcamp.com/album/believe", "free streaming"),
+            rel("https://artist.bandcamp.com/album/believe/"),  # duplicate once normalised
+            rel("http://other.bandcamp.com/track/single"),
+            rel("https://music.example.com/album/believe"),  # custom domain
+            rel("https://bandcamp.com/album/x"),
+            rel("https://artist.bandcamp.com/"),  # artist page
+            rel("https://old.bandcamp.com/album/gone", ended=True),
+            rel("https://artist.bandcamp.com/album/caf\u00e9"),  # non-ASCII: unsendable
+            rel("https://www.bandcamp.com/album/x"),
+            rel("https://www.discogs.com/release/1", "discogs"),
+        ]}
+        self.assertEqual(bandcamp_urls(release, None), [BANDCAMP_PAGE, "https://other.bandcamp.com/track/single"])
+
+    def test_page_parsing(self):
+        page = parse_bandcamp_page(bandcamp_html(album_ld()))
+        self.assertEqual(page, {"name": "Believe", "modified": "2025-08-01T17:41:22Z",
+                                "description": "Believe is out now!\r\n\r\nRecorded in a <basement> & mixed at home.\r\n"})
+        self.assertEqual(parse_bandcamp_page(bandcamp_html(album_ld(description=None, dateModified="soon"))),
+                         {"name": "Believe", "modified": "", "description": ""})
+        self.assertIsNone(parse_bandcamp_page(b"<html><body>Please verify you are human</body></html>"))
+        self.assertIsNone(parse_bandcamp_page(b'<script type="application/ld+json">{not json</script>'))
+
+
+class BandcampDescriptionTests(unittest.TestCase):
+    def setUp(self):
+        self.t = F.install_believe(F.install_cher(FakeTransport()))
+        release = json.loads(self.t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        release["relations"] = [rel("https://shop.example.com/believe", "purchase for mail-order"),
+                                rel(BANDCAMP_PAGE + "/", "free streaming")]
+        self.t.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", release)
+        self.t.calls.clear()
+        self.t.follow_redirects.clear()
+        self.app = make_app(self.t)
+
+    def tearDown(self):
+        self.app.close()
+
+    def album(self):
+        _, body = call(self.app, "album.getInfo", artist="Cher", album="Believe")
+        return body["album"]
+
+    def test_used_when_wikipedia_and_theaudiodb_have_nothing(self):
+        self.t.add(BANDCAMP_PAGE, (200, bandcamp_html(album_ld())))
+        w = self.album()["wiki"]
+        link = f' <a href="{BANDCAMP_PAGE}">Read more on Bandcamp</a>'
+        text = "Believe is out now!\n\nRecorded in a &lt;basement&gt; &amp; mixed at home."
+        self.assertEqual((w["summary"], w["content"]), (text + link, text + link))
+        self.assertEqual(w["published"], "01 Aug 2025, 17:41")
+        i = self.t.urls().index(BANDCAMP_PAGE)
+        self.assertEqual(self.t.calls[i][2]["Accept"], "text/html")
+        self.assertFalse(self.t.follow_redirects[i])
+        # The parsed text is cached, not the page.
+        self.album()
+        self.assertEqual(self.t.urls(BANDCAMP_PAGE), [BANDCAMP_PAGE])
+
+    def test_redirect_to_custom_domain_counts_as_no_page(self):
+        self.t.add(BANDCAMP_PAGE, (301, b"Moved", {"Location": "https://music.example.com/album/believe"}))
+        self.assertNotIn("wiki", self.album())
+        self.assertNotIn("wiki", self.album())
+        self.assertEqual(self.t.urls("bandcamp"), [BANDCAMP_PAGE])
+        self.assertEqual(self.t.urls("example.com"), [])
+
+    def test_page_without_description_or_failing_page(self):
+        self.t.add(BANDCAMP_PAGE, (200, bandcamp_html(album_ld(description=""))))
+        self.assertNotIn("wiki", self.album())
+        app = make_app(self.t)
+        try:
+            self.t.add(BANDCAMP_PAGE, (500, b"oops"))
+            _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertNotIn("wiki", body["album"])
+        finally:
+            app.close()
+
+    def test_after_one_failure_only_the_cache_is_asked(self):
+        second = "https://artist.bandcamp.com/album/believe-deluxe"
+        release = json.loads(self.t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        release["relations"].append(rel(second))
+        self.t.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", release)
+        self.t.add(BANDCAMP_PAGE, (503, b"down"))
+        self.t.add(second, (200, bandcamp_html(album_ld(description="Deluxe text."))))
+        self.assertNotIn("wiki", self.album())
+        self.assertEqual(self.t.urls("bandcamp"), [BANDCAMP_PAGE])
+        # Once the second page is cached, it is used even while the first fails.
+        self.app.bandcamp.http.get_json("bandcamp", second, optional=True, parse=parse_bandcamp_page,
+                                        follow_redirects=False)
+        self.assertEqual(self.app.bandcamp.description(release)["extract"], "Deluxe text.")
+
+    def test_unsendable_url_or_parser_crash_is_a_failed_lookup(self):
+        def boom(m, u, h, b):
+            "caf\u00e9".encode("ascii")  # what http.client raises for a non-ASCII URL
+        self.t.add("https://x.bandcamp.com/album/a", boom)
+        self.assertIsNone(self.app.http.get_json("bandcamp", "https://x.bandcamp.com/album/a", optional=True))
+
+        def bad_parser(body):
+            raise OverflowError("date out of range")
+        self.t.add("https://x.bandcamp.com/album/b", (200, b"<html></html>"))
+        self.assertIsNone(self.app.http.get_json("bandcamp", "https://x.bandcamp.com/album/b", optional=True,
+                                                 parse=bad_parser))
+
+    def test_not_fetched_when_theaudiodb_has_text_or_disabled(self):
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}",
+                        {"album": [{"idAlbum": "1", "strDescription": "TheAudioDB text."}]})
+        self.assertIn("TheAudioDB text.", self.album()["wiki"]["summary"])
+        self.assertEqual(self.t.urls("bandcamp"), [])
+        self.t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}", {"album": None})
+        app = make_app(self.t, upstream={"bandcamp_enabled": False})
+        try:
+            _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertNotIn("wiki", body["album"])
+            self.assertEqual(self.t.urls("bandcamp"), [])
         finally:
             app.close()
 

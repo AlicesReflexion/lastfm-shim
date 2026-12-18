@@ -33,7 +33,7 @@ class App:
         from .upstream.http import HttpClient
         from .upstream.listenbrainz import ListenBrainz
         from .upstream.musicbrainz import MusicBrainz
-        from .upstream.sources import CoverArtArchive, TheAudioDB, Wikipedia
+        from .upstream.sources import Bandcamp, CoverArtArchive, TheAudioDB, Wikipedia
 
         up = self.config.upstream
         self.http = HttpClient(self)
@@ -42,6 +42,7 @@ class App:
         self.wiki = Wikipedia(self.http, up.wikipedia_lang, up.wikipedia_url, up.wikidata_url)
         self.tadb = TheAudioDB(self.http, up.theaudiodb_url, up.theaudiodb_key, up.theaudiodb_enabled)
         self.caa = CoverArtArchive(self.http, up.coverart_url)
+        self.bandcamp = Bandcamp(self.http, up.bandcamp_enabled)
         self.discogs = Discogs(self.http, up.discogs_url, up.resolved_discogs_token(), up.discogs_enabled)
         self.tag_sources = TagSources(self)
         self.resolver = Resolver(self)

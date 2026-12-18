@@ -9,7 +9,7 @@ scrobblers and music apps keep working without Last.fm. Metadata comes from open
 | --- | --- |
 | Artist, album and track identity, MBIDs, track tags | MusicBrainz |
 | Album and artist tags | Discogs styles and genres (through MusicBrainz links), else TheAudioDB genre, else MusicBrainz |
-| Bios and wikis | Wikipedia, through MusicBrainz's Wikipedia/Wikidata links, or Wikidata's MusicBrainz IDs when MusicBrainz has no link; album wikis fall back to TheAudioDB descriptions |
+| Bios and wikis | Wikipedia, through MusicBrainz's Wikipedia/Wikidata links, or Wikidata's MusicBrainz IDs when MusicBrainz has no link; album wikis fall back to TheAudioDB descriptions, then the Bandcamp pages MusicBrainz links |
 | Artist images | TheAudioDB |
 | Album covers | Cover Art Archive |
 | Popularity, similar artists and tracks, charts | ListenBrainz |

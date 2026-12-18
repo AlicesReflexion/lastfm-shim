@@ -109,6 +109,9 @@ class UpstreamConfig:
     theaudiodb_url: str = "https://www.theaudiodb.com/api/v1/json"
     theaudiodb_key: str = field(default="123", repr=False)
     theaudiodb_enabled: bool = True
+    # Album wikis from the Bandcamp pages MusicBrainz links, when Wikipedia and
+    # TheAudioDB have no text.
+    bandcamp_enabled: bool = True
     # Discogs genres/styles for album and artist tags, reached only through
     # MusicBrainz discogs links. No token is needed; one raises the rate limit.
     discogs_enabled: bool = True

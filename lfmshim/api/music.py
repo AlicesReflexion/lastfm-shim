@@ -443,7 +443,7 @@ def _load_album_from_rg(
 
 
 @method("album.getInfo", notes="MusicBrainz release group + earliest official release; CAA cover; "
-                                "Wikipedia wiki, else TheAudioDB description")
+                                "Wikipedia wiki, else TheAudioDB or Bandcamp description")
 def album_get_info(req: Request):
     pool = req.app.pool
     mbid_param, artist_param, album_param = req.get("mbid"), req.get("artist"), req.get("album")
@@ -528,8 +528,11 @@ def album_get_info(req: Request):
         user = _user_for(req)
         userplaycount = req.app.store.playcount(user, artist, album=title) if user else None
 
-        pop = f_pop.result()
         wiki_summary = f_wiki.result()
+        if wiki_summary is None:
+            # Bandcamp links sit on releases, so this waits for the release.
+            wiki_summary = req.app.bandcamp.description(data["release"], data["release_group"])
+        pop = f_pop.result()
     finally:
         with cb_lock:
             abandoned[0] = True

@@ -313,6 +313,17 @@ class PooledHttpTransportTests(unittest.TestCase):
             # Redirect loop fails cleanly
             with self.assertRaises(UpstreamError):
                 tr.request("GET", f"http://127.0.0.1:{port1}/loop", {}, None, 5.0)
+
+            # Not following: the redirect itself comes back.
+            n = len(received_method)
+            st, headers, _ = tr.request("GET", f"http://127.0.0.1:{port1}/go", {}, None, 5.0,
+                                        follow_redirects=False)
+            self.assertEqual((st, headers.get("Location")), (307, f"http://127.0.0.1:{port2}/final"))
+            self.assertEqual(len(received_method), n)
+            from lfmshim.upstream.http import UrllibTransport
+            st, _, _ = UrllibTransport().request("GET", f"http://127.0.0.1:{port1}/go", {}, None, 5.0,
+                                                 follow_redirects=False)
+            self.assertEqual((st, len(received_method)), (307, n))
         finally:
             tr.close()
             srv1.shutdown()

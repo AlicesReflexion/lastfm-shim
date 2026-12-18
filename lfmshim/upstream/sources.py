@@ -1,7 +1,11 @@
-"""Wikipedia/Wikidata summaries, TheAudioDB artist art and album descriptions, Cover Art Archive."""
+"""Wikipedia/Wikidata summaries, TheAudioDB artist art and album descriptions, Bandcamp album
+descriptions, Cover Art Archive."""
 
 from __future__ import annotations
 
+from datetime import timezone
+from email.utils import parsedate_to_datetime
+import json
 import logging
 import re
 from typing import Any
@@ -274,6 +278,94 @@ class TheAudioDB:
 
 
 _OPTIONAL_ERROR = object()
+
+_LD_JSON_RE = re.compile(rb"<script[^>]*\btype=[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.S | re.I)
+# ASCII only: MusicBrainz URLs are user-edited, and http.client cannot send
+# a non-ASCII request line.
+_BANDCAMP_HOST_RE = re.compile(r"^(?!www\.)[a-z0-9-]+\.bandcamp\.com$")
+_BANDCAMP_PATH_RE = re.compile(r"^/(album|track)/[A-Za-z0-9._~%-]+/?$")
+
+
+def bandcamp_urls(*entities: dict[str, Any] | None) -> list[str]:
+    """Bandcamp album/track page URLs among MB entities' URL relations (any relation type)."""
+    out: list[str] = []
+    for entity in entities:
+        for rel in (entity or {}).get("relations") or []:
+            url = (rel.get("url") or {}).get("resource") or ""
+            if rel.get("ended") or not url:
+                continue
+            parts = urlsplit(url)
+            host = (parts.hostname or "").lower()
+            # Only artist subdomains: custom domains and bandcamp.com itself are skipped.
+            if (parts.scheme in ("http", "https") and _BANDCAMP_HOST_RE.match(host)
+                    and _BANDCAMP_PATH_RE.match(parts.path)):
+                page = f"https://{host}{parts.path.rstrip('/')}"
+                if page not in out:
+                    out.append(page)
+    return out
+
+
+def parse_bandcamp_page(body: bytes) -> dict[str, str] | None:
+    """{"name", "description", "modified"} from a Bandcamp page's JSON-LD, or None without any.
+
+    A page without a description still yields a dict (cached as "no text"),
+    so only pages missing the structured data at all are retried soon.
+    """
+    for match in _LD_JSON_RE.finditer(body):
+        try:
+            data = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if not isinstance(data, dict) or data.get("@type") not in ("MusicAlbum", "MusicRecording"):
+            continue
+        description = data.get("description")
+        modified = ""
+        try:
+            stamp = parsedate_to_datetime(str(data.get("dateModified") or ""))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            modified = stamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError, IndexError, OverflowError):
+            pass
+        return {"name": str(data.get("name") or ""), "modified": modified,
+                "description": description if isinstance(description, str) else ""}
+    return None
+
+
+class Bandcamp:
+    """The "about" text of the Bandcamp pages MusicBrainz links to a release."""
+
+    def __init__(self, http, enabled: bool = True):
+        self.http = http
+        self.enabled = enabled
+
+    def description(self, *entities: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Wiki summary from the first linked Bandcamp page with a description, or None."""
+        if not self.enabled:
+            return None
+        failed = False
+        for url in bandcamp_urls(*entities)[:2]:
+            try:
+                # A redirect means a custom domain, which bounces cookieless
+                # clients between hosts; treat it as no page. After one failure
+                # (Bandcamp down or slow), only the cache is asked, so a
+                # request never waits out two timeouts.
+                page = self.http.get_json("bandcamp", url, optional=True, parse=parse_bandcamp_page,
+                                          headers={"Accept": "text/html"}, follow_redirects=False,
+                                          cache_only=failed, error_default=_OPTIONAL_ERROR,
+                                          cooldown_default=_OPTIONAL_ERROR)
+            except UpstreamError as exc:  # offline: try the next page's cache entry
+                log.info("bandcamp lookup failed: %s", exc)
+                page = _OPTIONAL_ERROR
+            if page is _OPTIONAL_ERROR:
+                failed = True
+                continue
+            if not isinstance(page, dict) or not page.get("description", "").strip():
+                continue
+            extract, content = split_description(page["description"])
+            return {"title": page.get("name") or "", "extract": extract, "content": content, "url": url,
+                    "timestamp": page.get("modified") or "", "source": "Bandcamp"}
+        return None
 
 
 class CoverArtArchive:

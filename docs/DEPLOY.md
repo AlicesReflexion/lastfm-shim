@@ -163,6 +163,7 @@ the guards and restore bad file tags. Recheck the preview after rebuilding.
 | Discogs | 24/min without a token (Discogs allows 25), 58/min with `upstream.discogs_token` (allows 60). At most `upstream.discogs_request_budget` uncached lookups per API call. A 429 slows later requests down. |
 | ListenBrainz | 2 requests/s, honours 429 + `X-RateLimit-Reset-In` |
 | Cover Art Archive, Wikipedia, Wikidata | 5 requests/s |
+| Bandcamp (album pages, for wikis only) | 1 request/s; only the description is cached, not the page |
 
 Successful responses are cached for 30 days (`upstream.cache_ttl`, popularity for 1 day) and 404s for
 1 day, in SQLite (with an in-memory LRU). Positive entries past their TTL are served immediately
@@ -171,7 +172,7 @@ set `upstream.stale_ttl = 0` to disable). In a live check (2026-11-19), a cold `
 took about 3.5 s. A cold `track.getInfo` took 4–10 s, because MusicBrainz pacing serialises the
 artist search, recording search(es) and lookup. Cached responses are immediate, and background
 enrichment warms the cache for everything you scrobble. Enrichment sources (ListenBrainz popularity
-and similarity, TheAudioDB, Wikipedia, CAA) get a 3 s timeout (`upstream.optional_timeout`). If one
+and similarity, TheAudioDB, Wikipedia, Bandcamp, CAA) get a 3 s timeout (`upstream.optional_timeout`). If one
 is slow or down, its fields come back empty for `upstream.failure_cache_ttl` seconds.
 
 Discogs adds about 3–4 s to a cold `artist.getInfo` or `artist.getTopTags`: one MusicBrainz
