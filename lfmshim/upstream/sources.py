@@ -222,6 +222,12 @@ class TheAudioDB:
     def _lookup(self, endpoint: str, list_key: str, mbid: str, **kw) -> dict[str, Any]:
         if not self.enabled or not mbid:
             return {}
+        # The free key's 30/min window is shared by images, tags and album
+        # descriptions. An API call skips a lookup (uncached; the next call
+        # retries) rather than queue behind a full window; background work
+        # (cache warming, scrobble enrichment) still waits its turn.
+        if "max_wait" not in kw and self.http._current_priority() == 0:
+            kw["max_wait"] = self.http.cfg.optional_timeout
         try:
             data = self.http.get_json("theaudiodb", f"{self.base}/{self.key}/{endpoint}", {"i": mbid},
                                       optional=True, **kw)
@@ -353,7 +359,8 @@ class Bandcamp:
                 page = self.http.get_json("bandcamp", url, optional=True, parse=parse_bandcamp_page,
                                           headers={"Accept": "text/html"}, follow_redirects=False,
                                           cache_only=failed, error_default=_OPTIONAL_ERROR,
-                                          cooldown_default=_OPTIONAL_ERROR)
+                                          cooldown_default=_OPTIONAL_ERROR,
+                                          max_wait=self.http.cfg.optional_timeout)
             except UpstreamError as exc:  # offline: try the next page's cache entry
                 log.info("bandcamp lookup failed: %s", exc)
                 page = _OPTIONAL_ERROR

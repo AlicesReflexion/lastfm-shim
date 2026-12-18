@@ -173,7 +173,12 @@ took about 3.5 s. A cold `track.getInfo` took 4–10 s, because MusicBrainz paci
 artist search, recording search(es) and lookup. Cached responses are immediate, and background
 enrichment warms the cache for everything you scrobble. Enrichment sources (ListenBrainz popularity
 and similarity, TheAudioDB, Wikipedia, Bandcamp, CAA) get a 3 s timeout (`upstream.optional_timeout`). If one
-is slow or down, its fields come back empty for `upstream.failure_cache_ttl` seconds.
+is slow or down, its fields come back empty for `upstream.failure_cache_ttl` seconds. TheAudioDB
+lookups (artist images, tag fallbacks, album descriptions, which share its 30/min) and Bandcamp
+pages are also skipped, uncached, when the service's rate limit would hold an API call longer than
+this timeout, so a burst of uncached artists or albums cannot stall `artist.getInfo` or
+`album.getInfo`. That response shows no image, MusicBrainz tags or the next description source;
+the next call retries. Background warming and scrobble enrichment still wait for the rate limit.
 
 Discogs adds about 3–4 s to a cold `artist.getInfo` or `artist.getTopTags`: one MusicBrainz
 album browse, then up to two Discogs lookups paced 2.5 s apart. Once cached, it adds nothing.

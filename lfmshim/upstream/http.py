@@ -438,12 +438,26 @@ class RateLimiter:
                     self._grants.pop()
             self._cond.notify_all()
 
-    def wait(self, priority: int = 0, on_ticket: Any = None, cancel_check: Any = None) -> tuple[float] | None:
+    def _drop_locked(self, ticket: list[Any]) -> None:
+        if ticket in self._waiters:
+            self._waiters.remove(ticket)
+            heapq.heapify(self._waiters)
+        self._cond.notify_all()
+
+    def wait(self, priority: int = 0, on_ticket: Any = None, cancel_check: Any = None,
+             max_wait: float | None = None) -> tuple[float] | None:
+        """Block until a request may be sent; returns the grant, or None when cancelled.
+
+        With ``max_wait``, gives up (returns None, spending nothing) as soon as
+        the grant is known to come later than ``max_wait`` seconds from now,
+        counting the waiters queued ahead as served first.
+        """
         if not self.interval:
             return None if (cancel_check is not None and cancel_check()) else (0.0,)
         with self._cond:
             if cancel_check is not None and cancel_check():
                 return None
+            deadline = None if max_wait is None else self.clock() + max(0.0, max_wait)
             self._seq += 1
             ticket: list[Any] = [priority, self._seq]
             heapq.heappush(self._waiters, ticket)
@@ -454,22 +468,27 @@ class RateLimiter:
             try:
                 while True:
                     if cancel_check is not None and cancel_check():
-                        if ticket in self._waiters:
-                            self._waiters.remove(ticket)
-                            heapq.heapify(self._waiters)
-                        self._cond.notify_all()
+                        self._drop_locked(ticket)
                         return None
                     if self._waiters[0] is not ticket:
-                        self._cond.wait()
+                        if deadline is not None:
+                            now = self.clock()
+                            left = deadline - now
+                            # The waiters ahead go first, so the next free token
+                            # is the earliest this one could be granted.
+                            if left <= 0 or now + self._delay_for_token(now) > deadline + _TOKEN_EPS:
+                                self._drop_locked(ticket)
+                                return None
+                            # A test clock does not advance while waiting; recheck on wake-up only.
+                            self._cond.wait(timeout=left if self.sleep is time.sleep else None)
+                        else:
+                            self._cond.wait()
                         continue
                     now = self.clock()
                     delay = self._delay_for_token(now)
                     if delay <= 0.0:
                         if cancel_check is not None and cancel_check():
-                            if ticket in self._waiters:
-                                self._waiters.remove(ticket)
-                                heapq.heapify(self._waiters)
-                            self._cond.notify_all()
+                            self._drop_locked(ticket)
                             return None
                         heapq.heappop(self._waiters)
                         self._tokens = max(0.0, self._tokens - 1.0)
@@ -477,6 +496,11 @@ class RateLimiter:
                             self._grants.append(now)
                         self._cond.notify_all()
                         return (now,)
+                    # Checked only while a wait remains: a token that is ready
+                    # is granted even if timer slack woke us past the deadline.
+                    if deadline is not None and now + delay > deadline + _TOKEN_EPS:
+                        self._drop_locked(ticket)
+                        return None
                     if self.sleep is time.sleep:
                         self._cond.wait(timeout=delay)
                     else:
@@ -488,10 +512,7 @@ class RateLimiter:
                         finally:
                             self._cond.acquire()
             except BaseException:
-                if ticket in self._waiters:
-                    self._waiters.remove(ticket)
-                    heapq.heapify(self._waiters)
-                self._cond.notify_all()
+                self._drop_locked(ticket)
                 raise
 
     def penalize(self, seconds: float) -> None:
@@ -876,13 +897,19 @@ class HttpClient:
                  cache: bool = True, cache_only: bool = False, retries: int = 2,
                  optional: bool = False, trip_on_auth_error: bool = False,
                  cooldown_default: Any = None, error_default: Any = None,
-                 parse: Callable[[bytes], Any] | None = None, follow_redirects: bool = True) -> Any | None:
+                 parse: Callable[[bytes], Any] | None = None, follow_redirects: bool = True,
+                 max_wait: float | None = None) -> Any | None:
         """Fetch JSON. Returns None for 404/empty (negatively cached).
 
         ``parse`` replaces JSON decoding (for HTML pages): it turns the body
         into the value to cache, None meaning "nothing here"; anything it
         raises counts as a failed fetch. With ``follow_redirects=False`` a
         redirect counts as "nothing here".
+
+        ``max_wait`` (optional lookups only) skips the fetch, returning
+        ``cooldown_default`` and caching nothing, when the service's rate
+        limiter would hold it longer than that many seconds. It does not
+        bound waiting for another caller's in-flight fetch of the same URL.
 
         ``optional`` marks enrichment data (popularity, images, wikis): it uses
         a short timeout, and a failure is cached briefly and reported as
@@ -952,7 +979,7 @@ class HttpClient:
                     value = self._fetch(
                         service, method, url, body, headers or {}, 0 if optional else retries,
                         timeout, inflight_key=key, optional=optional, parse=parse,
-                        follow_redirects=follow_redirects,
+                        follow_redirects=follow_redirects, max_wait=max_wait if optional else None,
                     )
                 except UpstreamError as exc:
                     if not optional:
@@ -984,7 +1011,7 @@ class HttpClient:
     def _fetch(self, service: str, method: str, url: str, body: bytes | None, extra: dict[str, str],
                retries: int, timeout: float, *, inflight_key: str | None = None,
                optional: bool = False, parse: Callable[[bytes], Any] | None = None,
-               follow_redirects: bool = True) -> Any | None:
+               follow_redirects: bool = True, max_wait: float | None = None) -> Any | None:
         limiter = self.limiters.get(service)
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         if body is not None:
@@ -1011,12 +1038,15 @@ class HttpClient:
                         priority=eff_prio,
                         on_ticket=_register if inflight_key else None,
                         cancel_check=cancel_check,
+                        max_wait=max_wait,
                     )
                 finally:
                     if inflight_key is not None:
                         with self._inflight_lock:
                             self._inflight_wait.pop(inflight_key, None)
                 if granted is None:
+                    if max_wait is not None and not (cancel_check is not None and cancel_check()):
+                        log.info("skipping %s lookup: rate limit would hold it over %.1fs", service, max_wait)
                     return _FETCH_CANCELLED
                 if cancel_check is not None and cancel_check():
                     limiter.reclaim(granted)

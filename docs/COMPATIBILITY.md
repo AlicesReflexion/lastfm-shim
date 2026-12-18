@@ -121,6 +121,10 @@ Album and artist tags (`album.getInfo`, `album.getTopTags`, `artist.getInfo`,
 | 2. TheAudioDB | Album `strGenre`. | Artist `strGenre`, from the same lookup as the artist image. |
 | 3. MusicBrainz | Release-group tags and genres, as before. | Artist tags and genres, as before. |
 
+If TheAudioDB's 30/min limit would hold an API call for more than `upstream.optional_timeout`,
+that call skips TheAudioDB for albums and artists alike: it shows MusicBrainz tags this once, and
+the next call retries.
+
 The shim reaches Discogs only through links curated on MusicBrainz, never by a name search,
 and reads it without a token. Without a token Discogs allows 25 requests per minute, so one
 API call makes at most `upstream.discogs_request_budget` (default 2) uncached Discogs lookups.

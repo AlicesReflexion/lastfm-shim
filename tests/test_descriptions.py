@@ -383,5 +383,94 @@ class BandcampDescriptionTests(unittest.TestCase):
             app.close()
 
 
+
+class RateLimitedFallbackTests(unittest.TestCase):
+    def test_limiter_gives_up_instead_of_waiting_past_max_wait(self):
+        from lfmshim.upstream.http import RateLimiter
+        from .helpers import FakeClock
+        clock = FakeClock()
+        limiter = RateLimiter(0.5, clock, clock.sleep, burst=1, window_limit=29, window_seconds=60.0)
+        limiter.penalize(40.0)
+        self.assertIsNone(limiter.wait(max_wait=3.0))
+        self.assertEqual(clock.slept, [])
+        self.assertEqual(limiter._waiters, [])
+        clock.t += 38.0
+        self.assertIsNotNone(limiter.wait(max_wait=3.0))  # due within the bound: waits it out
+        self.assertAlmostEqual(sum(clock.slept), 2.0)
+
+    def test_queued_waiter_gives_up_at_once_behind_a_long_block(self):
+        import threading
+        import time
+        from lfmshim.upstream.http import RateLimiter
+        limiter = RateLimiter(1.0, time.monotonic, time.sleep, burst=1)
+        limiter.penalize(1.0)
+        head = threading.Thread(target=limiter.wait)  # no max_wait: waits out the penalty
+        head.start()
+        try:
+            for _ in range(200):
+                if limiter._waiters:
+                    break
+                time.sleep(0.005)
+            started = time.monotonic()
+            self.assertIsNone(limiter.wait(max_wait=0.5))
+            self.assertLess(time.monotonic() - started, 0.25)
+        finally:
+            head.join(5)
+
+    def test_ready_token_is_granted_even_past_the_deadline(self):
+        from lfmshim.upstream.http import RateLimiter
+        ticks = iter(range(10_000))
+        limiter = RateLimiter(1.0, lambda: next(ticks) * 0.01, lambda s: None, burst=1)  # clock moves per read
+        self.assertIsNotNone(limiter.wait(max_wait=0.0))
+
+    def test_full_theaudiodb_window_does_not_stall_album_get_info(self):
+        t = F.install_believe(F.install_cher(FakeTransport()))
+        release = json.loads(t.request("GET", f"{F.MB}/release/{F.BELIEVE_REL}", {}, None, 1)[2])
+        release["relations"] = [rel(BANDCAMP_PAGE)]
+        t.add_json(f"{F.MB}/release/{F.BELIEVE_REL}", release)
+        t.add_json(f"{F.TADB}/album-mb.php?i={F.BELIEVE_RG}",
+                   {"album": [{"idAlbum": "1", "strDescription": "TheAudioDB text."}]})
+        t.add(BANDCAMP_PAGE, (200, bandcamp_html(album_ld())))
+        # Tags from Discogs, so only the description path would ask TheAudioDB.
+        rg = json.loads(t.request("GET", f"{F.MB}/release-group/{F.BELIEVE_RG}", {}, None, 1)[2])
+        rg["relations"] = [rel("https://www.discogs.com/master/69294", "discogs")]
+        t.add_json(f"{F.MB}/release-group/{F.BELIEVE_RG}", rg)
+        t.add_json("https://api.discogs.com/masters/69294", {"id": 69294, "styles": ["Euro House"]})
+        t.calls.clear()
+        app = make_app(t)
+        try:
+            app.http.limiters["theaudiodb"].penalize(60.0)
+            _, body = call(app, "album.getInfo", artist="Cher", album="Believe")
+            self.assertIn("Believe is out now!", body["album"]["wiki"]["summary"])
+            self.assertEqual(t.urls("theaudiodb"), [])
+            self.assertLess(sum(app.clock.slept), 3.0)
+            # Nothing was cached for the skipped lookup: once the window clears, TheAudioDB answers.
+            app.clock.t += 61.0
+            app2_body = call(app, "album.getInfo", artist="Cher", album="Believe")[1]
+            self.assertIn("TheAudioDB text.", app2_body["album"]["wiki"]["summary"])
+        finally:
+            app.close()
+
+    def test_full_theaudiodb_window_does_not_stall_artist_images_or_tags(self):
+        t = F.install_cher(FakeTransport())
+        app = make_app(t)
+        try:
+            app.http.limiters["theaudiodb"].penalize(60.0)
+            _, body = call(app, "artist.getInfo", artist="Cher")
+            self.assertEqual(body["artist"]["image"][0]["#text"], "")
+            self.assertEqual(body["artist"]["tags"]["tag"][0]["name"], "pop")  # MusicBrainz tags
+            self.assertEqual(t.urls("theaudiodb"), [])
+            self.assertLess(sum(app.clock.slept), 3.0)
+            # Background work still waits its turn and fills the cache...
+            with app.http.background():
+                self.assertTrue(app.tadb.artist(F.CHER))
+            self.assertEqual(len(t.urls("theaudiodb")), 1)
+            # ...which the next API call uses.
+            _, body = call(app, "artist.getInfo", artist="Cher")
+            self.assertEqual(body["artist"]["image"][0]["#text"], "https://r2.theaudiodb.com/cher.jpg")
+        finally:
+            app.close()
+
+
 if __name__ == "__main__":
     unittest.main()
