@@ -6,3 +6,4 @@ config.toml
 *.pem
 *.key
 .venv/
+discogs.token
