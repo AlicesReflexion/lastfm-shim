@@ -155,17 +155,19 @@ class MusicBrainz:
         return data.get("releases") or []
 
     # ---- relations between songs -------------------------------------------
+    # One retry only: the caller comes back later, and each retry also holds up
+    # the requests someone is waiting for.
     _SONG_RELS = "artist-credits+recording-rels+work-rels+work-level-rels"
 
     def release_song_links(self, mbid: str) -> dict[str, Any]:
         """Song links of every recording on a release, by recording MBID (one request)."""
         return self._get(f"release/{mbid}", {"inc": "recordings+recording-level-rels+" + self._SONG_RELS},
-                         parse=_release_song_links) or {}
+                         parse=_release_song_links, retries=1) or {}
 
     def recording_song_links(self, mbid: str) -> dict[str, Any] | None:
         return self._get(f"recording/{mbid}", {"inc": self._SONG_RELS},
-                         parse=lambda body: _song_links(json.loads(body)))
+                         parse=lambda body: _song_links(json.loads(body)), retries=1)
 
     def original_recording(self, work_mbid: str) -> dict[str, str]:
         return self._get(f"work/{work_mbid}", {"inc": "recording-rels+artist-credits"},
-                         parse=_original_recording) or {}
+                         parse=_original_recording, retries=1) or {}

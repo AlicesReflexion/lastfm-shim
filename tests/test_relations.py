@@ -144,6 +144,16 @@ class RelationTests(unittest.TestCase):
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Song", "Artist"))
         self.assertEqual(self.statuses(self.relations(mbid=SONG)), {"musicbrainz": "ok"})
 
+    def test_a_failing_album_is_not_asked_again_for_each_song(self):
+        self.t.add_json(f"{MB}/release/{ALBUM}", {}, status=503)
+        self.assertEqual(self.statuses(self.relations(mbid=SONG, albummbid=ALBUM)), {"musicbrainz": "failed"})
+        asked = len(self.t.calls)
+        self.assertEqual(self.statuses(self.relations(mbid=OTHER, albummbid=ALBUM)), {"musicbrainz": "failed"})
+        self.assertEqual(len(self.t.calls), asked)
+        self.app.clock.sleep(60)
+        self.t.add_json(f"{MB}/release/{ALBUM}", release(recording(SONG, "One", "Artist")))
+        self.assertEqual(self.statuses(self.relations(mbid=SONG, albummbid=ALBUM)), {"musicbrainz": "ok"})
+
     def test_song_is_found_by_name_without_an_mbid(self):
         self.app.resolver.track_mbid = lambda artist, track: SONG if (artist, track) == ("Artist", "Song") else ""
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Song", "Artist"))

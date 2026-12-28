@@ -135,6 +135,7 @@ def merged(relations: list[dict[str, Any]]) -> list[dict[str, Any]]:
 class Relations:
     def __init__(self, app: Any):
         self.app = app
+        self._failed_album = ("", 0.0)  # MBID, and when to ask again
 
     def lookup(self, mbid: str = "", artist: str = "", track: str = "", album_mbid: str = "",
                sources: tuple[str, ...] = SOURCES) -> dict[str, Any]:
@@ -178,7 +179,7 @@ class Relations:
     def _musicbrainz_song(self, mbid: str, artist: str, track: str, album_mbid: str) -> dict[str, Any] | None:
         mb = self.app.mb
         if mbid and album_mbid:
-            song = mb.release_song_links(album_mbid).get(mbid)
+            song = self._album(album_mbid).get(mbid)
             if song:
                 return song
         if mbid:
@@ -192,6 +193,18 @@ class Relations:
             if song and title_key(song["title"]) == title_key(track):
                 return song
         return None
+
+    def _album(self, album_mbid: str) -> dict[str, Any]:
+        """Songs of a release. After a failure, the rest of its songs fail at once."""
+        failed, until = self._failed_album
+        left = until - self.app.clock()
+        if album_mbid == failed and left > 0:
+            raise UpstreamError("musicbrainz", "this release just failed", retry_after=left)
+        try:
+            return self.app.mb.release_song_links(album_mbid)
+        except UpstreamError:
+            self._failed_album = (album_mbid, self.app.clock() + RETRY_AFTER)
+            raise
 
     def _musicbrainz(self, song: dict[str, Any]) -> list[dict[str, Any]]:
         out = []
