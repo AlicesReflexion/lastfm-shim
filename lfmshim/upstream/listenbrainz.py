@@ -274,7 +274,7 @@ class ListenBrainz:
         if not names:
             return {}
         rows = self.http.get_json(
-            "labs", f"{self.labs}/acr-lookup/json", method="POST", ttl=ttl,
+            "labs", f"{self.labs}/acr-lookup/json", method="POST", ttl=ttl, retries=0,
             json_body=[{"artist_credit_name": artist, "recording_name": title} for artist, title in names],
             parse=lambda body: [(r["artist_credit_arg"], r["recording_arg"], r["recording_mbid"])
                                 for r in _flatten(json.loads(body)) if r.get("recording_mbid")])

@@ -322,6 +322,9 @@ class GeniusTests(unittest.TestCase):
         self.t.add_json(LABS, {}, status=500, method="POST")
         result = self.ask("Artist", "Song")
         self.assertEqual((result["relation"], self.statuses(result)), ([], {"genius": "failed"}))
+        # ListenBrainz sends the reset as a clock time, not as seconds.
+        self.t.add(LABS, (429, {}, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1766900000"}), method="POST")
+        self.assertEqual(self.ask("Artist", "Song")["source"][0]["retryafter"], "60")
 
     def test_off_without_a_token(self):
         self.app.genius.token = ""

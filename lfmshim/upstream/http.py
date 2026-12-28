@@ -1077,7 +1077,8 @@ class HttpClient:
             if status == 404 or status == 204 or (not follow_redirects and status in _REDIRECT_STATUSES):
                 return None
             if status >= 400:
-                raise UpstreamError(service, f"HTTP {status}", status, retry_after=_quota_reset(rheaders))
+                raise UpstreamError(service, f"HTTP {status}", status,
+                                    retry_after=_genius_quota_reset(rheaders) if service == "genius" else None)
             if not data.strip():
                 return None
             if parse is None:
@@ -1093,8 +1094,8 @@ class HttpClient:
             return value
 
 
-def _quota_reset(headers: dict[str, str]) -> float | None:
-    """Seconds until a used-up quota is renewed. Genius sends this for its daily one."""
+def _genius_quota_reset(headers: dict[str, str]) -> float | None:
+    """Seconds until a used-up daily quota is renewed. (Other services send a clock time here.)"""
     lowered = {k.lower(): v for k, v in headers.items()}
     try:
         if float(lowered["x-ratelimit-remaining"]) <= 0:
