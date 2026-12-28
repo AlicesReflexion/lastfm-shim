@@ -14,7 +14,7 @@ import unicodedata
 from typing import Any
 
 from .errors import UpstreamError
-from .metadata import _VERSION_WORDS, norm
+from .metadata import _JOIN, _VERSION_WORDS, norm
 
 log = logging.getLogger("lfmshim.relations")
 
@@ -59,9 +59,9 @@ _GENIUS_TYPES = {
 # Additions to a title that leave it the same recording.
 _SAME_RECORDING = re.compile(
     r"\s*[(\[](?:feat|ft|featuring)\b[^)\]]*[)\]]"
-    r"|\s+(?:feat\.|ft\.|featuring)\s[^()\[\]]*?(?=\s*[(\[]|\s+-\s|$)"
+    r"|\s+(?:feat\.|ft\.|featuring)\s[^()\[\]]*?(?=\s*[(\[]|\s+[-–—]\s|$)"
     r"|\s*[(\[](?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?[)\]]"
-    r"|\s+-\s+(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?$", re.IGNORECASE)
+    r"|\s+[-–—]\s+(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?$", re.IGNORECASE)
 _PART = re.compile(r"\bpart\b")
 
 
@@ -96,13 +96,17 @@ def artist_key(artist: str) -> str:
 
 
 def _credit_match(wanted: str, song: dict[str, Any]) -> int:
-    """2: Genius has this credit. 1: one of its main artists comes first in it. 0: neither.
+    """How well the credit of a Genius song fits: 3 the same credit, 2 one of
+    its main artists, 1 one of them is the first in the wanted credit, 0 not.
 
     A guest alone does not count: "Intro" by the guest is another song.
     """
-    names = {artist_key(original_script(n)) for n in (song["artist"], *song["artists"])}
-    key = artist_key(wanted)
-    return 2 if key in names else int(any(key.startswith(n + " ") for n in names if n))
+    names = {artist_key(original_script(n)) for n in song["artists"]}
+    if artist_key(wanted) == artist_key(original_script(song["artist"])):
+        return 3
+    if artist_key(wanted) in names:
+        return 2
+    return int(artist_key(_JOIN.split(wanted)[0]) in names)
 
 
 def title_key(title: str) -> str:

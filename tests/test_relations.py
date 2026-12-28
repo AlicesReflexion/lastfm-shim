@@ -262,7 +262,9 @@ class GeniusTests(unittest.TestCase):
             (("The Beatles", "Song"), ("Song", "Beatles"), True),
             (("Headliner feat. Guest", "Intro"), ("Intro", "Guest"), False),
             (("Artist", "Song feat. Guest (Club Remix)"), ("Song", "Artist"), False),
+            (("Future Islands", "Intro"), ("Intro", "Future"), False),
             (("Artist", "Song ft. Guest - Live"), ("Song", "Artist"), False),
+            (("Artist", "Song ft. Guest – Live"), ("Song", "Artist"), False),
             (("Artist", "Song feat. Guest"), ("Song", "Artist"), True),
         ]:
             with self.subTest(asked=asked, hit=hit):
@@ -276,6 +278,12 @@ class GeniusTests(unittest.TestCase):
         self.song(2, covered_by=[genius_song(3, "Kiss", "Tom Jones", ["Art of Noise"])])
         self.mbids = {("Tom Jones", "Kiss"): mbid(61), ("Tom Jones feat. Art of Noise", "Kiss"): mbid(62)}
         self.assertEqual([r["mbid"] for r in self.ask("Prince and the Revolution", "Kiss")["relation"]], [mbid(62)])
+
+    def test_a_solo_song_is_preferred_over_a_collaboration(self):
+        both = {**genius_song(1, "Intro", "Future & Drake"), "primary_artists": [{"name": "Future"}, {"name": "Drake"}]}
+        self.hits(both, genius_song(2, "Intro", "Drake"))
+        self.song(2, samples=[genius_song(3, "Old", "Older")])
+        self.assertEqual([r["name"] for r in self.ask("Drake", "Intro")["relation"]], ["Old"])
 
     def test_an_equal_mbid_beats_an_equal_name(self):
         out = merged([relation("samples", "Soup", "Chic", mbid(1), "musicbrainz"),
