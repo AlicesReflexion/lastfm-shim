@@ -8,6 +8,8 @@ song samples it.
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
 from typing import Any
 
 from .errors import UpstreamError
@@ -42,24 +44,54 @@ _WORK_LINKS = {
 }
 
 
+# Additions to a title that leave it the same recording.
+_SAME_RECORDING = re.compile(
+    r"\s*[(\[](?:feat|ft|featuring)\b[^)\]]*[)\]]"
+    r"|\s+(?:feat\.|ft\.|featuring)\s.*$"
+    r"|\s*[(\[](?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?[)\]]"
+    r"|\s+-\s+(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?$", re.IGNORECASE)
+_PART = re.compile(r"\bpart\b")
+
+
+def plain_title(title: str) -> str:
+    return _SAME_RECORDING.sub("", title).strip() or title
+
+
+def name_key(text: str) -> str:
+    """Spelling-independent form of a title or artist, for comparing two sources."""
+    folded = "".join(c for c in unicodedata.normalize("NFKD", text) if not "\u0300" <= c <= "\u036f")
+    return _PART.sub("pt", norm(folded)) or text.casefold().strip()
+
+
+def title_key(title: str) -> str:
+    return name_key(plain_title(title))
+
+
+def _song_key(r: dict[str, Any]) -> tuple[str, str]:
+    return title_key(r["name"]), name_key(r["artist"])
+
+
 def relation(kind: str, name: str, artist: str, mbid: str, source: str, work: str = "") -> dict[str, Any]:
     return {"type": kind, "name": name, "artist": artist, "mbid": mbid, "work": work, "source": [source]}
 
 
-def _name_key(r: dict[str, Any]) -> tuple[str, str]:
-    return norm(r["name"]) or r["name"], norm(r["artist"]) or r["artist"]
-
-
 def merged(relations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One entry per type and song, naming every source that lists it."""
+    """One entry per type and song, naming every source that lists it.
+
+    One source listing two recordings of the same name means two recordings.
+    Between sources only the names can be compared.
+    """
     out: list[dict[str, Any]] = []
     for r in relations:
         for seen in out:
-            if seen["type"] == r["type"] and (
-                    (r["mbid"] and seen["mbid"] == r["mbid"])
-                    or _name_key(seen) == _name_key(r)):
+            if seen["type"] != r["type"]:
+                continue
+            if r["source"][0] in seen["source"]:
+                same = (r["mbid"], r["work"]) == (seen["mbid"], seen["work"]) and (r["mbid"] or r["work"])
+            else:
+                same = r["mbid"] and r["mbid"] == seen["mbid"] or _song_key(r) == _song_key(seen)
+            if same:
                 seen["mbid"] = seen["mbid"] or r["mbid"]
-                seen["work"] = seen["work"] or r["work"]
                 seen["source"] += [s for s in r["source"] if s not in seen["source"]]
                 break
         else:
@@ -107,7 +139,10 @@ class Relations:
                 return song
         if artist and track:
             mbid = self.app.resolver.track_mbid(artist, track)
-            return mb.recording_song_links(mbid) if mbid else None
+            song = mb.recording_song_links(mbid) if mbid else None
+            # The resolver settles for a remix or live version; its relations are not this song's.
+            if song and title_key(song["title"]) == title_key(track):
+                return song
         return None
 
     def _musicbrainz(self, song: dict[str, Any]) -> list[dict[str, Any]]:

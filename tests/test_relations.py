@@ -78,6 +78,13 @@ class RelationTests(unittest.TestCase):
         self.assertEqual(result["@attr"], {"artist": "Artist", "track": "Song", "mbid": SONG})
         self.assertEqual(self.statuses(result), {"musicbrainz": "ok"})
 
+    def test_two_recordings_of_the_same_name_are_both_listed(self):
+        self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Lady", "Modjo", [
+            rec_link("samples material", "forward", mbid(11), "Soup for One", "Chic"),
+            rec_link("samples material", "forward", mbid(12), "Soup for One", "Chic"),
+            rec_link("samples material", "forward", mbid(12), "Soup for One", "Chic")]))
+        self.assertEqual([r["mbid"] for r in self.relations(mbid=SONG)["relation"]], [mbid(11), mbid(12)])
+
     def test_an_album_costs_one_request(self):
         self.t.add_json(f"{MB}/release/{ALBUM}", release(
             recording(SONG, "One", "Artist", [rec_link("samples material", "forward", mbid(11), "Sampled", "A")]),
@@ -140,6 +147,16 @@ class RelationTests(unittest.TestCase):
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Song", "Artist"))
         self.assertEqual(self.relations(artist="Artist", track="Song")["@attr"]["mbid"], SONG)
         self.assertEqual(self.statuses(self.relations(artist="Artist", track="Other")), {"musicbrainz": "unknown"})
+
+    def test_another_version_found_by_name_is_not_the_song(self):
+        self.app.resolver.track_mbid = lambda artist, track: SONG
+        for found, asked, status in [("Song (Club remix)", "Song", "unknown"), ("Song", "Song (live)", "unknown"),
+                                     ("Song", "Song (feat. Guest) [2011 Remaster]", "ok"),
+                                     ("Song, Part II", "Song, Pt. II", "ok")]:
+            with self.subTest(asked):
+                self.app.mb.recording_song_links = lambda _, t=found: {
+                    "id": SONG, "title": t, "artist": "Artist", "links": [], "works": []}
+                self.assertEqual(self.statuses(self.relations(artist="Artist", track=asked)), {"musicbrainz": status})
 
     def test_lookups_run_at_background_priority(self):
         seen = []
