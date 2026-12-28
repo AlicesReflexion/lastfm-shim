@@ -707,9 +707,10 @@ def track_get_correction(req: Request):
 def track_get_relations(req: Request):
     mbid, album_mbid = (req.get(p, "").strip().lower() for p in ("mbid", "albummbid"))
     artist, track = req.get("artist", ""), req.get("track", "")
-    if not is_mbid(mbid) and not (artist and track):
-        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
     source = req.get("source", "").lower()
+    # Genius knows no MBIDs.
+    if not (artist and track) and (source == "genius" or not is_mbid(mbid)):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
     if source and source not in SOURCES:
         raise LastFmError(INVALID_PARAMS, "Invalid parameters - source must be one of " + ", ".join(SOURCES))
     found = req.app.relations.lookup(mbid if is_mbid(mbid) else "", artist, track,

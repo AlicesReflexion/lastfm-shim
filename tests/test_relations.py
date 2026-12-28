@@ -3,6 +3,7 @@
 import json
 import unittest
 
+from lfmshim.relations import merged, relation
 from .helpers import FakeTransport, call, make_app
 
 MB = "https://musicbrainz.org/ws/2"
@@ -183,7 +184,8 @@ class RelationTests(unittest.TestCase):
     def test_a_song_must_be_named(self):
         for params in ({}, {"artist": "Artist"}, {"mbid": "nonsense"}):
             self.assertEqual(call(self.app, "track.getRelations", **params)[1]["error"], 6)
-        self.assertEqual(call(self.app, "track.getRelations", mbid=SONG, source="other")[1]["error"], 6)
+        for source in ("other", "genius"):
+            self.assertEqual(call(self.app, "track.getRelations", mbid=SONG, source=source)[1]["error"], 6)
 
     def test_xml(self):
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Song", "Artist", [
@@ -257,12 +259,30 @@ class GeniusTests(unittest.TestCase):
             (("ヨルシカ", "八月"), ("八月 (August)", "ヨルシカ (Yorushika)"), True),
             (("ヨルシカ", "八月"), ("八月 (Live)", "ヨルシカ (Yorushika)"), False),
             (("Digable Planets & Guest", "Song"), ("Song", "Digable Planets"), True),
+            (("The Beatles", "Song"), ("Song", "Beatles"), True),
+            (("Headliner feat. Guest", "Intro"), ("Intro", "Guest"), False),
+            (("Artist", "Song feat. Guest (Club Remix)"), ("Song", "Artist"), False),
+            (("Artist", "Song ft. Guest - Live"), ("Song", "Artist"), False),
+            (("Artist", "Song feat. Guest"), ("Song", "Artist"), True),
         ]:
             with self.subTest(asked=asked, hit=hit):
                 self.app.genius.search = lambda _, h=hit: [
                     {"id": 1, "title": h[0], "artist": h[1], "artists": [h[1]], "featured": []}]
                 self.app.genius.relations = lambda _: []
                 self.assertEqual(self.statuses(self.ask(*asked)), {"genius": "ok" if same else "unknown"})
+
+    def test_the_full_credit_is_preferred(self):
+        self.hits(genius_song(1, "Kiss", "Prince"), genius_song(2, "Kiss", "Prince & The Revolution"))
+        self.song(2, covered_by=[genius_song(3, "Kiss", "Tom Jones", ["Art of Noise"])])
+        self.mbids = {("Tom Jones", "Kiss"): mbid(61), ("Tom Jones feat. Art of Noise", "Kiss"): mbid(62)}
+        self.assertEqual([r["mbid"] for r in self.ask("Prince and the Revolution", "Kiss")["relation"]], [mbid(62)])
+
+    def test_an_equal_mbid_beats_an_equal_name(self):
+        out = merged([relation("samples", "Soup", "Chic", mbid(1), "musicbrainz"),
+                      relation("samples", "Soup", "Chic", mbid(2), "musicbrainz"),
+                      relation("samples", "Soup", "Chic", mbid(2), "genius")])
+        self.assertEqual([(r["mbid"], r["source"]) for r in out],
+                         [(mbid(1), ["musicbrainz"]), (mbid(2), ["musicbrainz", "genius"])])
 
     def test_the_same_song_from_both_sources_is_one_relation(self):
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Paper Tiger", "Beck", [

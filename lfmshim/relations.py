@@ -14,7 +14,7 @@ import unicodedata
 from typing import Any
 
 from .errors import UpstreamError
-from .metadata import _JOIN, _VERSION_WORDS, norm
+from .metadata import _VERSION_WORDS, norm
 
 log = logging.getLogger("lfmshim.relations")
 
@@ -59,7 +59,7 @@ _GENIUS_TYPES = {
 # Additions to a title that leave it the same recording.
 _SAME_RECORDING = re.compile(
     r"\s*[(\[](?:feat|ft|featuring)\b[^)\]]*[)\]]"
-    r"|\s+(?:feat\.|ft\.|featuring)\s.*$"
+    r"|\s+(?:feat\.|ft\.|featuring)\s[^()\[\]]*?(?=\s*[(\[]|\s+-\s|$)"
     r"|\s*[(\[](?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?[)\]]"
     r"|\s+-\s+(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?$", re.IGNORECASE)
 _PART = re.compile(r"\bpart\b")
@@ -91,9 +91,18 @@ def original_script(name: str) -> str:
     return name
 
 
-def _artist_keys(*names: str) -> set[str]:
-    """Keys of whole credits and of the artists in them."""
-    return {name_key(part) for name in names for part in (name, *_JOIN.split(name)) if part.strip()}
+def artist_key(artist: str) -> str:
+    return name_key(artist).removeprefix("the ")
+
+
+def _credit_match(wanted: str, song: dict[str, Any]) -> int:
+    """2: Genius has this credit. 1: one of its main artists comes first in it. 0: neither.
+
+    A guest alone does not count: "Intro" by the guest is another song.
+    """
+    names = {artist_key(original_script(n)) for n in (song["artist"], *song["artists"])}
+    key = artist_key(wanted)
+    return 2 if key in names else int(any(key.startswith(n + " ") for n in names if n))
 
 
 def title_key(title: str) -> str:
@@ -101,7 +110,7 @@ def title_key(title: str) -> str:
 
 
 def _song_key(r: dict[str, Any]) -> tuple[str, str]:
-    return title_key(r["name"]), name_key(r["artist"])
+    return title_key(r["name"]), artist_key(r["artist"])
 
 
 def relation(kind: str, name: str, artist: str, mbid: str, source: str, work: str = "") -> dict[str, Any]:
@@ -116,17 +125,16 @@ def merged(relations: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     out: list[dict[str, Any]] = []
     for r in relations:
-        for seen in out:
-            if seen["type"] != r["type"]:
-                continue
-            if r["source"][0] in seen["source"]:
-                same = (r["mbid"], r["work"]) == (seen["mbid"], seen["work"]) and (r["mbid"] or r["work"])
-            else:
-                same = r["mbid"] and r["mbid"] == seen["mbid"] or _song_key(r) == _song_key(seen)
-            if same:
-                seen["mbid"] = seen["mbid"] or r["mbid"]
-                seen["source"] += [s for s in r["source"] if s not in seen["source"]]
-                break
+        same_type = [s for s in out if s["type"] == r["type"]]
+        own = [s for s in same_type if r["source"][0] in s["source"]]
+        others = [s for s in same_type if r["source"][0] not in s["source"]]
+        seen = (next((s for s in own if (r["mbid"] or r["work"])
+                      and (s["mbid"], s["work"]) == (r["mbid"], r["work"])), None)
+                or next((s for s in others if r["mbid"] and s["mbid"] == r["mbid"]), None)
+                or next((s for s in others if _song_key(s) == _song_key(r)), None))
+        if seen:
+            seen["mbid"] = seen["mbid"] or r["mbid"]
+            seen["source"] += [s for s in r["source"] if s not in seen["source"]]
         else:
             out.append(r)
     return out
@@ -231,14 +239,14 @@ class Relations:
         if not (artist and track):
             return None
         genius = self.app.genius
-        wanted, artists = title_key(track), _artist_keys(artist)
+        wanted = title_key(track)
         # The search nearly always returns something, often a translation, a
         # live version or an unrelated text: only the same names count.
-        song = next((h for h in genius.search(f"{artist} {plain_title(track)}")
-                     if title_key(original_script(h["title"])) == wanted
-                     and artists & _artist_keys(h["artist"], *map(original_script, h["artists"]))), None)
-        if song is None:
+        hits = [h for h in genius.search(f"{artist} {plain_title(track)}")
+                if title_key(original_script(h["title"])) == wanted and _credit_match(artist, h)]
+        if not hits:
             return None
+        song = max(hits, key=lambda h: _credit_match(artist, h))
         found = [s for s in genius.relations(song["id"]) if s["type"] in _GENIUS_TYPES]
         mbids = self._mbids(found)
         return [relation(_GENIUS_TYPES[s["type"]], original_script(s["title"]), original_script(s["artist"]), mbid,
@@ -251,7 +259,7 @@ class Relations:
             artist, title = original_script(s["artist"]), original_script(s["title"])
             names = [(artist, title), (without_accents(artist), title)]
             if s["featured"]:
-                names.append((f"{artist} feat. {' & '.join(s['featured'])}", title))
+                names.insert(0, (f"{artist} feat. {' & '.join(s['featured'])}", title))
             spellings.append(names)
         found = self.app.lb.recording_mbids(list(dict.fromkeys(n for names in spellings for n in names)),
                                             self.app.config.upstream.cache_ttl)

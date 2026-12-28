@@ -167,7 +167,7 @@ is directly connected to, and how.
 | `mbid` | Recording MBID. Required unless `artist` and `track` are given. |
 | `artist`, `track` | Used to find the song when the MBID is missing or unknown. |
 | `albummbid` | Release MBID, optional. MusicBrainz then answers for the whole album at once, so asking for every song on it costs one request instead of one each. |
-| `source` | `musicbrainz` or `genius`: ask only that one. Default: both. |
+| `source` | `musicbrainz` or `genius`: ask only that one. Default: both. `genius` alone needs `artist` and `track`. |
 
 ```json
 "relations": {
