@@ -263,6 +263,8 @@ class GeniusTests(unittest.TestCase):
             (("Headliner feat. Guest", "Intro"), ("Intro", "Guest"), False),
             (("Artist", "Song feat. Guest (Club Remix)"), ("Song", "Artist"), False),
             (("Future Islands", "Intro"), ("Intro", "Future"), False),
+            (("Tyler, the Creator feat. Kali Uchis", "Song"), ("Song", "Tyler, The Creator"), True),
+            (("Florence + the Machine feat. Dizzee Rascal", "Song"), ("Song", "Florence + The Machine"), True),
             (("Artist", "Song ft. Guest - Live"), ("Song", "Artist"), False),
             (("Artist", "Song ft. Guest – Live"), ("Song", "Artist"), False),
             (("Artist", "Song feat. Guest"), ("Song", "Artist"), True),

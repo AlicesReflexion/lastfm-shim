@@ -97,7 +97,7 @@ def artist_key(artist: str) -> str:
 
 def _credit_match(wanted: str, song: dict[str, Any]) -> int:
     """How well the credit of a Genius song fits: 3 the same credit, 2 one of
-    its main artists, 1 one of them is the first in the wanted credit, 0 not.
+    its main artists, 1 the wanted credit begins with one of them, 0 not.
 
     A guest alone does not count: "Intro" by the guest is another song.
     """
@@ -106,7 +106,8 @@ def _credit_match(wanted: str, song: dict[str, Any]) -> int:
         return 3
     if artist_key(wanted) in names:
         return 2
-    return int(artist_key(_JOIN.split(wanted)[0]) in names)
+    # Separators also occur in names ("Tyler, the Creator"), so try up to each one.
+    return int(any(artist_key(wanted[:m.start()]) in names for m in _JOIN.finditer(wanted)))
 
 
 def title_key(title: str) -> str:
