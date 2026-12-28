@@ -161,6 +161,7 @@ the guards and restore bad file tags. Recheck the preview after rebuilding.
 | MusicBrainz | 0.9 requests/s (policy: 1/s average), honours 503 + `Retry-After` |
 | TheAudioDB | 0.5 requests/s (free key: 30/min) |
 | Discogs | 24/min without a token (Discogs allows 25), 58/min with `upstream.discogs_token` (allows 60). At most `upstream.discogs_request_budget` uncached lookups per API call. A 429 slows later requests down. |
+| Genius | 1/s, and 10,000 a day (Genius's own limit). Only for `track.getRelations`, and only with `upstream.genius_token_file`. |
 | ListenBrainz | 2 requests/s, honours 429 + `X-RateLimit-Reset-In` |
 | Cover Art Archive, Wikipedia, Wikidata | 5 requests/s |
 | Bandcamp (album pages, for wikis only) | 1 request/s; only the description is cached, not the page |

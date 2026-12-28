@@ -13,7 +13,7 @@ scrobblers and music apps keep working without Last.fm. Metadata comes from open
 | Artist images | TheAudioDB |
 | Album covers | Cover Art Archive |
 | Popularity, similar artists and tracks, charts | ListenBrainz |
-| Song relations: samples, covers, remixes (an extension, see [COMPATIBILITY.md](docs/COMPATIBILITY.md#song-relations)) | MusicBrainz |
+| Song relations: samples, covers, remixes (an extension, see [COMPATIBILITY.md](docs/COMPATIBILITY.md#song-relations)) | MusicBrainz, and Genius with a token |
 | Your scrobbles, loves, tags and sessions | Local SQLite |
 | Scrobble forwarding (opt-in) | ListenBrainz |
 

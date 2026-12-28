@@ -269,6 +269,17 @@ class ListenBrainz:
         rows.sort(key=lambda r: -float(r.get("score") or 0))
         return rows
 
+    def recording_mbids(self, names: list[tuple[str, str]], ttl: int) -> dict[tuple[str, str], str]:
+        """Recording MBIDs of (artist, title) pairs, in one request. Exact names only."""
+        if not names:
+            return {}
+        rows = self.http.get_json(
+            "labs", f"{self.labs}/acr-lookup/json", method="POST", ttl=ttl,
+            json_body=[{"artist_credit_name": artist, "recording_name": title} for artist, title in names],
+            parse=lambda body: [(r["artist_credit_arg"], r["recording_arg"], r["recording_mbid"])
+                                for r in _flatten(json.loads(body)) if r.get("recording_mbid")])
+        return {(artist, title): mbid for artist, title, mbid in rows or []}
+
     # ---- writes (opt-in) ---------------------------------------------------
     def _auth(self, token: str) -> dict[str, str]:
         return {"Authorization": f"Token {token}"}

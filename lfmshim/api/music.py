@@ -8,6 +8,7 @@ from typing import Any
 
 from ..errors import INVALID_PARAMS, LastFmError, UpstreamError, not_found
 from ..metadata import Resolver, credit_name, merged_tags, norm, credited_artist
+from ..relations import SOURCES
 from ..render import JsonInt, json_int_or_null
 from .common import (artist_images, cover_images, images, lfm_url, opensearch, paging_attr, tag_url, toptags,
                      user_url, wiki)
@@ -702,18 +703,21 @@ def track_get_correction(req: Request):
 
 
 @method("track.getRelations", support="extension",
-        notes="not a Last.fm method: samples, covers, remixes etc. from MusicBrainz")
+        notes="not a Last.fm method: samples, covers, remixes etc. from MusicBrainz and Genius")
 def track_get_relations(req: Request):
     mbid, album_mbid = (req.get(p, "").strip().lower() for p in ("mbid", "albummbid"))
     artist, track = req.get("artist", ""), req.get("track", "")
     if not is_mbid(mbid) and not (artist and track):
         raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    source = req.get("source", "").lower()
+    if source and source not in SOURCES:
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - source must be one of " + ", ".join(SOURCES))
     found = req.app.relations.lookup(mbid if is_mbid(mbid) else "", artist, track,
-                                     album_mbid if is_mbid(album_mbid) else "")
+                                     album_mbid if is_mbid(album_mbid) else "", (source,) if source else SOURCES)
     return {"relations": {
         "relation": found["relations"],
         "work": [{"mbid": w["id"], "name": w["title"], "cover": "1" if w["cover"] else "0"} for w in found["works"]],
-        "source": [{"name": name, "status": status} for name, status in found["status"].items()],
+        "source": [{"name": name, **status} for name, status in found["status"].items()],
         "@attr": {"artist": found["artist"], "track": found["name"], "mbid": found["mbid"]},
     }}
 

@@ -124,6 +124,10 @@ class UpstreamConfig:
     discogs_request_budget: int = 2
     # Distinct studio albums sampled for an artist's Discogs-derived tags.
     discogs_artist_albums: int = 10
+    # Genius song relations (track.getRelations). Off without a token.
+    genius_url: str = "https://api.genius.com"
+    genius_token: str = field(default="", repr=False)
+    genius_token_file: str = ""
     cache_ttl: int = 30 * 24 * 3600
     # Serve expired positive cache entries immediately while refreshing in the
     # background for up to stale_ttl seconds past expiry (0 disables SWR).
@@ -143,6 +147,16 @@ class UpstreamConfig:
                 return Path(self.discogs_token_file).read_text(encoding="utf-8").strip()
             except OSError as exc:
                 raise ConfigError(f"cannot read upstream.discogs_token_file: {exc.strerror}") from None
+        return ""
+
+    def resolved_genius_token(self) -> str:
+        if self.genius_token:
+            return self.genius_token.strip()
+        if self.genius_token_file:
+            try:
+                return Path(self.genius_token_file).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                raise ConfigError(f"cannot read upstream.genius_token_file: {exc.strerror}") from None
         return ""
 
 

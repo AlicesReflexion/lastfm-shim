@@ -574,7 +574,8 @@ class HttpClient:
     # Discogs: 25/min without a token (cap at 24/60s), 60/min with one (cap at 58/60s).
     # Bandcamp: album pages, no API; one page a second is plenty for descriptions.
     DEFAULT_RATES = {"musicbrainz": 1.0, "theaudiodb": 0.5, "listenbrainz": 2.0, "labs": 1.0,
-                     "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60, "bandcamp": 1.0}
+                     "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60, "bandcamp": 1.0,
+                     "genius": 1.0}
     DEFAULT_BURSTS = {"musicbrainz": 1, "theaudiodb": 3, "listenbrainz": 5, "labs": 2,
                       "coverart": 5, "wikipedia": 5, "wikidata": 5, "discogs": 4, "bandcamp": 2}
     DEFAULT_WINDOWS: dict[str, tuple[int, float]] = {"theaudiodb": (29, 60.0), "discogs": (24, 60.0)}
@@ -1076,7 +1077,7 @@ class HttpClient:
             if status == 404 or status == 204 or (not follow_redirects and status in _REDIRECT_STATUSES):
                 return None
             if status >= 400:
-                raise UpstreamError(service, f"HTTP {status}", status)
+                raise UpstreamError(service, f"HTTP {status}", status, retry_after=_quota_reset(rheaders))
             if not data.strip():
                 return None
             if parse is None:
@@ -1090,6 +1091,17 @@ class HttpClient:
             except Exception as exc:  # a custom parser's bug must not escape an optional lookup
                 raise UpstreamError(service, f"unparseable response: {exc!r}") from None
             return value
+
+
+def _quota_reset(headers: dict[str, str]) -> float | None:
+    """Seconds until a used-up quota is renewed. Genius sends this for its daily one."""
+    lowered = {k.lower(): v for k, v in headers.items()}
+    try:
+        if float(lowered["x-ratelimit-remaining"]) <= 0:
+            return min(max(1.0, float(lowered["x-ratelimit-reset"])), 86400.0)
+    except (KeyError, ValueError):
+        pass
+    return None
 
 
 def _retry_after(headers: dict[str, str], default: float) -> float:

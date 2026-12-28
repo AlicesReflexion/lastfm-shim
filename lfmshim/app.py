@@ -31,6 +31,7 @@ class App:
         from .relations import Relations
         from .tags import TagSources
         from .upstream.discogs import Discogs
+        from .upstream.genius import Genius
         from .upstream.http import HttpClient
         from .upstream.listenbrainz import ListenBrainz
         from .upstream.musicbrainz import MusicBrainz
@@ -45,6 +46,7 @@ class App:
         self.caa = CoverArtArchive(self.http, up.coverart_url)
         self.bandcamp = Bandcamp(self.http, up.bandcamp_enabled)
         self.discogs = Discogs(self.http, up.discogs_url, up.resolved_discogs_token(), up.discogs_enabled)
+        self.genius = Genius(self.http, up.genius_url, up.resolved_genius_token())
         self.tag_sources = TagSources(self)
         self.resolver = Resolver(self)
         self.relations = Relations(self)

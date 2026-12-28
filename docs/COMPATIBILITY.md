@@ -79,7 +79,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `track.addTags` | full | Local. |
 | `track.getCorrection` | full | Canonical MusicBrainz recording and artist, with `artistcorrected`/`trackcorrected`. |
 | `track.getInfo` | full | MusicBrainz recording. Ambiguous titles are resolved by ListenBrainz popularity; videos are excluded. `album` is the canonical official studio release (an `album` parameter is honoured as a hint). `duration` is in ms. `userplaycount`/`userloved` come from local data. |
-| `track.getRelations` | extension | Samples, covers, remixes and other links to specific songs, from MusicBrainz. See [Song relations](#song-relations). |
+| `track.getRelations` | extension | Samples, covers, remixes and other links to specific songs, from MusicBrainz and Genius. See [Song relations](#song-relations). |
 | `track.getSimilar` | approximate | ListenBrainz Labs similar recordings. `playcount` is 0. |
 | `track.getTags` | full | Local. |
 | `track.getTopTags` | full | MusicBrainz recording tags and genres. |
@@ -167,15 +167,17 @@ is directly connected to, and how.
 | `mbid` | Recording MBID. Required unless `artist` and `track` are given. |
 | `artist`, `track` | Used to find the song when the MBID is missing or unknown. |
 | `albummbid` | Release MBID, optional. MusicBrainz then answers for the whole album at once, so asking for every song on it costs one request instead of one each. |
+| `source` | `musicbrainz` or `genius`: ask only that one. Default: both. |
 
 ```json
 "relations": {
   "relation": [
     {"type": "samples", "name": "Cargo culte", "artist": "Serge Gainsbourg",
-     "mbid": "7a460071-71f4-4c02-9586-3b4f9fb60fcb", "work": "", "source": ["musicbrainz"]}
+     "mbid": "7a460071-71f4-4c02-9586-3b4f9fb60fcb", "work": "", "source": ["musicbrainz", "genius"]}
   ],
   "work": [{"mbid": "…", "name": "Paper Tiger", "cover": "0"}],
-  "source": [{"name": "musicbrainz", "status": "ok"}],
+  "source": [{"name": "musicbrainz", "status": "ok"},
+             {"name": "genius", "status": "failed", "retryafter": "51840"}],
   "@attr": {"artist": "Beck", "track": "Paper Tiger", "mbid": "…"}
 }
 ```
@@ -186,14 +188,13 @@ listed song, `sampled_by` that the listed song samples it.
 | This song's own origins | The other way round |
 | --- | --- |
 | `samples` | `sampled_by` |
-| `interpolates` (replays or quotes music or lyrics) | not listed |
-| `cover_of` | not listed |
-| `based_on` | not listed |
+| `interpolates` (replays or quotes music or lyrics) | `interpolated_by` (Genius only) |
+| `cover_of` | `covered_by` (Genius only) |
+| `based_on` | not listed: ask for the other song |
 | `remix_of` | `remixed_by` |
 | `mashes_up` | `mashed_up_by` |
+| `live_version_of` | `has_live_version` |
 | `edit_of`, `instrumental_of`, `acapella_of`, `karaoke_of` | `has_edit`, `has_instrumental`, `has_acapella`, `has_karaoke` |
-
-For the pairs marked "not listed", ask for the other song.
 
 - `mbid` is empty when the recording is uncertain. It is one recording of the related song, and
   often not the one in a given library (album, single and remaster differ), so also compare
@@ -211,7 +212,15 @@ share one are versions of the same composition.
 | --- | --- |
 | `ok` | The source knows the song. No relations from it means it lists none. |
 | `unknown` | The source does not know the song. |
-| `failed` | The lookup failed: ask again later. What did succeed is cached. |
+| `failed` | The lookup failed: ask again after `retryafter` seconds. What did succeed is cached. |
+| `off` | Not configured (Genius without a token). |
+
+**Genius** needs a "Client Access Token" (`upstream.genius_token_file`) and allows 10,000 requests
+a day (observed 2026-12-27). A song takes a search, and a lookup if it is found, so that is about
+5,000 to 6,000 songs a day. Once the day's requests are used up, every answer is `failed` at once,
+with the seconds left in `retryafter`. A search result counts only if title and artist are the
+same, apart from spelling. Genius has no MBIDs: they come from ListenBrainz Labs, for exact
+matches of artist and title only. Translations are left out.
 
 These lookups run at background priority, so asking for a whole library does not hold up other
 requests. They are cached for `upstream.cache_ttl`.

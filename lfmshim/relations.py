@@ -8,12 +8,13 @@ song samples it.
 from __future__ import annotations
 
 import logging
+import math
 import re
 import unicodedata
 from typing import Any
 
 from .errors import UpstreamError
-from .metadata import norm
+from .metadata import _JOIN, _VERSION_WORDS, norm
 
 log = logging.getLogger("lfmshim.relations")
 
@@ -21,6 +22,10 @@ log = logging.getLogger("lfmshim.relations")
 OK = "ok"              # it knows the song; no relations means it lists none
 UNKNOWN = "unknown"    # it does not know the song
 FAILED = "failed"      # it could not be asked
+OFF = "off"            # not configured
+
+SOURCES = ("musicbrainz", "genius")
+RETRY_AFTER = 60  # seconds to wait after a failure that did not say
 
 # MusicBrainz link type -> our type when the link reads forward / backward.
 # The direction is MusicBrainz's own: "remix" runs from the remix to the
@@ -42,6 +47,13 @@ _WORK_LINKS = {
     ("lyrical quotation", "forward"): "interpolates",
     ("based on", "backward"): "based_on",
 }
+_GENIUS_TYPES = {
+    "samples": "samples", "sampled_in": "sampled_by",
+    "interpolates": "interpolates", "interpolated_by": "interpolated_by",
+    "cover_of": "cover_of", "covered_by": "covered_by",
+    "remix_of": "remix_of", "remixed_by": "remixed_by",
+    "live_version_of": "live_version_of", "performed_live_as": "has_live_version",
+}
 
 
 # Additions to a title that leave it the same recording.
@@ -57,10 +69,31 @@ def plain_title(title: str) -> str:
     return _SAME_RECORDING.sub("", title).strip() or title
 
 
+def without_accents(text: str) -> str:
+    # Only these marks: Japanese has its own, and they change the letter.
+    bare = "".join(c for c in unicodedata.normalize("NFKD", text) if not "\u0300" <= c <= "\u036f")
+    return unicodedata.normalize("NFC", bare)
+
+
 def name_key(text: str) -> str:
     """Spelling-independent form of a title or artist, for comparing two sources."""
-    folded = "".join(c for c in unicodedata.normalize("NFKD", text) if not "\u0300" <= c <= "\u036f")
-    return _PART.sub("pt", norm(folded)) or text.casefold().strip()
+    return _PART.sub("pt", norm(without_accents(text))) or text.casefold().strip()
+
+
+_TRANSLATED = re.compile(r"^(.+?)\s*\(([^()]*)\)$")
+
+
+def original_script(name: str) -> str:
+    """Genius writes "ヨルシカ (Yorushika)" for names that are not in Latin script."""
+    m = _TRANSLATED.match(name)
+    if m and not _VERSION_WORDS.search(m.group(2)) and any(ord(c) > 0x24F and c.isalpha() for c in m.group(1)):
+        return m.group(1)
+    return name
+
+
+def _artist_keys(*names: str) -> set[str]:
+    """Keys of whole credits and of the artists in them."""
+    return {name_key(part) for name in names for part in (name, *_JOIN.split(name)) if part.strip()}
 
 
 def title_key(title: str) -> str:
@@ -103,29 +136,44 @@ class Relations:
     def __init__(self, app: Any):
         self.app = app
 
-    def lookup(self, mbid: str = "", artist: str = "", track: str = "", album_mbid: str = "") -> dict[str, Any]:
+    def lookup(self, mbid: str = "", artist: str = "", track: str = "", album_mbid: str = "",
+               sources: tuple[str, ...] = SOURCES) -> dict[str, Any]:
         """Relations of one song, with the status of each source.
 
         Runs at background priority: a client may ask for a whole library, and
         that must not delay the lookups someone is waiting for.
         """
-        with self.app.http.background():
-            song, status = None, FAILED
-            relations: list[dict[str, Any]] = []
+        song: dict[str, Any] | None = None
+        relations: list[dict[str, Any]] = []
+        status: dict[str, dict[str, Any]] = {}
+
+        def ask(source: str, lookup) -> None:
             try:
-                song = self._musicbrainz_song(mbid, artist, track, album_mbid)
-                relations = self._musicbrainz(song) if song else []
-                status = OK if song else UNKNOWN
+                found = lookup()
             except UpstreamError as exc:
-                log.info("musicbrainz relations failed: %s", exc)
-            return {
-                "mbid": song["id"] if song else mbid,
-                "artist": artist or (song["artist"] if song else ""),
-                "name": track or (song["title"] if song else ""),
-                "relations": merged(relations),
-                "works": song["works"] if song else [],
-                "status": {"musicbrainz": status},
-            }
+                log.info("%s relations failed: %s", source, exc)
+                status[source] = {"status": FAILED, "retryafter": math.ceil(exc.retry_after or RETRY_AFTER)}
+                return
+            status[source] = {"status": UNKNOWN if found is None else OK}
+            relations.extend(found or [])
+
+        def ask_musicbrainz() -> list[dict[str, Any]] | None:
+            nonlocal song
+            song = self._musicbrainz_song(mbid, artist, track, album_mbid)
+            return self._musicbrainz(song) if song else None
+
+        with self.app.http.background():
+            if "musicbrainz" in sources:
+                ask("musicbrainz", ask_musicbrainz)
+            artist = artist or (song["artist"] if song else "")
+            track = track or (song["title"] if song else "")
+            if "genius" in sources:
+                if self.app.genius.enabled:
+                    ask("genius", lambda: self._genius(artist, track))
+                else:
+                    status["genius"] = {"status": OFF}
+        return {"mbid": song["id"] if song else mbid, "artist": artist, "name": track,
+                "relations": merged(relations), "works": song["works"] if song else [], "status": status}
 
     def _musicbrainz_song(self, mbid: str, artist: str, track: str, album_mbid: str) -> dict[str, Any] | None:
         mb = self.app.mb
@@ -165,3 +213,33 @@ class Relations:
         original = self.app.mb.original_recording(work["id"])
         return relation(kind, original.get("title") or work["title"], original.get("artist", ""),
                         original.get("id", ""), "musicbrainz", work["id"])
+
+    def _genius(self, artist: str, track: str) -> list[dict[str, Any]] | None:
+        if not (artist and track):
+            return None
+        genius = self.app.genius
+        wanted, artists = title_key(track), _artist_keys(artist)
+        # The search nearly always returns something, often a translation, a
+        # live version or an unrelated text: only the same names count.
+        song = next((h for h in genius.search(f"{artist} {plain_title(track)}")
+                     if title_key(original_script(h["title"])) == wanted
+                     and artists & _artist_keys(h["artist"], *map(original_script, h["artists"]))), None)
+        if song is None:
+            return None
+        found = [s for s in genius.relations(song["id"]) if s["type"] in _GENIUS_TYPES]
+        mbids = self._mbids(found)
+        return [relation(_GENIUS_TYPES[s["type"]], original_script(s["title"]), original_script(s["artist"]), mbid,
+                         "genius") for s, mbid in zip(found, mbids)]
+
+    def _mbids(self, songs: list[dict[str, Any]]) -> list[str]:
+        """Recording MBIDs of Genius songs, "" where the exact names are not on MusicBrainz."""
+        spellings = []
+        for s in songs:
+            artist, title = original_script(s["artist"]), original_script(s["title"])
+            names = [(artist, title), (without_accents(artist), title)]
+            if s["featured"]:
+                names.append((f"{artist} feat. {' & '.join(s['featured'])}", title))
+            spellings.append(names)
+        found = self.app.lb.recording_mbids(list(dict.fromkeys(n for names in spellings for n in names)),
+                                            self.app.config.upstream.cache_ttl)
+        return [next((found[n] for n in names if n in found), "") for names in spellings]

@@ -1,5 +1,6 @@
 """track.getRelations: links between songs."""
 
+import json
 import unittest
 
 from .helpers import FakeTransport, call, make_app
@@ -47,7 +48,8 @@ class RelationTests(unittest.TestCase):
         self.app = make_app(self.t)
         self.addCleanup(self.app.close)
 
-    def relations(self, **params):
+    def relations(self, source="musicbrainz", **params):
+        params["source"] = source
         status, body = call(self.app, "track.getRelations", **params)
         self.assertEqual(status, 200)
         return body["relations"]
@@ -171,6 +173,7 @@ class RelationTests(unittest.TestCase):
     def test_a_song_must_be_named(self):
         for params in ({}, {"artist": "Artist"}, {"mbid": "nonsense"}):
             self.assertEqual(call(self.app, "track.getRelations", **params)[1]["error"], 6)
+        self.assertEqual(call(self.app, "track.getRelations", mbid=SONG, source="other")[1]["error"], 6)
 
     def test_xml(self):
         self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Song", "Artist", [
@@ -178,6 +181,121 @@ class RelationTests(unittest.TestCase):
         _, xml = call(self.app, "track.getRelations", fmt=None, mbid=SONG)
         self.assertIn("<type>samples</type><name>Sampled</name>", xml)
         self.assertIn("<source><name>musicbrainz</name><status>ok</status></source>", xml)
+
+
+GENIUS = "https://api.genius.com"
+LABS = "https://labs.api.listenbrainz.org/acr-lookup/json"
+
+
+def genius_song(gid, title, artist, featured=()):
+    return {"id": gid, "title": title, "primary_artist_names": artist, "primary_artist": {"name": artist},
+            "primary_artists": [{"name": artist}], "featured_artists": [{"name": f} for f in featured]}
+
+
+class GeniusTests(unittest.TestCase):
+    statuses = staticmethod(RelationTests.statuses)
+
+    def setUp(self):
+        self.t = FakeTransport()
+        self.app = make_app(self.t, upstream={"genius_token": "secret-token"})
+        self.addCleanup(self.app.close)
+        self.mbids = {}
+        self.t.add(LABS, self.labs, method="POST")
+
+    def labs(self, method, url, headers, body):
+        return 200, [{"artist_credit_arg": q["artist_credit_name"], "recording_arg": q["recording_name"],
+                      "recording_mbid": self.mbids[q["artist_credit_name"], q["recording_name"]]}
+                     for q in json.loads(body) if (q["artist_credit_name"], q["recording_name"]) in self.mbids]
+
+    def hits(self, *songs):
+        self.t.add_json(f"{GENIUS}/search", {"response": {"hits": [{"type": "song", "result": s} for s in songs]}})
+
+    def song(self, gid, **groups):
+        self.t.add_json(f"{GENIUS}/songs/{gid}", {"response": {"song": {"song_relationships": [
+            {"relationship_type": kind, "type": kind, "songs": songs} for kind, songs in groups.items()]}}})
+
+    def ask(self, artist, track, source="genius", **params):
+        return call(self.app, "track.getRelations", artist=artist, track=track, source=source, **params)[1]["relations"]
+
+    def test_relations_get_the_mbid_of_an_exact_name_match(self):
+        self.hits(genius_song(1, "Smile", "JAŸ-Z", ["Gloria Carter"]))
+        self.song(1, samples=[genius_song(2, "Love’s in\xa0Need", "Stevie Wonder")],
+                  sampled_in=[genius_song(3, "\u200bobscure", "Nobody")],
+                  interpolated_by=[genius_song(4, "Mother I Sober", "Kendrick Lamar", ["Beth Gibbons"])],
+                  translations=[genius_song(5, "Smile (Übersetzung)", "Genius Übersetzungen")])
+        self.mbids = {("Stevie Wonder", "Love’s in Need"): mbid(51),
+                      ("Kendrick Lamar feat. Beth Gibbons", "Mother I Sober"): mbid(52)}
+        result = self.ask("Jay-Z", "Smile (feat. Gloria Carter)")
+        self.assertEqual(result["relation"], [
+            {"type": "samples", "name": "Love’s in Need", "artist": "Stevie Wonder", "mbid": mbid(51), "work": "",
+             "source": ["genius"]},
+            {"type": "sampled_by", "name": "obscure", "artist": "Nobody", "mbid": "", "work": "", "source": ["genius"]},
+            {"type": "interpolated_by", "name": "Mother I Sober", "artist": "Kendrick Lamar", "mbid": mbid(52),
+             "work": "", "source": ["genius"]}])
+        self.assertEqual(self.statuses(result), {"genius": "ok"})
+        # Genius is asked with the token, and the other services never see it.
+        self.assertEqual({u.split("/")[2] for _, u, h, _ in self.t.calls if "secret-token" in str(h)},
+                         {"api.genius.com"})
+
+    def test_only_the_same_song_by_the_same_artist_counts(self):
+        for asked, hit, same in [
+            (("Beck", "Loser"), ("Loser", "Beck"), True),
+            (("Beck", "Loser"), ("Loser (Remix)", "Beck"), False),
+            (("Beck", "Loser"), ("Loser", "Tribute Band"), False),
+            (("Pavement", "5-4=Unity"), ("5 - 4 = Unity", "Pavement"), True),
+            (("Grimes", "World Princess, part II"), ("World Princess, Pt. II", "Grimes"), True),
+            (("ヨルシカ", "八月"), ("八月 (August)", "ヨルシカ (Yorushika)"), True),
+            (("ヨルシカ", "八月"), ("八月 (Live)", "ヨルシカ (Yorushika)"), False),
+            (("Digable Planets & Guest", "Song"), ("Song", "Digable Planets"), True),
+        ]:
+            with self.subTest(asked=asked, hit=hit):
+                self.app.genius.search = lambda _, h=hit: [
+                    {"id": 1, "title": h[0], "artist": h[1], "artists": [h[1]], "featured": []}]
+                self.app.genius.relations = lambda _: []
+                self.assertEqual(self.statuses(self.ask(*asked)), {"genius": "ok" if same else "unknown"})
+
+    def test_the_same_song_from_both_sources_is_one_relation(self):
+        self.t.add_json(f"{MB}/recording/{SONG}", recording(SONG, "Paper Tiger", "Beck", [
+            rec_link("samples material", "forward", mbid(11), "Cargo culte", "Serge Gainsbourg")]))
+        self.hits(genius_song(1, "Paper Tiger", "Beck"))
+        self.song(1, samples=[genius_song(2, "Cargo Culte", "Serge Gainsbourg")])
+        self.mbids = {("Serge Gainsbourg", "Cargo Culte"): mbid(12)}
+        # Without names in the request, Genius is asked for the ones MusicBrainz has.
+        status, body = call(self.app, "track.getRelations", mbid=SONG)
+        self.assertEqual(body["relations"]["relation"], [
+            {"type": "samples", "name": "Cargo culte", "artist": "Serge Gainsbourg", "mbid": mbid(11), "work": "",
+             "source": ["musicbrainz", "genius"]}])
+        self.assertEqual(self.statuses(body["relations"]), {"musicbrainz": "ok", "genius": "ok"})
+
+    def test_one_source_failing_keeps_the_other(self):
+        self.t.add_json(f"{MB}/recording/{SONG}", {}, status=503)
+        self.hits(genius_song(1, "Song", "Artist"))
+        self.song(1, samples=[genius_song(2, "Old", "Older")])
+        result = call(self.app, "track.getRelations", mbid=SONG, artist="Artist", track="Song")[1]["relations"]
+        self.assertEqual(result["source"], [{"name": "musicbrainz", "status": "failed", "retryafter": "60"},
+                                            {"name": "genius", "status": "ok"}])
+        self.assertEqual([r["name"] for r in result["relation"]], ["Old"])
+
+    def test_used_up_quota_stops_requests_until_it_is_renewed(self):
+        self.t.add(f"{GENIUS}/search", (429, {}, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "7200"}))
+        self.assertEqual(self.ask("A", "One")["source"], [{"name": "genius", "status": "failed", "retryafter": "7200"}])
+        self.app.clock.sleep(1000)
+        self.assertEqual(self.ask("A", "Two")["source"], [{"name": "genius", "status": "failed", "retryafter": "6200"}])
+        self.assertEqual(len(self.t.calls), 1)
+        self.app.clock.sleep(6200)
+        self.hits()
+        self.assertEqual(self.statuses(self.ask("A", "Two")), {"genius": "unknown"})
+
+    def test_failed_mbid_lookup_is_retried_not_stored_without_mbids(self):
+        self.hits(genius_song(1, "Song", "Artist"))
+        self.song(1, samples=[genius_song(2, "Old", "Older")])
+        self.t.add_json(LABS, {}, status=500, method="POST")
+        result = self.ask("Artist", "Song")
+        self.assertEqual((result["relation"], self.statuses(result)), ([], {"genius": "failed"}))
+
+    def test_off_without_a_token(self):
+        self.app.genius.token = ""
+        self.assertEqual(self.statuses(self.ask("A", "One")), {"genius": "off"})
 
 
 if __name__ == "__main__":
