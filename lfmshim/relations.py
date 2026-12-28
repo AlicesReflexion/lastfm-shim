@@ -106,8 +106,9 @@ def _credit_match(wanted: str, song: dict[str, Any]) -> int:
         return 3
     if artist_key(wanted) in names:
         return 2
-    # Separators also occur in names ("Tyler, the Creator"), so try up to each one.
-    return int(any(artist_key(wanted[:m.start()]) in names for m in _JOIN.finditer(wanted)))
+    # Separators also occur in names ("Tyler, the Creator", "Lil Nas X feat. ..."),
+    # so try the part before every one, overlapping ones included.
+    return int(any(artist_key(wanted[:i]) in names for i in range(1, len(wanted)) if _JOIN.match(wanted, i)))
 
 
 def title_key(title: str) -> str:

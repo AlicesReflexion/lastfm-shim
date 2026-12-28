@@ -264,6 +264,8 @@ class GeniusTests(unittest.TestCase):
             (("Artist", "Song feat. Guest (Club Remix)"), ("Song", "Artist"), False),
             (("Future Islands", "Intro"), ("Intro", "Future"), False),
             (("Tyler, the Creator feat. Kali Uchis", "Song"), ("Song", "Tyler, The Creator"), True),
+            (("Lil Nas X feat. Billy Ray Cyrus", "Song"), ("Song", "Lil Nas X"), True),
+            (("Lil Nas X & Jack Harlow", "Song"), ("Song", "Lil Nas X"), True),
             (("Florence + the Machine feat. Dizzee Rascal", "Song"), ("Song", "Florence + The Machine"), True),
             (("Artist", "Song ft. Guest - Live"), ("Song", "Artist"), False),
             (("Artist", "Song ft. Guest – Live"), ("Song", "Artist"), False),
