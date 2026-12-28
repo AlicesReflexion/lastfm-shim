@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -25,6 +26,56 @@ def _artist_clause(artist: str | None, participant: str | None) -> str:
     name = lucene(artist)
     extra = f' OR artistname:"{lucene(participant)}"' if participant else ""
     return f' AND (artist:"{name}" OR artistname:"{name}"{extra})'
+
+
+def _credit(entity: dict[str, Any]) -> str:
+    return "".join((c.get("name") or "") + (c.get("joinphrase") or "") for c in entity.get("artist-credit") or [])
+
+
+def _song_links(rec: dict[str, Any]) -> dict[str, Any]:
+    """The parts of a recording that say how it relates to other songs.
+
+    Whole answers run to hundreds of kilobytes per album, and a library asks
+    for thousands of them, so only this much is cached.
+    """
+    links, works = [], []
+    for rel in rec.get("relations") or []:
+        if rel.get("target-type") == "recording":
+            other = rel["recording"]
+            links.append({"type": rel["type"], "direction": rel["direction"], "id": other["id"],
+                          "title": other.get("title") or "", "artist": _credit(other)})
+        elif rel.get("target-type") == "work" and rel.get("type") == "performance":
+            work = rel["work"]
+            works.append({"id": work["id"], "title": work.get("title") or "",
+                          "cover": "cover" in (rel.get("attributes") or []),
+                          "links": [{"type": r["type"], "direction": r["direction"], "id": r["work"]["id"],
+                                     "title": r["work"].get("title") or ""}
+                                    for r in work.get("relations") or [] if r.get("target-type") == "work"]})
+    return {"id": rec["id"], "title": rec.get("title") or "", "artist": _credit(rec), "links": links, "works": works}
+
+
+def _release_song_links(body: bytes) -> dict[str, Any]:
+    return {t["recording"]["id"]: _song_links(t["recording"])
+            for m in json.loads(body).get("media") or [] for t in m.get("tracks") or [] if t.get("recording")}
+
+
+def _original_recording(body: bytes) -> dict[str, str]:
+    """A recording by the work's original artist, or {} when that is uncertain.
+
+    MusicBrainz marks covers, so the original artist is the one behind every
+    recording without that mark. If the unmarked ones share no artist, some
+    are unmarked covers and nothing tells which.
+    """
+    originals = [r for r in json.loads(body).get("relations") or []
+                 if r.get("target-type") == "recording" and r.get("type") == "performance"
+                 and "cover" not in (r.get("attributes") or []) and not r["recording"].get("video")]
+    artists = [{c["artist"]["id"] for c in r["recording"].get("artist-credit") or []} for r in originals]
+    if not artists or not set.intersection(*artists):
+        return {}
+    # Prefer the plain recording over live, instrumental or partial ones.
+    best = min(originals, key=lambda r: (len(r.get("attributes") or []),
+                                         bool(r["recording"].get("disambiguation"))))["recording"]
+    return {"id": best["id"], "title": best.get("title") or "", "artist": _credit(best)}
 
 
 class MusicBrainz:
@@ -102,3 +153,19 @@ class MusicBrainz:
         data = self._get("release", {"release-group": rg_mbid, "status": "official", "inc": "media",
                                      "limit": 100}, **kw) or {}
         return data.get("releases") or []
+
+    # ---- relations between songs -------------------------------------------
+    _SONG_RELS = "artist-credits+recording-rels+work-rels+work-level-rels"
+
+    def release_song_links(self, mbid: str) -> dict[str, Any]:
+        """Song links of every recording on a release, by recording MBID (one request)."""
+        return self._get(f"release/{mbid}", {"inc": "recordings+recording-level-rels+" + self._SONG_RELS},
+                         parse=_release_song_links) or {}
+
+    def recording_song_links(self, mbid: str) -> dict[str, Any] | None:
+        return self._get(f"recording/{mbid}", {"inc": self._SONG_RELS},
+                         parse=lambda body: _song_links(json.loads(body)))
+
+    def original_recording(self, work_mbid: str) -> dict[str, str]:
+        return self._get(f"work/{work_mbid}", {"inc": "recording-rels+artist-credits"},
+                         parse=_original_recording) or {}

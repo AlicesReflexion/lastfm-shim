@@ -16,6 +16,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | **full** | The Last.fm parameters and response shape are implemented, and the semantics match. Values come from the source listed. |
 | **approximate** | The response shape is implemented, but ranking or meaning differs materially (see notes). |
 | **stub** | Returns a valid, empty or minimal response, because no upstream data exists. |
+| **extension** | Not a Last.fm method; the shim adds it. |
 | **unsupported** | Returns error 3 (Invalid Method). |
 
 ## Protocol
@@ -78,6 +79,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `track.addTags` | full | Local. |
 | `track.getCorrection` | full | Canonical MusicBrainz recording and artist, with `artistcorrected`/`trackcorrected`. |
 | `track.getInfo` | full | MusicBrainz recording. Ambiguous titles are resolved by ListenBrainz popularity; videos are excluded. `album` is the canonical official studio release (an `album` parameter is honoured as a hint). `duration` is in ms. `userplaycount`/`userloved` come from local data. |
+| `track.getRelations` | extension | Samples, covers, remixes and other links to specific songs, from MusicBrainz. See [Song relations](#song-relations). |
 | `track.getSimilar` | approximate | ListenBrainz Labs similar recordings. `playcount` is 0. |
 | `track.getTags` | full | Local. |
 | `track.getTopTags` | full | MusicBrainz recording tags and genres. |
@@ -154,6 +156,65 @@ an artist the list starts with the Discogs artist page (when MusicBrainz links o
 by each album master that contributed. TheAudioDB sources link to `theaudiodb.com/artist/{id}`
 or `/album/{id}`, and MusicBrainz sources to the artist or release-group page. Clients that do
 not send the parameter never see `source`.
+
+## Song relations
+
+`track.getRelations` is an extension: Last.fm has nothing like it. It lists the songs one song
+is directly connected to, and how.
+
+| Parameter | Meaning |
+| --- | --- |
+| `mbid` | Recording MBID. Required unless `artist` and `track` are given. |
+| `artist`, `track` | Used to find the song when the MBID is missing or unknown. |
+| `albummbid` | Release MBID, optional. MusicBrainz then answers for the whole album at once, so asking for every song on it costs one request instead of one each. |
+
+```json
+"relations": {
+  "relation": [
+    {"type": "samples", "name": "Cargo culte", "artist": "Serge Gainsbourg",
+     "mbid": "7a460071-71f4-4c02-9586-3b4f9fb60fcb", "work": "", "source": ["musicbrainz"]}
+  ],
+  "work": [{"mbid": "…", "name": "Paper Tiger", "cover": "0"}],
+  "source": [{"name": "musicbrainz", "status": "ok"}],
+  "@attr": {"artist": "Beck", "track": "Paper Tiger", "mbid": "…"}
+}
+```
+
+**`relation`** reads from the song asked about to the listed one: `samples` means it samples the
+listed song, `sampled_by` that the listed song samples it.
+
+| This song's own origins | The other way round |
+| --- | --- |
+| `samples` | `sampled_by` |
+| `interpolates` (replays or quotes music or lyrics) | not listed |
+| `cover_of` | not listed |
+| `based_on` | not listed |
+| `remix_of` | `remixed_by` |
+| `mashes_up` | `mashed_up_by` |
+| `edit_of`, `instrumental_of`, `acapella_of`, `karaoke_of` | `has_edit`, `has_instrumental`, `has_acapella`, `has_karaoke` |
+
+For the pairs marked "not listed", ask for the other song.
+
+- `mbid` is empty when the recording is uncertain. It is one recording of the related song, and
+  often not the one in a given library (album, single and remaster differ), so also compare
+  `artist` and `name`.
+- `work` is set when MusicBrainz links the composition instead of a recording. Any song with that
+  work under `work` and `cover` 0 is a match. If the original artist is uncertain, `artist` and
+  `mbid` are empty and `name` is the title of the composition.
+
+**`work`** lists the compositions the song performs, and whether as a `cover`. Two songs that
+share one are versions of the same composition.
+
+**`source`** says how each lookup went. Relations from the other sources are still returned.
+
+| `status` | Meaning |
+| --- | --- |
+| `ok` | The source knows the song. No relations from it means it lists none. |
+| `unknown` | The source does not know the song. |
+| `failed` | The lookup failed: ask again later. What did succeed is cached. |
+
+These lookups run at background priority, so asking for a whole library does not hold up other
+requests. They are cached for `upstream.cache_ttl`.
 
 ## Session compatibility for existing clients
 

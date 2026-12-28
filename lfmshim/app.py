@@ -28,6 +28,7 @@ class App:
     def _init_services(self) -> None:
         from . import api  # noqa: F401  (registers methods)
         from .metadata import Resolver
+        from .relations import Relations
         from .tags import TagSources
         from .upstream.discogs import Discogs
         from .upstream.http import HttpClient
@@ -46,6 +47,7 @@ class App:
         self.discogs = Discogs(self.http, up.discogs_url, up.resolved_discogs_token(), up.discogs_enabled)
         self.tag_sources = TagSources(self)
         self.resolver = Resolver(self)
+        self.relations = Relations(self)
         from .sync import Sync
         from .webauth import WebAuth
 

@@ -701,6 +701,23 @@ def track_get_correction(req: Request):
                   "trackcorrected": "1" if name != track else "0"}}}}
 
 
+@method("track.getRelations", support="extension",
+        notes="not a Last.fm method: samples, covers, remixes etc. from MusicBrainz")
+def track_get_relations(req: Request):
+    mbid, album_mbid = (req.get(p, "").strip().lower() for p in ("mbid", "albummbid"))
+    artist, track = req.get("artist", ""), req.get("track", "")
+    if not is_mbid(mbid) and not (artist and track):
+        raise LastFmError(INVALID_PARAMS, "Invalid parameters - Your request is missing a required parameter")
+    found = req.app.relations.lookup(mbid if is_mbid(mbid) else "", artist, track,
+                                     album_mbid if is_mbid(album_mbid) else "")
+    return {"relations": {
+        "relation": found["relations"],
+        "work": [{"mbid": w["id"], "name": w["title"], "cover": "1" if w["cover"] else "0"} for w in found["works"]],
+        "source": [{"name": name, "status": status} for name, status in found["status"].items()],
+        "@attr": {"artist": found["artist"], "track": found["name"], "mbid": found["mbid"]},
+    }}
+
+
 @method("track.getSimilar", support="approximate", notes="ListenBrainz Labs similar recordings")
 def track_get_similar(req: Request):
     rec = resolve_track_summary(req)
