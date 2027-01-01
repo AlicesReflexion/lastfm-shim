@@ -26,7 +26,6 @@ _OTHER = re.compile(
 _MIN_WORKS = 5          # fewer say nothing about a composer
 _MIN_TAG_SHARE = 0.15   # the others are mostly "composer", "french" and the like
 _MAX_GENRES = 12
-_PAUSE = 60             # seconds without Wikidata after it failed
 
 
 def _is_classical(genre: str) -> bool:
@@ -63,8 +62,7 @@ class Composers:
     def __init__(self, app: Any):
         self.app = app
         # Someone is waiting for the answer, other than for a catalogue: don't try for minutes.
-        self.wikidata = Wikidata(app.http, app.config.upstream.wikidata_url, tries=1)
-        self._wikidata_from = 0.0  # when to ask it again after a failure
+        self.wikidata = Wikidata(app.http, app.config.upstream.wikidata_url, tries=1, max_wait=5)
 
     def info(self, mbid: str) -> dict[str, Any] | None:
         """What speaks for and against a classical composer. Two requests to MusicBrainz and two to Wikidata."""
@@ -73,14 +71,12 @@ class Composers:
             return None
         works, tags = self.app.mb.work_traits(artist["id"]), _tags(artist)
         about: dict[str, Any] = {}
-        incomplete = "wikidata" if self.app.clock() < self._wikidata_from else ""
-        if not incomplete:
-            try:
-                item = self.wikidata.item_of(artist)
-                about = self.wikidata.artist(item) if item else {}
-            except UpstreamError:
-                incomplete = "wikidata"
-                self._wikidata_from = self.app.clock() + _PAUSE  # or every artist would wait for it in vain
+        incomplete = ""
+        try:
+            item = self.wikidata.item_of(artist)
+            about = self.wikidata.artist(item) if item else {}
+        except UpstreamError:
+            incomplete = "wikidata"
         classical, signs = judge(works, tags, about)
         if incomplete and classical == NO:
             classical = UNSURE

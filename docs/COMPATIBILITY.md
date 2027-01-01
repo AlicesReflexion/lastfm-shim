@@ -260,7 +260,7 @@ for them. It costs two requests to MusicBrainz and two to Wikidata, so a few sec
 | `wikidata` | A classical genre, movement or occupation in Wikidata. |
 
 `classical` is `yes` with two of them, or with `works` if it is at least half of the works. It is `no` without
-any, or with only `tags` or `wikidata` if at least half of the works are songs. Otherwise it is `unsure`,
+any, or with only `tags` or `wikidata` if at least half of at least 5 works are songs. Otherwise it is `unsure`,
 mostly for composers between classical and other music. It is also `unsure` if too little is known for a `no`:
 fewer than 5 works and no tags or values from Wikidata, or few works of which at least half look classical.
 `tag` has the 12 most frequent tags and all classical ones. Traditions like Hindustani classical music don't count.

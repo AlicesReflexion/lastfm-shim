@@ -102,14 +102,17 @@ class MethodTests(unittest.TestCase):
         self.t.add_json(WD, {}, status=500)
         found = self.ask()
         self.assertEqual((found["classical"], found["sign"], found["@attr"]["incomplete"]), ("unsure", ["tags"], "wikidata"))
-        # Nor does the next artist wait for it, until a minute later.
-        asked = len([c for c in self.t.calls if WD in c[1]])
-        self.ask()
-        self.assertEqual(len([c for c in self.t.calls if WD in c[1]]), asked)
-        self.t.routes = [r for r in self.t.routes if r[1] != WD]
+
+    def test_does_not_wait_for_a_busy_wikidata(self):
         self.t.add(WD, self.wikidata)
+        self.app.http.limiters["wikidata-bulk"].penalize(60)  # a catalogue got a 429
+        slept = sum(self.app.clock.slept)
+        self.assertEqual(self.ask()["@attr"]["incomplete"], "wikidata")
+        self.assertLess(sum(self.app.clock.slept) - slept, 10)
         self.app.clock.sleep(61)
         self.assertEqual(self.ask()["classical"], "yes")
+        self.app.http.limiters["wikidata-bulk"].penalize(60)
+        self.assertEqual(self.ask()["classical"], "yes")  # what is cached is there anyway
 
     def test_unknown_and_failed(self):
         self.t.add_json(f"{MB}/artist/{OTHER}", {"error": "Not Found"}, status=404)

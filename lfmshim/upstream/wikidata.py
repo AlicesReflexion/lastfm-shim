@@ -86,10 +86,11 @@ class Wikidata:
     _MAX_WORKS = 2000
     _TTL = 7 * 86400  # for a job that is done again, not for the next catalogue
 
-    def __init__(self, http, base_url: str, tries: int = 6):
+    def __init__(self, http, base_url: str, tries: int = 6, max_wait: float | None = None):
         self.http = http
         # Without `upstream.contact` Wikidata takes only about 10 requests a minute.
         self.tries = tries
+        self.max_wait = max_wait  # seconds to wait for our turn, also after a 429 someone else got
         self.api = base_url.rstrip("/") + "/w/api.php"
         self.closed = False
 
@@ -99,7 +100,8 @@ class Wikidata:
                 break
             try:
                 # A limiter of its own: being held up here must not hold up the lookups of summaries.
-                return self.http.get_json("wikidata-bulk", self.api, {"format": "json", **params}, retries=0, ttl=self._TTL, **kw)
+                return self.http.get_json("wikidata-bulk", self.api, {"format": "json", **params}, retries=0, ttl=self._TTL,
+                                          max_wait=self.max_wait, **kw)
             except UpstreamError as exc:
                 if exc.status not in (429, 503) or not left:
                     raise

@@ -907,9 +907,9 @@ class HttpClient:
         raises counts as a failed fetch. With ``follow_redirects=False`` a
         redirect counts as "nothing here".
 
-        ``max_wait`` (optional lookups only) skips the fetch, returning
-        ``cooldown_default`` and caching nothing, when the service's rate
-        limiter would hold it longer than that many seconds. It does not
+        ``max_wait`` skips the fetch, returning ``cooldown_default`` (raising
+        UpstreamError unless ``optional``) and caching nothing, when the service's
+        rate limiter would hold it longer than that many seconds. It does not
         bound waiting for another caller's in-flight fetch of the same URL.
 
         ``optional`` marks enrichment data (popularity, images, wikis): it uses
@@ -980,7 +980,7 @@ class HttpClient:
                     value = self._fetch(
                         service, method, url, body, headers or {}, 0 if optional else retries,
                         timeout, inflight_key=key, optional=optional, parse=parse,
-                        follow_redirects=follow_redirects, max_wait=max_wait if optional else None,
+                        follow_redirects=follow_redirects, max_wait=max_wait,
                     )
                 except UpstreamError as exc:
                     if not optional:
@@ -991,6 +991,8 @@ class HttpClient:
                     self._record_optional_failure(service, exc, trip_on_auth_error=trip_on_auth_error)
                     return error_default
                 if value is _FETCH_CANCELLED:
+                    if not optional:
+                        raise UpstreamError(service, "busy")
                     return cooldown_default
                 if optional:
                     self._record_optional_success(service)
