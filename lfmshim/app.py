@@ -30,6 +30,7 @@ class App:
         from .catalogues import Catalogues
         from .composers import Composers
         from .compositions import Compositions
+        from .incipits import FILE, Incipits
         from .metadata import Resolver
         from .relations import Relations
         from .tags import TagSources
@@ -58,6 +59,7 @@ class App:
         self.catalogues = Catalogues(self)
         self.composers = Composers(self)
         self.compositions = Compositions(self)
+        self.incipits = Incipits(self.config.effective_data_dir() / FILE)
         from .sync import Sync
         from .webauth import WebAuth
 

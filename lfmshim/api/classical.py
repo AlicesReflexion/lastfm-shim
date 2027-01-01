@@ -113,3 +113,28 @@ def work_get_description(req: Request):
         "license": "CC BY-SA 4.0", "work": {"mbid": found["of"], "name": found["name"]},
         "@attr": attr,
     }}
+
+
+_MOST_WORKS = 100
+
+
+@method("work.getIncipits", support="extension",
+        notes="not a Last.fm method: the opening bars of works as notation, from a file collected by hand")
+def work_get_incipits(req: Request):
+    mbids = list(dict.fromkeys(m for m in req.require("mbid").lower().replace(" ", "").split(",") if m))
+    if not mbids or len(mbids) > _MOST_WORKS or not all(map(is_mbid, mbids)):
+        raise LastFmError(INVALID_PARAMS, f"Invalid parameters - mbid must be 1 to {_MOST_WORKS} MusicBrainz IDs, separated by commas")
+    found = req.app.incipits.of_works(mbids)
+    return {"incipits": {"incipit": found["incipits"], "@attr": {"updated": found["updated"]}}}
+
+
+@method("composer.getIncipits", support="extension",
+        notes="not a Last.fm method: the opening bars of all works of a composer that have them, from a file collected by hand")
+def composer_get_incipits(req: Request):
+    mbid, page = _mbid(req), req.int("page", 1, minimum=1)
+    found = req.app.incipits.of_composer(mbid, page)
+    if not found:
+        return {"incipits": {"incipit": [], "@attr": {"mbid": mbid, "status": UNKNOWN}}}
+    return {"incipits": {"incipit": found["incipits"], "@attr": {
+        "mbid": mbid, "status": OK, "page": page, "perPage": req.app.incipits.PER_PAGE,
+        "totalPages": found["pages"], "total": found["total"], "updated": found["updated"]}}}

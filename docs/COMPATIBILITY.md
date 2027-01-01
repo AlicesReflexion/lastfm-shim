@@ -67,6 +67,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `chart.getTopTags` | stub | No global tag ranking upstream; lists tags used locally. |
 | `chart.getTopTracks` | approximate | ListenBrainz sitewide recordings. `listeners` is 0. |
 | `album.getPerformers` | extension | Who plays on each recording of a release, with instrument or voice, and when it was recorded, from MusicBrainz. See [Classical music](#classical-music). |
+| `composer.getIncipits` | extension | The opening bars of all works of a composer that have them, as notation, from a file collected by hand. See [Classical music](#classical-music). |
 | `composer.getInfo` | extension | Whether an artist is a classical composer, and what speaks for it, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `composer.getWorks` | extension | Everything a classical composer wrote, as collections, pieces and movements, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `geo.getTopArtists` | approximate | No per-country data upstream: returns the global chart. `country` is still required. |
@@ -105,6 +106,9 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `user.getWeeklyArtistChart` | full | Local. |
 | `user.getWeeklyChartList` | full | Weeks since the first local scrobble. |
 | `user.getWeeklyTrackChart` | full | Local. |
+| `work.getDescription` | extension | The introduction of the Wikipedia article on a work. See [Classical music](#classical-music). |
+| `work.getIncipits` | extension | The opening bars of up to 100 works, as notation, from a file collected by hand. See [Classical music](#classical-music). |
+| `work.getInfo` | extension | A work and what it is part of, from MusicBrainz. See [Classical music](#classical-music). |
 
 ### Unsupported
 
@@ -383,6 +387,41 @@ nearest work it is part of: for a movement its piece, for a nocturne of op. 9 th
 ```
 
 If there is no article, `status` is `ok` and `text` is missing. The language is `upstream.wikipedia_lang`.
+
+### `work.getIncipits` and `composer.getIncipits`
+
+The opening bars of works, two to four bars or about one line, as notation that
+[Verovio](https://www.verovio.org) can draw. They come from `incipits.db` in the data directory, which
+is made by hand on another computer: [INCIPITS.md](INCIPITS.md) says how and from what. Nothing is asked
+from the internet. Without the file every work is `unknown`. A new file counts from the next request on.
+
+`work.getIncipits` takes up to 100 works as `mbid`, separated by commas:
+
+```json
+"incipits": {
+  "incipit": [
+    {"mbid": "1c1f6b3c-…", "status": "ok", "format": "mei", "notation": "<mei …>",
+     "source": "DCML", "url": "https://github.com/DCMLab/…", "license": "CC BY-NC-SA 4.0"},
+    {"mbid": "9ac1b0f4-…", "status": "ok", "format": "pae", "notation": "@clef:G-2\n@keysig:xF\n@timesig:c\n@data:…",
+     "voice": "violin I", "source": "RISM", "url": "https://rism.online/sources/…", "license": "CC BY 3.0"},
+    {"mbid": "5bd01f5a-…", "status": "none"}],
+  "@attr": {"updated": "1798790400"}
+}
+```
+
+- `status` is `ok`, `none` (looked at, but there is no opening for it) or `unknown` (not looked at).
+- `format` is `pae` (Plaine & Easie code, one voice, from RISM) or `mei` (from a score, so both hands of the
+  piano or all four players of a quartet).
+- `voice` says what plays it, if that is not plain from the notation or is only a part of the music.
+- `of` is there if the work is an arrangement, another version or a second entry, and this is the opening of
+  the work with that MBID. Its key and instruments can be others.
+- `source`, `url` and `license` have to be shown with the notation. Some of it is not for commercial use.
+- A piece has the opening of its first movement, and each movement its own where one is known.
+- `updated` says when the file was made, in Unix time (0: there is no file). Ask again when it changes.
+
+`composer.getIncipits` gives all works of a composer that have an opening, by artist `mbid` and `page`, in
+the order of `composer.getWorks`. `@attr` has `status` (`ok` or `unknown`), `page`, `perPage` (100),
+`totalPages`, `total` and `updated`.
 
 ### `album.getPerformers`
 
