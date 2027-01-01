@@ -27,26 +27,43 @@ class Compositions:
         self.app = app
 
     def _with_parents(self, mbid: str):
-        """The work, then what it is part of: the nearest first, and a collection last."""
-        seen, todo = {mbid}, [mbid]
-        while todo and len(seen) <= self._MAX_WORKS:
-            work = self.app.mb.composition(todo.pop(0))
+        """The work, then what it is part of: the nearest first, and the collections after the rest."""
+        seen, direct, collections = {mbid}, [mbid], []
+        for _ in range(self._MAX_WORKS):
+            if not direct and not collections:
+                return
+            work = self.app.mb.composition((direct or collections).pop(0))
             if work is None:
                 continue
             yield work
-            for link in sorted(work.get("parents") or [], key=lambda link: link["as"] == "part of collection"):
+            for link in work.get("parents") or []:
                 if link["id"] not in seen:
                     seen.add(link["id"])
-                    todo.append(link["id"])
+                    (collections if link["as"] == "part of collection" else direct).append(link["id"])
+
+    @staticmethod
+    def _composer(found: list[dict[str, Any]]) -> dict[str, Any]:
+        """The work's own, or that of what it is a part of. A collection can have works by others."""
+        by_id, work = {w["id"]: w for w in found}, found[0]
+        for _ in found:
+            if work.get("composers"):
+                return work["composers"][0]
+            above = [by_id[p["id"]] for p in work.get("parents") or [] if p["as"] != "part of collection" and p["id"] in by_id]
+            if not above:
+                break
+            work = above[0]
+        return {"id": "", "name": ""}
 
     def info(self, mbid: str) -> dict[str, Any] | None:
         """{"id", "composer", "works"}: the work as the last one, after everything it is part of."""
         found = list(self._with_parents(mbid))
         if not found:
             return None
-        composer = next((c for w in found for c in w.get("composers") or []), {"id": "", "name": ""})
+        composer = self._composer(found)
         by = [{"id": composer["id"], "name": composer["name"]}]
-        works = {w["id"]: w if w.get("composers") else {**w, "composers": by} for w in found}
+        # The tree only takes the composer's works, but a work also belongs to what others wrote most of.
+        works = {w["id"]: w if any(c["id"] == composer["id"] for c in w.get("composers") or [])
+                 else {**w, "composers": by + (w.get("composers") or [])} for w in found}
         for work in found:
             for origin in work.get("origins") or []:  # enough to say what a version is one of
                 works.setdefault(origin["id"], {"id": origin["id"], "title": origin["title"], "composers": by})

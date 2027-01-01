@@ -16,35 +16,48 @@ _TYPES = {"Orchestra": ORCHESTRA, "Choir": CHOIR, "Group": ENSEMBLE}
 _MANNERS = frozenset({"solo", "additional", "guest", "minor", "partial", "live", "assistant", "principal"})
 
 
-def performances(body: bytes) -> dict[str, dict[str, Any]]:
-    """By recording MBID: {name, performers, composers, works, begin, end, place, source}.
+def performances(body: bytes) -> dict[str, Any]:
+    """{"id", "recordings"}, by recording MBID: {name, performers, composers, works, begin, end, place, source}.
 
     Whole answers are up to a megabyte per album, so only this much is cached.
     """
     release = json.loads(body)
     for_all = _performers(release.get("relations") or [])
-    out = {}
-    for medium in release.get("media") or []:
-        for track in [medium.get("pregap"), *(medium.get("tracks") or []), *(medium.get("data-tracks") or [])]:
-            recording = (track or {}).get("recording")
-            if recording and recording["id"] not in out:
-                out[recording["id"]] = _performance(recording, for_all)
-    return out
+    tracks = [track for medium in release.get("media") or []
+              for track in [medium.get("pregap"), *(medium.get("tracks") or []), *(medium.get("data-tracks") or [])]
+              if track and track.get("recording")]
+    written = {c["id"] for track in tracks for c in _composers(_works(track["recording"]))}
+    out: dict[str, Any] = {}
+    for track in tracks:
+        if track["recording"]["id"] not in out:
+            out[track["recording"]["id"]] = _performance(track, for_all, written)
+    return {"id": release["id"], "recordings": out}
 
 
-def _performance(recording: dict[str, Any], for_all: list[dict[str, Any]]) -> dict[str, Any]:
+def _works(recording: dict[str, Any]) -> list[dict[str, Any]]:
+    return [r["work"] for r in recording.get("relations") or [] if r.get("target-type") == "work" and r.get("type") == "performance"]
+
+
+def _composers(works: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return _unique(_artist(r["artist"]) for w in works for r in w.get("relations") or []
+                   if r.get("target-type") == "artist" and r.get("type") == "composer")
+
+
+def _performance(track: dict[str, Any], for_all: list[dict[str, Any]], written: set[str]) -> dict[str, Any]:
+    """``written``: the composers on this release."""
+    recording = track["recording"]
     relations = recording.get("relations") or []
-    works = [r["work"] for r in relations if r.get("target-type") == "work" and r.get("type") == "performance"]
-    composers = _unique(_artist(r["artist"]) for w in works for r in w.get("relations") or []
-                        if r.get("target-type") == "artist" and r.get("type") == "composer")
+    works = _works(recording)
+    composers = _composers(works)
     performers, source = _performers(relations), "relations"
     if not performers:
         performers, source = for_all, "release"
-    if not performers:  # MusicBrainz has no more than whose name is on the track
-        written = {c["id"] for c in composers}
-        performers = [{**_artist(c["artist"], c.get("name")), "role": _TYPES.get(c["artist"].get("type") or "", PERFORMER)}
-                      for c in recording.get("artist-credit") or [] if c.get("artist") and c["artist"]["id"] not in written]
-        source = "credit" if performers else ""
+    # MusicBrainz may have no more than whose name is on it. Either credit can be that of the composer.
+    for credit in (recording.get("artist-credit"), track.get("artist-credit")):
+        if not performers:
+            performers = [{**_artist(c["artist"], c.get("name")), "role": _TYPES.get(c["artist"].get("type") or "", PERFORMER)}
+                          for c in credit or [] if c.get("artist") and c["artist"]["id"] not in written]
+            source = "credit" if performers else ""
     sessions = [r for r in relations if r.get("type") in _ROLES or r.get("type") in ("recorded at", "performance")]
     found = {
         "name": recording.get("title") or "", "performers": performers, "composers": composers,

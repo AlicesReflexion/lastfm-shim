@@ -328,7 +328,8 @@ the work itself:
 
 This and the following methods take up to a few seconds the first time. `status` is `ok`, `unknown`
 (MusicBrainz has nothing with this MBID) or `failed`, with the seconds to wait in `retryafter`.
-`@attr.mbid` is the one MusicBrainz has now, which is another one if it merged two entries.
+`@attr.mbid` is the one MusicBrainz has now, which is another one if it merged two entries. `composer` is that
+of the work asked for. If something above it is by others, they are in its `cocomposers`.
 
 ### `work.getDescription`
 
@@ -377,7 +378,8 @@ Who plays on every recording of a release, by release `mbid`, with one request t
 - `begin`, `end` and `place` are those of the recording sessions. They are missing if nobody entered them;
   the year of the release says little, as it is often a reissue.
 - `source` is `relations` (entered for this recording), `release` (for the whole release), or `credit`:
-  nothing but the artist credit of the track, without the composer. Producers and engineers are left out.
+  nothing but the artist credit of the recording or track, without the composers of the album. If there is
+  no `composer` either, one of those credited may be the composer. Producers and engineers are left out.
 
 ## Session compatibility for existing clients
 

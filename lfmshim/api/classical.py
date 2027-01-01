@@ -51,6 +51,7 @@ def composer_get_works(req: Request):
         notes="not a Last.fm method: who plays on each recording of a release, from MusicBrainz")
 def album_get_performers(req: Request):
     found, attr = _look_up(req, req.app.mb.release_performers)
+    found = found or {"id": attr["mbid"], "recordings": {}}
     return {"performers": {
         "recording": [{
             "mbid": mbid, "name": r.get("name") or "",
@@ -59,8 +60,8 @@ def album_get_performers(req: Request):
             "composer": [_person(c) for c in r.get("composers") or []],
             "work": [{"mbid": w["id"], "name": w["name"]} for w in r.get("works") or []],
             **{k: r[k] for k in ("begin", "end", "place", "source") if r.get(k)},
-        } for mbid, r in (found or {}).items()],
-        "@attr": attr,
+        } for mbid, r in found["recordings"].items()],
+        "@attr": {**attr, "mbid": found["id"]},
     }}
 
 
@@ -86,10 +87,13 @@ def work_get_info(req: Request):
         notes="not a Last.fm method: the first paragraph on a composition in Wikipedia")
 def work_get_description(req: Request):
     found, attr = _look_up(req, req.app.compositions.description)
-    if not found or "extract" not in found:
+    if not found:
+        return {"description": {"@attr": attr}}
+    attr["mbid"] = found["id"]
+    if "extract" not in found:
         return {"description": {"@attr": attr}}
     return {"description": {
         "text": found["extract"], "title": found["title"], "url": found["url"], "source": "wikipedia",
         "license": "CC BY-SA 4.0", "work": {"mbid": found["of"], "name": found["name"]},
-        "@attr": {**attr, "mbid": found["id"]},
+        "@attr": attr,
     }}

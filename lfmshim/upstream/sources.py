@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from ..errors import UpstreamError
 from ..metadata import norm
+from .wikidata import decode
 
 log = logging.getLogger("lfmshim.upstream")
 
@@ -72,7 +73,7 @@ class Wikipedia:
         # full Special:EntityData dump can be megabytes for famous artists.
         data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
                                   {"action": "wbgetentities", "ids": "|".join(qids), "props": "sitelinks",
-                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=optional)
+                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=optional, parse=decode)
         entities = (data or {}).get("entities") or {}
         out = {}
         for key, ent in entities.items():
@@ -91,7 +92,7 @@ class Wikipedia:
         """Wikidata items whose MusicBrainz ID property names this MBID, best match first."""
         data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
                                   {"action": "query", "list": "search", "srsearch": f"haswbstatement:{prop}={mbid}",
-                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=optional)
+                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=optional, parse=decode)
         hits = ((data or {}).get("query") or {}).get("search") or []
         return [h["title"] for h in hits if isinstance(h, dict) and _QID_RE.match(str(h.get("title") or ""))]
 

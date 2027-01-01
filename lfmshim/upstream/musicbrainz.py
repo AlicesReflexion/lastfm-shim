@@ -259,8 +259,8 @@ class MusicBrainz:
             raise UpstreamError("musicbrainz", "empty answer")
         return page
 
-    def release_performers(self, mbid: str) -> dict[str, dict[str, Any]] | None:
-        """Who plays on every recording of a release, by recording MBID (one request)."""
+    def release_performers(self, mbid: str) -> dict[str, Any] | None:
+        """{"id", "recordings"}: who plays on every recording of a release, by recording MBID (one request)."""
         return self._get(f"release/{mbid}", {"inc": "recordings+artist-credits+recording-level-rels+work-level-rels+"
                                                     "artist-rels+work-rels+place-rels"}, parse=performances, retries=1)
 

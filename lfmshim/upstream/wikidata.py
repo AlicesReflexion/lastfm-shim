@@ -20,7 +20,7 @@ _ARTIST_YEARS = {"P2031": "from", "P2032": "to"}
 _YEAR_PRECISION = 9  # 8 is a decade, 7 a century
 
 
-def _decode(body: bytes) -> dict[str, Any]:
+def decode(body: bytes) -> dict[str, Any]:
     """The API reports its errors with HTTP 200; they must not be cached as "nothing found"."""
     data = json.loads(body)
     error = data.get("error")
@@ -30,7 +30,7 @@ def _decode(body: bytes) -> dict[str, Any]:
 
 
 def _entities(body: bytes) -> dict[str, Any]:
-    return _decode(body).get("entities") or {}
+    return decode(body).get("entities") or {}
 
 
 def _values(claims: dict[str, Any], prop: str) -> list[Any]:
@@ -111,7 +111,7 @@ class Wikidata:
         while True:
             data = self._get({"action": "query", "list": "search", "srprop": "", "srlimit": min(limit, 500),
                               "srsearch": " ".join("haswbstatement:" + s for s in statements),
-                              "sroffset": len(out) or None}, parse=_decode) or {}
+                              "sroffset": len(out) or None}, parse=decode) or {}
             hits = [h["title"] for h in (data.get("query") or {}).get("search") or [] if _QID.match(str(h.get("title")))]
             out += hits
             if not hits or not data.get("continue") or len(out) >= limit:

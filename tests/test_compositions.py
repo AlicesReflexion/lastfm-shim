@@ -86,6 +86,28 @@ class InfoTests(Case):
         self.assertEqual(failed["status"], "failed")
         self.assertGreater(int(failed["retryafter"]), 0)
 
+    def test_in_many_collections(self):
+        links = [part_of(n, f"Collection {n}", 1, "part of collection") for n in range(10, 20)]
+        self.work(3, "Sonata, op. 35: III. Lento", *links, part_of(1, "Sonata, op. 35", 3))
+        self.work(1, "Sonata, op. 35", has_part(3, "Sonata, op. 35: III. Lento", 3))
+        for n in range(10, 20):
+            self.work(n, f"Collection {n}")
+        found = self.ask("work.getInfo", 3)["work"]
+        self.assertEqual((found[-1]["kind"], found[-1]["parent"]), ("movement", mbid(1)))
+
+    def test_composer_is_not_taken_from_a_collection(self):
+        self.work(1, "Songs", has_part(3, "Spring", 1))
+        self.work(3, "Spring", part_of(1, "Songs", 1, "part of collection"), by=None)
+        self.assertEqual(self.ask("work.getInfo", 3)["composer"]["mbid"], "")
+
+    def test_part_of_a_work_by_others(self):
+        liszt = {"id": mbid(902), "name": "Franz Liszt"}
+        self.work(1, "Hexaméron", has_part(3, "Hexaméron: VI. Largo", 6), by=liszt)
+        self.work(3, "Hexaméron: VI. Largo", part_of(1, "Hexaméron", 6))
+        found = self.ask("work.getInfo", 3)
+        self.assertEqual((found["composer"]["name"], [w["mbid"] for w in found["work"]]), ("Fryderyk Chopin", [mbid(1), mbid(3)]))
+        self.assertEqual([c["name"] for c in found["work"][0]["cocomposers"]], ["Franz Liszt"])
+
     def test_merged_work(self):
         self.t.add_json(f"{MB}/work/{mbid(1)}", {"id": mbid(2), "title": "Étude", "relations": [rel("artist", "composer", artist=CHOPIN)]})
         found = self.ask("work.getInfo", 1)
@@ -118,6 +140,17 @@ class DescriptionTests(Case):
         self.t.add_json(WD, {"query": {"search": []}})
         self.assertEqual(self.ask("work.getDescription", 1), {"@attr": {"mbid": mbid(1), "status": "ok"}})
 
+    def test_no_article_on_a_merged_work(self):
+        self.t.add_json(f"{MB}/work/{mbid(1)}", {"id": mbid(2), "title": "Étude", "relations": []})
+        self.t.add_json(WD, {"query": {"search": []}})
+        self.assertEqual(self.ask("work.getDescription", 1), {"@attr": {"mbid": mbid(2), "status": "ok"}})
+
+    def test_an_error_with_status_200_is_not_kept(self):
+        self.work(1, "Étude")
+        answers = [{"error": {"code": "ratelimited"}}, {"query": {"search": []}}]
+        self.t.add(WD, lambda *_: (200, answers.pop(0)))
+        self.assertEqual([self.ask("work.getDescription", 1)["@attr"]["status"] for _ in "ab"], ["failed", "ok"])
+
     def test_a_failure_is_not_taken_for_no_article(self):
         self.work(1, "Étude")
         self.t.add_json(WD, {}, status=503)
@@ -129,11 +162,13 @@ def artist(n, name, kind="Person"):
 
 
 class PerformerTests(Case):
-    def release(self, *relations, credit=(), release_relations=()):
+    def release(self, *relations, credit=(), release_relations=(), track_credit=(), others=()):
         recording = {"id": mbid(1), "title": "Requiem", "relations": list(relations),
                      "artist-credit": [{"name": a["name"], "artist": a, "joinphrase": ""} for a in credit]}
         self.t.add_json(f"{MB}/release/{mbid(50)}", {"id": mbid(50), "relations": list(release_relations),
-                                                     "media": [{"tracks": [{"recording": recording}]}]})
+                                                     "media": [{"tracks": [
+                                                         {"recording": recording, "artist-credit": [{"name": a["name"], "artist": a} for a in track_credit]},
+                                                         *({"recording": r} for r in others)]}]})
         return self.ask("album.getPerformers", 50)["recording"][0]
 
     def test_roles(self):
@@ -163,6 +198,21 @@ class PerformerTests(Case):
         found = self.release(rel("work", "performance", "forward", work=work), credit=[CHOPIN, artist(1, "Trio Ernest", "Group")])
         self.assertEqual([(p["name"], p["role"]) for p in found["performer"]], [("Trio Ernest", "ensemble")])
         self.assertEqual(found["source"], "credit")
+
+    def test_only_the_track_names_the_performer(self):
+        work = {"id": mbid(9), "title": "Trio", "relations": [rel("artist", "composer", artist=CHOPIN)]}
+        found = self.release(rel("work", "performance", "forward", work=work), credit=[CHOPIN], track_credit=[CHOPIN, artist(1, "Argerich")])
+        self.assertEqual([p["name"] for p in found["performer"]], ["Argerich"])
+
+    def test_composer_known_from_another_track(self):
+        work = {"id": mbid(9), "title": "Trio", "relations": [rel("artist", "composer", artist=CHOPIN)]}
+        other = {"id": mbid(2), "title": "Trio", "relations": [rel("work", "performance", "forward", work=work)]}
+        found = self.release(credit=[CHOPIN, artist(1, "Argerich")], others=[other])
+        self.assertEqual([p["name"] for p in found["performer"]], ["Argerich"])
+
+    def test_merged_release(self):
+        self.t.add_json(f"{MB}/release/{mbid(50)}", {"id": mbid(51), "media": []})
+        self.assertEqual(self.ask("album.getPerformers", 50)["@attr"]["mbid"], mbid(51))
 
     def test_performers_of_the_whole_release(self):
         found = self.release(release_relations=[rel("artist", "conductor", artist=artist(1, "Goebel"))], credit=[artist(2, "MAK")])
