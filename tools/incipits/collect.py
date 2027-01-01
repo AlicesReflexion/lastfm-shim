@@ -251,7 +251,9 @@ def write(path: Path, all_works: list[Works], chosen: dict[str, Opening], withou
                     numbers[row] = db.execute("INSERT INTO incipit(format,notation,voice,source,url,license) VALUES(?,?,?,?,?,?)", row).lastrowid
                 number = numbers[row]
                 count[opening.format, bool(of)] += 1
-            db.execute("INSERT OR IGNORE INTO work VALUES(?,?,?,?,?)",
+            # A work of two composers is with the one in whose catalogue it has an opening, such as that of its original.
+            db.execute("""INSERT INTO work VALUES(?,?,?,?,?) ON CONFLICT(mbid) DO UPDATE SET composer=excluded.composer,
+                          place=excluded.place, incipit=excluded.incipit, of=excluded.of WHERE work.incipit IS NULL AND excluded.incipit IS NOT NULL""",
                        (work["mbid"], works.composer["mbid"], place, number, of))
             count["all"] += 1
         print(works.composer["name"], dict(count))

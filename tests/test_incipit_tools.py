@@ -418,6 +418,17 @@ class CollectTest(unittest.TestCase):
                                  "third": ("ok", "mass"), "second": ("ok", "mass"), "Cadenza for it": ("none", None), "not it": ("none", None), "sequence": ("none", None),
                                  "third dies": ("ok", "dies"), "third jesu": ("none", None)})
 
+    def test_a_work_of_two_composers_has_its_opening_in_any_order(self):
+        def composer(name, **more):
+            return collect.Works({"composer": {"mbid": name, "name": name}, "work": [*([{"mbid": "songs", "kind": "piece", "name": "songs"}] if more else []),
+                                                                                      {"mbid": "both", "kind": "piece", "name": "both", **more}]})
+        two = [composer("Schubert"), composer("Schumann", variantof="songs")]
+        for order in (two, two[::-1]):
+            with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+                collect.write(path := Path(folder) / "incipits.db", order, {"songs": opening("c")})
+                found = Incipits(path).of_composer("Schumann", 1)["incipits"]
+            self.assertEqual([(i["mbid"], i.get("of")) for i in found], [("songs", None), ("both", "songs")])
+
 
 if __name__ == "__main__":
     unittest.main()
