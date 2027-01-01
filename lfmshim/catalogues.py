@@ -113,7 +113,7 @@ class Catalogues:
     def _fetch(self, composer: str, job: Job) -> bool:
         """Get and store everything. False when interrupted."""
         mb, store = self.app.mb, self.app.store
-        artist = mb.artist(composer)
+        artist = mb.artist(composer, cache=False)  # or a new catalogue would have last month's dates
         if artist is None:
             self._save(composer, {"found": False}, [], self.app.config.upstream.negative_cache_ttl)
             return True
@@ -128,6 +128,10 @@ class Catalogues:
                 page = mb.works_page(artist["id"], offset, cache=False)
                 store.cache_put(key, page, PAGE_TTL)
             pages.append(key)
+            if offset and page["total"] != job.total:
+                # Works were added or removed, so the pages don't fit together: one could be missing.
+                store.cache_delete(pages)
+                raise UpstreamError("musicbrainz", "the list changed while it was read")
             found.update((w["id"], w) for w in page["works"])
             offset += mb.WORKS_PER_PAGE
             job.done, job.total = min(offset, page["total"]), page["total"]
@@ -140,15 +144,15 @@ class Catalogues:
         born, died = year(life.get("begin")), year(life.get("end"))
         works = Works(artist["id"], found.values(), facts, born, died)
         first, last = works.composed()
-        about = {"found": True, "composer": {
-            "mbid": artist["id"], "name": artist.get("name") or "", "born": life.get("begin") or "",
-            "died": life.get("end") or "", "begin": first, "end": last, "period": person.get("movement") or [],
-            "wikidata": person.get("id") or ""}}
-        # What is not known is left out: that is half of the size.
+        # What is not known is left out: of the works that is half of the size.
+        known = {"born": life.get("begin"), "died": life.get("end"), "begin": first, "end": last,
+                 "period": person.get("movement"), "wikidata": person.get("id")}
+        about = {"found": True, "composer": {"mbid": artist["id"], "name": artist.get("name") or "",
+                                             **{k: v for k, v in known.items() if v}}}
         entries = [{k: v for k, v in entry.items() if v} for entry in works.entries()]
         ttl = self.app.config.upstream.cache_ttl
         if not complete:  # the pages stay, so that only the missing part is fetched again
-            about["incomplete"], ttl = ["wikidata"], min(ttl, INCOMPLETE_TTL)
+            about["incomplete"], ttl = "wikidata", min(ttl, INCOMPLETE_TTL)
         self._save(composer, about, entries, ttl)
         if complete:
             store.cache_delete(pages)

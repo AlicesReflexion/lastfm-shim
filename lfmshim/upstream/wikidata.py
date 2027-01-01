@@ -20,6 +20,19 @@ _ARTIST_YEARS = {"P2031": "from", "P2032": "to"}
 _YEAR_PRECISION = 9  # 8 is a decade, 7 a century
 
 
+def _decode(body: bytes) -> dict[str, Any]:
+    """The API reports its errors with HTTP 200; they must not be cached as "nothing found"."""
+    data = json.loads(body)
+    error = data.get("error")
+    if error and error.get("code") != "no-such-entity":
+        raise ValueError(error.get("code"))
+    return data
+
+
+def _entities(body: bytes) -> dict[str, Any]:
+    return _decode(body).get("entities") or {}
+
+
 def _values(claims: dict[str, Any], prop: str) -> list[Any]:
     """The best values of a property: the preferred ones, else all that are not deprecated."""
     found = [(s.get("rank"), ((s.get("mainsnak") or {}).get("datavalue") or {}).get("value")) for s in claims.get(prop) or []]
@@ -40,7 +53,7 @@ def _years(claims: dict[str, Any], prop: str) -> list[int]:
 def _work_facts(body: bytes) -> dict[str, dict[str, Any]]:
     """{item: facts} of works. Entities are megabytes, so only this much is cached."""
     out = {}
-    for qid, entity in (json.loads(body).get("entities") or {}).items():
+    for qid, entity in _entities(body).items():
         claims = entity.get("claims") or {}
         mbids = [v for v in _values(claims, "P435") if isinstance(v, str)]
         if len(mbids) != 1:
@@ -53,7 +66,7 @@ def _work_facts(body: bytes) -> dict[str, dict[str, Any]]:
 
 
 def _artist_facts(body: bytes) -> dict[str, Any] | None:
-    for qid, entity in (json.loads(body).get("entities") or {}).items():
+    for qid, entity in _entities(body).items():
         claims = entity.get("claims")
         if claims:
             facts: dict[str, Any] = {"id": entity.get("id") or qid}
@@ -65,7 +78,7 @@ def _artist_facts(body: bytes) -> dict[str, Any] | None:
 
 def _labels(body: bytes) -> dict[str, str]:
     return {qid: ((entity.get("labels") or {}).get("en") or {}).get("value") or ""
-            for qid, entity in (json.loads(body).get("entities") or {}).items()}
+            for qid, entity in _entities(body).items()}
 
 
 class Wikidata:
@@ -98,7 +111,7 @@ class Wikidata:
         while True:
             data = self._get({"action": "query", "list": "search", "srprop": "", "srlimit": min(limit, 500),
                               "srsearch": " ".join("haswbstatement:" + s for s in statements),
-                              "sroffset": len(out) or None}) or {}
+                              "sroffset": len(out) or None}, parse=_decode) or {}
             hits = [h["title"] for h in (data.get("query") or {}).get("search") or [] if _QID.match(str(h.get("title")))]
             out += hits
             if not hits or not data.get("continue") or len(out) >= limit:
@@ -153,9 +166,9 @@ def _named(qid: str, facts: dict[str, Any], labels: dict[str, str]) -> dict[str,
     out: dict[str, Any] = {"id": qid}
     named = {name: [labels[i] for i in facts.get(name, ()) if labels.get(i)] for name in _WORK_ITEMS.values()}
     # Several keys or forms are of several movements, or a disagreement.
-    if len(named["key"]) == 1 and _KEY.match(named["key"][0]):
+    if len(facts.get("key", ())) == 1 and named["key"] and _KEY.match(named["key"][0]):
         out["key"] = named["key"][0]
-    if len(named["form"]) == 1:
+    if len(facts.get("form", ())) == 1 and named["form"]:
         out["form"] = named["form"][0]
     if named["scoring"]:
         out["scoring"] = named["scoring"]

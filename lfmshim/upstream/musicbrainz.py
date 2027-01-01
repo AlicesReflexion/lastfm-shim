@@ -6,6 +6,8 @@ import json
 import re
 from typing import Any
 
+from ..errors import UpstreamError
+
 MBID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 _LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
@@ -242,6 +244,9 @@ class MusicBrainz:
 
     def works_page(self, artist_mbid: str, offset: int, **kw) -> dict[str, Any]:
         """{"total", "works"}: up to 100 of the works an artist has any part in."""
-        return self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "offset": offset,
+        page = self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "offset": offset,
                                   "inc": self._WORK_RELS},
-                         parse=_composition_page, retries=self._BUSY_RETRIES, **kw) or {"total": 0, "works": []}
+                         parse=_composition_page, retries=self._BUSY_RETRIES, **kw)
+        if page is None:  # no works is a list without works, not an empty answer
+            raise UpstreamError("musicbrainz", "empty answer")
+        return page

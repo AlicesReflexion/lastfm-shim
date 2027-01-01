@@ -281,7 +281,7 @@ again from page 1.
 What MusicBrainz does not say is filled in from Wikidata, where its items have the MBID of the work.
 That is mostly the scoring, and for some composers the year. Where both have a value MusicBrainz's
 counts, and `sources` says which it was. If Wikidata does not answer, the works come without it,
-`@attr` has `"incomplete": ["wikidata"]`, and it is tried again when they are asked for after six hours.
+`@attr` has `"incomplete": "wikidata"`, and it is tried again when they are asked for after six hours.
 
 Every work is followed by its parts, in order, and the first composed comes first. Works without a
 year are last. The parts of a work can go on on the next page.

@@ -29,5 +29,6 @@ def composer_get_works(req: Request):
         "composer": found["composer"],
         "work": found["works"],
         "@attr": {"mbid": mbid, "status": OK, "page": page, "perPage": catalogues.PER_PAGE,
-                  "totalPages": found["pages"], "total": found["total"], "updated": found["updated"], "incomplete": found.get("incomplete") or []},
+                  "totalPages": found["pages"], "total": found["total"], "updated": found["updated"],
+                  **({"incomplete": found["incomplete"]} if "incomplete" in found else {})},
     }}

@@ -57,7 +57,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({k: found["@attr"][k] for k in ("status", "total", "totalPages", "page")},
                          {"status": "ok", "total": "250", "totalPages": "1", "page": "1"})
         self.assertEqual(found["composer"], {"mbid": COMPOSER, "name": "C. Composer", "born": "1770-12-17", "died": "1850",
-                                             "begin": "1800", "end": "1839", "period": [], "wikidata": ""})
+                                             "begin": "1800", "end": "1839"})
         self.assertEqual(len(found["work"]), 250)
         seventh = next(w for w in found["work"] if w["mbid"] == "w0007")
         self.assertEqual({k: seventh[k] for k in ("kind", "set", "number", "key", "opus", "begin", "listed")},
@@ -91,6 +91,30 @@ class CatalogueTests(unittest.TestCase):
         self.finish()
         self.assertEqual((self.ask()["@attr"]["status"], len(self.t.urls("/work")) - before), ("ok", 2))
 
+    def test_list_that_changed_during_a_pause(self):
+        self.fail_from = 200
+        self.ask()
+        self.finish()
+        self.fail_from, self.total = None, 249
+        for expected in ("failed", "ok"):  # the old pages don't fit the new one, so it starts again
+            self.app.clock.sleep(61)
+            self.ask()
+            self.finish()
+            self.assertEqual(self.ask()["@attr"]["status"], expected)
+        self.assertEqual(self.ask()["@attr"]["total"], "249")
+
+    def test_empty_answer_is_not_the_end(self):
+        self.t.add(f"{MB}/work", lambda *a: (200, b"") if "offset=100" in a[1] else self.page(*a))
+        self.ask()
+        self.finish()
+        self.assertEqual(self.ask()["@attr"]["status"], "failed")
+
+    def test_years_that_are_not_known_are_left_out(self):
+        self.t.add_json(f"{MB}/work", {"work-count": 1, "works": [{**work(1), "relations": []}]})
+        self.ask()
+        self.finish()
+        self.assertEqual(self.ask()["composer"], {"mbid": COMPOSER, "name": "C. Composer", "born": "1770-12-17", "died": "1850"})
+
     def test_pages(self):
         self.app.catalogues.PER_PAGE = 100
         self.ask()
@@ -103,10 +127,11 @@ class CatalogueTests(unittest.TestCase):
         self.ask()
         self.finish()
         self.total = 251
+        self.t.add_json(f"{MB}/artist/{COMPOSER}", {"id": COMPOSER, "name": "Carl Composer"})
         self.app.clock.sleep(31 * 86400)
         self.assertEqual(self.ask()["@attr"]["total"], "250")
         self.finish()
-        self.assertEqual(self.ask()["@attr"]["total"], "251")
+        self.assertEqual((self.ask()["@attr"]["total"], self.ask()["composer"]["name"]), ("251", "Carl Composer"))
 
     def test_temporary_pages_are_removed(self):
         self.ask()
@@ -129,13 +154,14 @@ class CatalogueTests(unittest.TestCase):
         self.ask()
         self.finish()
         found = self.ask()["@attr"]
-        self.assertEqual((found["status"], found["total"], found["incomplete"]), ("ok", "250", ["wikidata"]))
+        self.assertEqual((found["status"], found["total"], found["incomplete"]), ("ok", "250", "wikidata"))
         before = len(self.t.urls("/work"))
         self.t.add_json(WD, {"query": {"search": []}})
         self.app.clock.sleep(6 * 3600 + 1)
         self.ask()
         self.finish()
-        self.assertEqual((self.ask()["@attr"]["incomplete"], len(self.t.urls("/work"))), ([], before))
+        self.assertNotIn("incomplete", self.ask()["@attr"])
+        self.assertEqual(len(self.t.urls("/work")), before)
 
     def test_unknown_artist(self):
         other = COMPOSER[:-1] + "d"

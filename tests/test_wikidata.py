@@ -81,6 +81,14 @@ class WikidataTests(unittest.TestCase):
     def test_item_of_several_works(self):
         self.assertEqual(self.works(w={"P435": [claim("a"), claim("b")]}), {})
 
+    def test_disagreement_with_something_that_has_no_name(self):
+        self.assertEqual(self.works(w={"P826": [item("Q1"), item("Q99")], "P7937": [item("Q2"), item("Q98")]}), {"w": {"id": "Q200"}})
+
+    def test_an_error_is_not_an_empty_answer(self):
+        self.t.add_json(API, {"error": {"code": "ratelimited"}})
+        for ask in (lambda: self.app.wikidata.works("Q100"), lambda: self.app.wikidata.artist("Q100")):
+            self.assertRaises(UpstreamError, ask)
+
     def test_many_works(self):
         found = self.works(**{f"w{i}": {"P571": [date(1800 + i % 50)]} for i in range(620)})
         self.assertEqual(len(found), 620)
