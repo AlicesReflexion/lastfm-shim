@@ -105,10 +105,13 @@ _MAIN_PREFIX = {"KV": "K"}
 _CODE_RANGE = re.compile(r"(\d+)([a-z]?)[-–](\d+)([a-z]?)")
 
 
-def _code_range(m: re.Match[str]) -> str:
+def _range_or_movement(number: str, after: str) -> str:
     """"1046-1051" and "1046-51" are ranges; the "-10" of "988-10. Fughetta" is a movement's number."""
-    first, last = m.group(1), m.group(3)
-    return f"{first}{m.group(2)}–{last}{m.group(4)}" if int(last) > int(first[-len(last):]) else first + m.group(2)
+    def write(m: re.Match[str]) -> str:
+        first, last = m.group(1), m.group(3)
+        ranges = int(last) > int(first[-len(last):]) and not (len(last) < len(first) and re.match(r"\.\s+[^\W\d_]", after))
+        return f"{first}{m.group(2)}–{last}{m.group(4)}" if ranges else first + m.group(2)
+    return _CODE_RANGE.sub(write, number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,7 +356,7 @@ def parse(title: str) -> Title:
     codes = []
     for m in _CATALOGUE.finditer(plain):
         prefix = m.group(1) or m.group(2) or m.group(3)
-        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), _CODE_RANGE.sub(_code_range, m.group(4).strip())))
+        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), _range_or_movement(m.group(4).strip(), plain[m.end():])))
         ends.append(m.start())
     key, key_at = _first_key(plain)
 
@@ -500,9 +503,9 @@ def under(title: str, parents: list[str]) -> str:
     """
     text = tidy(title)
     head, rest = _split(text)
-    for parent in parents:  # the nearest one first
+    for i, parent in enumerate(parents):  # the nearest one first
         whole = tidy(parent)
-        if (len(whole) >= len(head) or not rest or _only_numbered(head[len(whole):], rest)) and len(text) > len(whole) \
+        if (len(whole) >= len(head) or not rest or i == 0 and _only_numbered(head[len(whole):], rest)) and len(text) > len(whole) \
                 and text.casefold().startswith(whole.casefold()) and not text[len(whole)].isalnum():
             return text[len(whole):].lstrip(" :,.-–—").strip() or text
         # "Die Zauberflöte: Akt I. No. 2 Arie" in "Die Zauberflöte, K. 620: Akt I"

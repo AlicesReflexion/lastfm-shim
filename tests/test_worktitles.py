@@ -122,6 +122,7 @@ class TitleTests(unittest.TestCase):
 
     def test_movement_number_after_a_catalogue_number(self):
         self.assertEqual(str(parse("Goldberg Variations, BWV 988-10. Fughetta").codes[0]), "BWV 988")
+        self.assertEqual(str(parse("Winterreise, D. 911-12. Einsamkeit").codes[0]), "D. 911")
         self.assertEqual(str(parse("Brandenburg Concertos, BWV 1046-51").codes[0]), "BWV 1046–51")
 
     def test_colon_inside_quotes_or_brackets_starts_nothing(self):
@@ -175,6 +176,7 @@ class MovementTests(unittest.TestCase):
                          ("24", 24, "Canone"))
         # Here it belongs to the sonata, which the nearest parent names differently.
         self.assertEqual(movement("Sonata, op. 2 no. 1: I. Allegro", ["Klaviersonate Nr. 1", "Sonata, op. 2"]), ("I", 1, "Allegro"))
+        self.assertEqual(movement("Sonata, op. 2 no. 1: Adagio", ["Klaviersonate Nr. 1", "Sonata, op. 2"]), ("", 0, "Adagio"))
 
     def test_form_named_after_the_number(self):
         self.assertEqual(named_form("in D minor. Capriccio. Presto energico"), ("Capriccio", "capriccio"))
