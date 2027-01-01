@@ -80,12 +80,14 @@ class NumberTest(unittest.TestCase):
                               ("Ouverture, TWV 55:Es2", ("TWV", "55:Es2", "")), ("Hornpipe, ZT 681", ("Z", "T681", "")), ("Trio, CFF 124", ("CFF", "124", "")),
                               ("Suite, RCT 2", ("RCT", "2", "")), ("Symphony in D major, Wq 165.2", ("Wq", "165", "2")),
                               ("Sonata, Wq. 56, no. 2", ("Wq", "56", "2")), ("Sonata, Wq. 56 No. 2", ("Wq", "56", "2")), ("March, Wq. 185 no.1", ("Wq", "185", "1")),
-                              ("Sonata, Wq. 56/2a", ("Wq", "56", "2a")), ("Ouverture, TWV 55 C6", ("TWV", "55:C6", "")), ("Quixotte, TWV 55G10", ("TWV", "55:G10", ""))):
+                              ("Sonata, Wq. 56/2a", ("Wq", "56", "2a")), ("Ouverture, TWV 55 C6", ("TWV", "55:C6", "")), ("Quixotte, TWV 55G10", ("TWV", "55:G10", "")),
+                              ("Ouverture, TWV 55:fis1", ("TWV", "55:fis1", "")), ("Sonata, Wq. 117/12a", ("Wq", "117", "12a")), ("Sonata, Wq. 117, No. 12a", ("Wq", "117", "12a"))):
             codes = [{"number": f"{c.prefix} {c.number}"} for c in worktitles.parse(title).codes]
             work = {"name": title, "numbers": codes}
             self.assertEqual({n for n in work_numbers(work) if n[0] == number[0]}, {number}, title)
         self.assertEqual(work_numbers({"name": "Concerti grossi, HWV 312–317"}), set())
-        self.assertEqual(work_numbers({"name": "Concerto in F major, HWV 331/316"}), {("HWV", "331", ""), ("HWV", "316", "")})
+        for more in ({}, {"catalogue": "HWV 331/316"}):  # as the shim reads it
+            self.assertEqual(work_numbers({"name": "Concerto in F major, HWV 331/316", **more}), {("HWV", "331", ""), ("HWV", "316", "")})
 
 
 class ChooseTest(unittest.TestCase):
@@ -207,6 +209,10 @@ class RismTest(unittest.TestCase):
             self.assertNotIn("'C", [notes for _, notes in found])  # nor is it the opening of the other Allegro
         parted = source("7", ("1", "1", "Adagio", "g", "'A"), ("1", "2", "Allegro", "g", "'C"))  # two openings of one movement
         self.assertEqual(set(self.found([movements[0], later[1], later[2]], parted)), {("1", "'A"), ("p", "'A")})
+        two = [{"mbid": str(i), "name": name, "part": name, "number": i} for i, name in enumerate(["Adagio cantabile - Allegro ma non troppo", "Allegro vivace"], 1)]
+        for tempo, notes in (("Allegro ma non troppo", {"'A"}), ("Allegro vivace", {"'A", "'C"})):  # as many as we have, but not the same ones
+            both = source("7", ("1", "1", "Adagio cantabile", "g", "'A"), ("1", "2", tempo, "g", "'C"))
+            self.assertEqual({found for _, found in self.found(two, both)}, notes)
         alone = {"mbid": "p", "name": "Partita, BWV 7/2: Adagio - Allegro", "key": "G minor"}
         group = source("7", ("1", "1", "", "g", "'A"), ("1", "2", "Allegro", "g", "'C"))
         self.assertEqual(self.found([], group, piece=alone, numbers={("BWV", "7", "2")}), [])

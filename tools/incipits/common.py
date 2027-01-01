@@ -26,7 +26,7 @@ _WOO = re.compile(r"WoO\.?\s*(\d+)(?:\s*(?:[/,.]|no\.)\s*(\d+))?", re.IGNORECASE
 _OTHER = re.compile(r"(K|BWV|D|MWV|RV|B|S|WN|TH|BB|M|L)\.?\s*((?:Anh\.?\s*)?[A-Z]{0,2}\s*\d+(?:\s?[a-z])?)(?:/(\d+))?")
 # Catalogues with groups ("Hob. III:79", "TWV 55:G10"), letters or other signs before the last number ("Wq. 62 no. 1", "Wq 118,2").
 _MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J", "FWV", "CFF", "WAB", "TrV", "ČW", "C")
-_IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
+_IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,3}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
 _CODE = re.compile(rf"({'|'.join(sorted(_MORE, key=len, reverse=True))}|BWV|MWV|RV|WN|TH|BB|[KDBSML])(?![A-Za-z])\.?\s*(.+)")
 
 # In a title, where the shim may have read only "Wq. 65" of "Wq. 65 no. 7": code, number, and what may be a part of it.
@@ -76,10 +76,11 @@ def work_numbers(work: dict[str, Any]) -> set[Number]:
                 out.add(number)
     for code, text, part in _NAMED.findall(work.get("name") or ""):
         if whole := catalogue(code, text):
-            if part and len(part) < 3:  # also one that can't be read, "56/2a", is not all of Wq 56
+            if part and not (part.isdigit() and len(part) > 2):  # also one that can't be read, "56/2a", is not all of Wq 56
                 out.discard(whole)
                 out.add(catalogue(code, f"{text}/{part}") or whole[:2] + (part,))
-            else:  # "HWV 331/316" has two numbers
+            else:  # "HWV 331/316" has two numbers, and not a part 316
+                out.discard(catalogue(code, f"{text}/{part}"))
                 out |= {whole, catalogue(code, part) or whole}
     # "Wq 65" and "TWV 55" are whole groups if there is a "Wq 65 no. 7" or "TWV 55:G10" too
     return {(c, n, p) for c, n, p in out if p or not any(c == d and (n == m and q or m.startswith(f"{n}:")) for d, m, q in out)}
