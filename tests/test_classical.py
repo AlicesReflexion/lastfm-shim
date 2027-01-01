@@ -229,6 +229,23 @@ class VersionTests(unittest.TestCase):
         self.assertEqual({i: (e["variantof"], e["listed"]) for i, e in self.c.read().items()},
                          {"v1": ("v3", False), "v2": ("v3", False), "v3": ("", True)})
 
+    def test_movement_shared_by_versions(self):
+        old = self.c.add("old", "Sonate, BWV 1019.1", numbers=[("BWV", "BWV 1019.1")])
+        new = self.c.add("new", "Sonate, BWV 1019.3", numbers=[("BWV", "BWV 1019.3"), ("BWV", "BWV 1019")],
+                         origins=[{"type": "other version", "id": "old", "title": ""}])
+        first, = self.c.parts(old, "Sonate, BWV 1019: I. Allegro")
+        self.c.add("new.2", "Sonate, BWV 1019: II. Largo", new)["parents"][0]["order"] = 2
+        first["parents"].append(link(new, order=1))
+        found = self.c.read()
+        self.assertEqual([(i, found[i]["position"], found[i]["variant"]) for i in found if found[i]["parent"] == "new"],
+                         [("old.1", 1, ""), ("new.2", 2, "")])
+
+    def test_version_with_a_subtitle(self):
+        self.c.add("a", "Cantata, BWV 23", numbers=[("BWV", "BWV 23")], type="Cantata")
+        self.c.add("b", "Cantata, BWV 23.1: Du wahrer Gott", numbers=[("BWV", "BWV 23.1")], type="Cantata",
+                   origins=[{"type": "other version", "id": "a", "title": ""}])
+        self.assertEqual([i for i, e in self.c.read().items() if e["listed"]], ["a"])
+
     def test_single_piece_that_became_a_movement(self):
         mass = self.c.add("mass", "Messe F-Dur, BWV 233", numbers=[("BWV", "BWV 233")], type="Mass")
         kyrie, _ = self.c.parts(mass, "Messe F-Dur, BWV 233: I. Kyrie", "Messe F-Dur, BWV 233: II. Gloria")
@@ -250,9 +267,10 @@ class VersionTests(unittest.TestCase):
                      "The Creatures of Prometheus, op. 43: III. Finale")
         self.c.add("x", "Die Geschöpfe des Prometheus, op. 43: Act II. Pastorale")
         self.c.add("y", "Die Geschöpfe des Prometheus, op. 43: Act II. Finale")
+        self.c.add("z", "The Creatures of Prometheus, op. 43: Act II. Finale")
         found = self.c.read()
         self.assertEqual((found["x"]["parent"], found["x"]["placed"], found["x"]["variant"]), ("b", "title", ""))
-        self.assertEqual(found["y"]["variantof"], "b.3")
+        self.assertEqual((found["y"]["variantof"], found["z"]["variantof"]), ("b.3", "b.3"))
 
     def test_numbered_work_with_an_arranger(self):
         taneyev = [{"id": OTHER, "name": OTHER}]

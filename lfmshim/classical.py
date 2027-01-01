@@ -119,10 +119,12 @@ class Works:
             if found:
                 self.origin[work_id] = found
         self._group_versions()
+        self._move_to_main()
         own = [w for w in self.works if not self.parent.get(w) and w not in self.origin]
         self.catalogued = 3 * sum(w in self.numbers for w in own) > len(own)  # whether most works have a number
         self.loose: set[str] = set()  # movements of something that is not clear
         self._place_strays()
+        self._move_to_main()
         self._finish_origins()
 
     def _is_by(self, work: dict[str, Any], role: str) -> bool:
@@ -349,10 +351,22 @@ class Works:
                            default="")
                 self.origin.update((w, (VERSION, main)) for w in same if w != main)
 
+    def _move_to_main(self) -> None:
+        """A part of several versions belongs to the main one, as far as MusicBrainz links it there."""
+        for work_id, old in list(self.parent.items()):
+            main = self.origin.get(old, ("", ""))[1]
+            links = [link for link in self.works[work_id].get("parents") or [] if link["id"] == main]
+            if main and links and self.kind[main] == self.kind[old] and not self._is_above(work_id, main):
+                self.parts[old].remove(work_id)
+                self.parent[work_id], self.link[work_id] = main, min(links, key=lambda link: link["order"] is None)
+                self.parts[main].append(work_id)
+                self.parts[main].sort(key=self._part_order)
+
     def _is_movement(self, work_id: str) -> bool:
         """Also for one that is not linked to its piece: "Die Kunst der Fuge, BWV 1080: Contrapunctus a 4"."""
         return self.kind[work_id] == MOVEMENT or bool(
-            self.titles[work_id].rest and work_id not in self.parent and not self.parts.get(work_id))
+            self.titles[work_id].rest and work_id not in self.parent and not self.parts.get(work_id)
+            and self.works[work_id].get("type") not in _WHOLE_TYPES)
 
     def _main_rank(self, work_id: str, versions: set[str]) -> tuple[bool, bool, bool, int]:
         """The main version is a whole one, in a collection, with the plain number, or with its parts listed."""
@@ -555,9 +569,9 @@ class Works:
         _, value, name = movement(self.works[work_id]["title"], [self.works[home]["title"]])
         if name == tidy(self.works[work_id]["title"]):  # the home is named in another language
             _, value, name = movement(title.rest, [])
-            if _ACT.match(title.rest):  # "Act II. Finale" is not the second movement
-                value = 0
         part = self._numbered_part(home, value)
+        if part and _ACT.match(title.rest) and not _ACT.match(self.titles[part].rest):
+            part = ""  # "Act II. Finale" is not the second movement
         if part and not self.parts.get(part):  # "Akt I: Arie ..." is not the act
             return part
         wanted, quoted = _title_key(name), [_title_key(q) for q in _QUOTED.findall(name)]
@@ -705,9 +719,9 @@ class Works:
         status = self.status(work_id)
         # Famous composers have many stray entries ("Gute Nacht", "Toccata"), but their works are
         # catalogued. Of others MusicBrainz often knows no more than the name.
+        linked = sum(self.link[p]["as"] != "title" for p in self.parts.get(work_id, ()))
         evidence = bool(self.numbers.get(work_id) or opus or title.codes or begin or fact or parent
-                        or sum(self.link[p]["as"] != "title" for p in self.parts.get(work_id, ())) > 1
-                        or not self.catalogued)
+                        or linked > 1 or not self.catalogued)
         return {
             "mbid": work_id, "name": work["title"], "note": work.get("note") or "", "english": work.get("english") or "",
             "kind": kind, "parent": parent, "position": self.parts[parent].index(work_id) + 1 if parent and not placed else 0, "placed": placed,
@@ -725,7 +739,7 @@ class Works:
             "wikidata": fact.get("id") or "", "sources": {k: v for k, v in source.items() if v},
             "listed": kind != MOVEMENT and not variant and evidence and work_id not in self.loose and (
                 # Mozart's Mass in C minor is a fragment too, but one with six movements.
-                not status or status == ["fragment"] and len(self.parts.get(work_id, ())) > 1),
+                not status or status == ["fragment"] and linked > 1),
         }
 
     def _people(self, work: dict[str, Any], role: str) -> list[dict[str, str]]:
