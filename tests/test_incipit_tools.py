@@ -149,6 +149,14 @@ class RismTest(unittest.TestCase):
         record["031"][1]["n"] = "xFC"  # the trumpet in D has none
         self.assertEqual(self.found([], record, piece={"mbid": "p", "name": "Chorus"}), [("p", "'B")])
 
+    def test_a_line_by_hand_may_have_any_signature(self):  # Bach has canons with the flats at each note
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "records.jsonl"
+            path.write_text(json.dumps(source("7", ("1", "1", "", "g", "'A"), ("1", "3", "", "D", "'B"))), "utf8")
+            database = rism.Rism(path)
+        self.assertTrue(database.at("s1", 3).notation.endswith("'B"))
+        self.assertIsNone(database.at("s1", 2))
+
     def test_knows_a_wrong_key_signature(self):
         self.assertEqual([rism.clashes(signature, "C minor") for signature in ("bBEA", "bBE", "", "xF")], [False, False, True, True])
         self.assertEqual([rism.clashes(signature, "A major") for signature in ("xFCG", "xFC", "bB")], [False, False, True])

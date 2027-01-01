@@ -245,12 +245,12 @@ class Rism:
         """What a source has at a place, 1 for its first movement."""
         source = self.by_id.get(source_id)
         voices = dict(source.places()).get(place, []) if source else []
-        return next((opening for _, opening in self._voices("", source, voices, 0)), None) if source else None
+        return next((opening for _, opening in self._voices("", source, voices, 0, by_hand=True)), None) if source else None
 
     @staticmethod
-    def _voices(mbid: str, source: Source, voices: list[dict[str, str]], fit: int) -> Iterator[tuple[str, Opening]]:
+    def _voices(mbid: str, source: Source, voices: list[dict[str, str]], fit: int, by_hand: bool = False) -> Iterator[tuple[str, Opening]]:
         for voice in voices:
-            if (notation := code(voice)) and not clashes(voice.get("n", ""), key(voice.get("r"))):
+            if (notation := code(voice)) and (by_hand or not clashes(voice.get("n", ""), key(voice.get("r")))):
                 name = voice.get("m", "")
                 yield mbid, Opening(source.id, f"https://rism.online/{source.id}", LICENSE, "pae", notation, voice=name,
                                     rank=source.rank, fits=2 * fit + bool(LEADING.match(name)),
