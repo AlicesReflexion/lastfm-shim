@@ -108,6 +108,11 @@ openscore-orchestra	data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1
 openscore-orchestra	data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1049/1/Bach_BWV.1049_1_melody.mxl	1		melody	57c383db-3c74-3176-9e55-9eb70eb13fea	Brandenburgisches Konzert Nr. 4 G-Dur, BWV 1049: I. Allegro
 openscore-orchestra	data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1049/2/Bach_BWV.1049_2_melody.mxl	1		melody	4ab9c06b-8dbb-3e78-ab7f-d693270ebf71	Brandenburgisches Konzert Nr. 4 G-Dur, BWV 1049: II. Andante
 openscore-orchestra	data/Bach,_Johann_Sebastian/Brandenburg_Concerto_No.4,_BWV.1049/3/Bach_BWV.1049_3_melody.mxl	1		melody	c7c5e963-30eb-3ac7-9f78-2a77a598e52e	Brandenburgisches Konzert Nr. 4 G-Dur, BWV 1049: III. Presto
+openscore-orchestra	data/Beach,_Amy/Symphony_in_E_minor_(Gaelic),_Op.32/1/Beach_Op.32_1_melody.mxl	1		melody	00d2bc97-f560-452b-b082-1d848713a86b	Symphony in E minor, op. 32 "Gaelic"
+openscore-orchestra	data/Beach,_Amy/Symphony_in_E_minor_(Gaelic),_Op.32/1/Beach_Op.32_1_melody.mxl	1		melody	111730f2-765e-3f5c-8dc8-0cc4e9123f3b	Symphony in E minor, op. 32 "Gaelic": I. Allegro con fuoco
+openscore-orchestra	data/Beach,_Amy/Symphony_in_E_minor_(Gaelic),_Op.32/2/Beach_Op.32_2_melody.mxl	1		melody	3c30a149-c42b-325e-8d89-e5a238c2b207	Symphony in E minor, op. 32 "Gaelic": II. Alla siciliana - Allegro vivace
+openscore-orchestra	data/Beach,_Amy/Symphony_in_E_minor_(Gaelic),_Op.32/3/Beach_Op.32_3_melody.mxl	1		melody	807392a7-ab3d-3700-8a1e-89fad6a260c9	Symphony in E minor, op. 32 "Gaelic": III. Lento con molto espressione
+openscore-orchestra	data/Beach,_Amy/Symphony_in_E_minor_(Gaelic),_Op.32/4/Beach_Op.32_4_melody.mxl	1		melody	255e422c-d0e6-39cd-8f3e-16a102117945	Symphony in E minor, op. 32 "Gaelic": IV. Allegro di molto
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.1,_Op.21/1/Beethoven_Op.21_1_melody.mxl	1		melody	3c9a74de-88aa-361a-bdea-d200eae8073c	Symphony no. 1 in C major, op. 21
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.1,_Op.21/1/Beethoven_Op.21_1_melody.mxl	1		melody	80297632-7cf5-3dae-b36e-230c87ef8c30	Symphony no. 1 in C major, op. 21: I. Adagio molto – Allegro con brio
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.1,_Op.21/2/Beethoven_Op.21_2_melody.mxl	1		melody	e14b863a-b725-341c-88c8-8464f2e817ce	Symphony no. 1 in C major, op. 21: II. Andante cantabile con moto
@@ -154,6 +159,7 @@ openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/1/Beethoven
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/2/Beethoven_Op.125_2_melody.mxl	1		melody	87f3a5a6-fb92-381b-892b-5fc50ed0f2c1	Symphony no. 9 in D minor, op. 125 “Choral”: II. Scherzo. Molto vivace – Presto
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/3/Beethoven_Op.125_3_melody.mxl	1		melody	4ebf3fc1-4dd4-361b-a441-bf1dc9421e34	Symphony no. 9 in D minor, op. 125 “Choral”: III. Adagio molto e cantabile – Andante moderato – Tempo I – Andante moderato – Adagio – Lo stesso tempo
 openscore-orchestra	data/Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/4/Beethoven_Op.125_4_melody.mxl	1		melody	3761b925-82b2-3a61-9581-57751dee2e9e	Symphony no. 9 in D minor, op. 125 “Choral”: IV. Finale. Presto – Allegro assai
+openscore-orchestra	data/Boulanger,_Lili/D'un_matin_de_printemps/D'un_matin_de_printemps_melody.mxl	1		melody	23c032c2-63b3-3992-92cb-601d61b1ed3a	D’un matin de printemps
 openscore-orchestra	data/Brahms,_Johannes/Ein_Deutsches_Requiem,_Op.45/1/Brahms_Op.45_1_melody.mxl	1		melody	362813da-c202-4c15-86af-5dcea05242de	Ein deutsches Requiem, op. 45
 openscore-orchestra	data/Brahms,_Johannes/Ein_Deutsches_Requiem,_Op.45/1/Brahms_Op.45_1_melody.mxl	1		melody	bf06d01e-dc3d-39a1-a1fa-0e1ed3110977	Ein deutsches Requiem, op. 45: I. “Selig sind, die da Leid tragen” (Chor)
 openscore-orchestra	data/Brahms,_Johannes/Symphony_No.1,_Op.68/1/Brahms_Op.68_1_melody.mxl	1		melody	c1b0e8a2-2461-4d48-9a89-f4e6d624d342	Sinfonie Nr. 1 c-Moll, op. 68
@@ -2379,6 +2385,27 @@ dcml/cpe_bach_keyboard	MS3/wq57n06a.mscx	1			22b8fdea-d7dc-4de0-a8d1-458caabb88f
 dcml/cpe_bach_keyboard	MS3/wq57n06b.mscx	1			74e15639-2300-44e6-af46-1ae02e508c32	Sonata in F minor, Wq. 57 no. 6: II. Andante
 dcml/cpe_bach_keyboard	MS3/wq57n06c.mscx	1			0af2ab1e-5c48-4a1f-ab70-4346b783375e	Sonata in F minor, Wq. 57 no. 6: III. Andantino grazioso
 dcml/rachmaninoff_piano	MS3/op42_01a.mscx	1			7824ca2a-1d47-4363-afbd-ea9e8490b23e	Variations on a Theme of Corelli, op. 42
+dcml/medtner_tales	MS3/op08n01.mscx	1			0cdc7080-06b8-33d4-b2d4-ca69de7e52c6	2 Fairy Tales, op. 8: No. 1. Andantino
+dcml/medtner_tales	MS3/op14n01.mscx	1			6ac801bb-1a06-4132-9bd3-34df61228178	2 Fairy Tales, op. 14: No. 1 in F minor "Ophelia's Song"
+dcml/medtner_tales	MS3/op26n01.mscx	1			171c2637-5223-483b-b8d0-3f0b278fa52d	4 Fairy Tales, op. 26: No. 1
+dcml/medtner_tales	MS3/op26n02.mscx	1			b33e597e-e46d-40f2-9102-373e463f1e57	4 Fairy Tales, op. 26: No. 2
+dcml/medtner_tales	MS3/op26n03.mscx	1			0aedcb04-0ce4-42a2-880a-10b38107fe97	4 Fairy Tales, op. 26: No. 3 in F minor
+dcml/medtner_tales	MS3/op26n04.mscx	1			d7ba72ee-b12b-4f51-ad33-1244a3fe7e6c	4 Fairy Tales, op. 26: No. 4
+dcml/medtner_tales	MS3/op34n01.mscx	1			cc3bb2e9-a1fc-4cbd-835a-d4bfc780544a	4 Fairy Tales, op. 34: No. 1
+dcml/medtner_tales	MS3/op34n02.mscx	1			670401ae-c1e4-42d0-a7e7-edcffa3c870d	4 Fairy Tales, op. 34: No. 2 in E minor
+dcml/medtner_tales	MS3/op34n03.mscx	1			466c64f2-48ad-46e2-b929-18fab49c1f2e	4 Fairy Tales, op. 34: No. 3 in A minor
+dcml/medtner_tales	MS3/op34n04.mscx	1			9c6fba67-7ee7-4cb4-a4af-087d6a0575b8	4 Fairy Tales, op. 34: No. 4
+dcml/medtner_tales	MS3/op35n01.mscx	1			76ee19a7-b081-49c6-b929-291c50365469	4 Fairy Tales, op. 35: No. 1
+dcml/medtner_tales	MS3/op35n02.mscx	1			0a5fca24-839f-4469-9f7a-cfc78c862720	4 Fairy Tales, op. 35: No. 2
+dcml/medtner_tales	MS3/op35n03.mscx	1			be71823c-d719-430b-b54d-2780f372b7db	4 Fairy Tales, op. 35: No. 3
+dcml/medtner_tales	MS3/op35n04.mscx	1			63543c3e-482b-4551-aba4-f6a99e5a2c5f	4 Fairy Tales, op. 35: No. 4 in C-sharp minor
+dcml/medtner_tales	MS3/op42n01.mscx	1			e4ee44ee-52d2-46a1-8501-6ec3184169cc	3 Fairy Tales, op. 42: No. 1 in F minor "Russian Tale"
+dcml/medtner_tales	MS3/op42n02.mscx	1			dc78a503-ec29-4aaa-8e7f-c2c4c7e21a8b	3 Fairy Tales, op. 42: No. 2
+dcml/medtner_tales	MS3/op42n03.mscx	1			4e7cf35a-aa74-44b4-a735-817f72067727	3 Fairy Tales, op. 42: No. 3
+dcml/medtner_tales	MS3/op48n01.mscx	1			3ab38f14-1dcb-421c-b2f1-8922eccfaa51	2 Fairy Tales, op. 48: No. 1. Dancing
+dcml/medtner_tales	MS3/op48n02.mscx	1			34dbe089-d845-48ed-a1cf-18f80700b987	2 Fairy Tales, op. 48: No. 2. Tale of the Elves
+dcml/wagner_overtures	MS3/WWV090_Tristan_01_Vorspiel-Prelude_Ricordi1888Floridia.mscx	1		piano arrangement	52836ec3-2272-37cd-a4af-20ab3bf56b88	Tristan und Isolde, WWV 90: Akt I, Vorspiel
+dcml/wagner_overtures	MS3/WWV096-Meistersinger_01_Vorspiel-Prelude_SchottKleinmichel.mscx	1		piano arrangement	6b198406-4fbf-3d61-82db-0b7ef195a7fe	Die Meistersinger von Nürnberg, WWV 96: Vorspiel
 dcml/jc_bach_sonatas	MS3/wa01op05no1a_Allegretto.mscx	1			367723f9-aa27-4ce7-a4fe-07670894b3e5	Sonata I in B-flat major, op. 5 no. 1, W: A 1
 dcml/jc_bach_sonatas	MS3/wa01op05no1a_Allegretto.mscx	1			89edcc1a-3519-40d1-a49d-42b82435fff5	Sonata I in B-flat major, op. 5 no. 1, W: A 1: I. Allegretto
 dcml/jc_bach_sonatas	MS3/wa01op05no1b_Tempo_di_Minuetto.mscx	1			52888da6-abdd-4696-bb8a-37d38a113d37	Sonata I in B-flat major, op. 5 no. 1, W: A 1: II. Tempo di minuetto
@@ -2419,8 +2446,6 @@ dcml/wf_bach_sonatas	MS3/F001_n08a.mscx	1			8f270b10-d2b6-414b-a678-e2245bc076b3
 dcml/wf_bach_sonatas	MS3/F001_n08a.mscx	1			4cf167ee-4601-4d07-b963-26eccca7eaf8	Sonata no. 8 in C major, F. 1: I. Allegro
 dcml/wf_bach_sonatas	MS3/F001_n08b.mscx	1			fd2561b4-869d-4af2-be4f-54ca4653a5f2	Sonata no. 8 in C major, F. 1: II. Minuetto I + II
 dcml/wf_bach_sonatas	MS3/F001_n08c.mscx	1			32703d10-01ac-4e5d-bd9e-0b322e043f5d	Sonata no. 8 in C major, F. 1: III. Vivace
-dcml/wf_bach_sonatas	MS3/F002_n07a.mscx	1			7a60162d-e46a-4408-8ed6-2c684b0d8a9e	Sonate in C-Dur, F. 2
-dcml/wf_bach_sonatas	MS3/F002_n07a.mscx	1			90fefc58-8ebe-46e1-bae8-a3cd54e3f138	Sonate in C-Dur, F. 2: I. Allegro
 dcml/wf_bach_sonatas	MS3/F002_n07b.mscx	1			3ff1582c-3fea-4296-b4b3-6d339be9eae3	Sonate in C-Dur, F. 2: II. Grave
 dcml/wf_bach_sonatas	MS3/F002_n07c.mscx	1			d4a16857-8e9c-4552-9728-ff11a4f40d1d	Sonate in C-Dur, F. 2: III. Presto
 dcml/wf_bach_sonatas	MS3/F003_n04a.mscx	1			0071d70b-d27a-4463-aefc-ceb3f97e6bf6	Sonate in D-Dur, F. 3
@@ -2498,12 +2523,233 @@ dcml/pergolesi_stabat_mater	MS3/10. Fac ut portem Christi mortem.mscx	1			5d6bb3
 dcml/pergolesi_stabat_mater	MS3/11. Inflammatus et accensus.mscx	1			414db441-2f7a-3c5b-aef8-de985138e5d4	Stabat mater for soprano, alto, strings and basso continuo: XI. Duo: Inflammatus et accensus
 dcml/pergolesi_stabat_mater	MS3/12. Quando corpus morietur.mscx	1			1c4217fc-8940-319b-99e6-2fb170c7f8b0	Stabat mater for soprano, alto, strings and basso continuo: XII. Duo: Quando corpus morietur – Amen
 dcml/schumann_liederkreis	MS3/op39n09.mscx	1			b4ecf55d-9dd7-339c-be09-42ad21978b5b	Liederkreis, op. 39: Nr. 9. Wehmut
+dcml/couperin_concerts	MS3/c01n01_prelude.mscx	1			e5d53700-d304-4c0f-9de1-6cbf00028daa	Concerts Royaux, Premier concert
+dcml/couperin_concerts	MS3/c01n01_prelude.mscx	1			6fb88d73-23a5-4d34-96c2-dd833e10211c	Concerts Royaux, Premier concert: Prélude
+dcml/couperin_concerts	MS3/c01n02_allemande.mscx	1			8ee9d9ed-a869-443a-bb31-df42bce7980f	Concerts Royaux, Premier concert: Allemande
+dcml/couperin_concerts	MS3/c01n03_sarabande.mscx	1			05272192-62fe-4a8d-a35c-26bf879e5413	Concerts Royaux, Premier concert: Sarabande
+dcml/couperin_concerts	MS3/c01n04_gavotte.mscx	1			ad63bad7-7332-4fbb-a857-0209b08a006d	Concerts Royaux, Premier concert: Gavotte
+dcml/couperin_concerts	MS3/c01n05_gigue.mscx	1			a15290de-b091-41bd-b1a7-ec38adf8d9f9	Concerts Royaux, Premier concert: Gigue
+dcml/couperin_concerts	MS3/c01n06_menuet_en_trio.mscx	1			a9204ba5-ea41-4786-8822-711caac0b4cc	Concerts Royaux, Premier concert: Menuet en trio
+dcml/couperin_concerts	MS3/c02n01_prelude.mscx	1			dc6aaa8d-7f9b-46e6-b458-390373f86828	Concerts Royaux, Deuxième concert
+dcml/couperin_concerts	MS3/c02n01_prelude.mscx	1			5505d079-4c46-4fdf-a76d-5c370ffb356c	Concerts Royaux, Deuxième concert: Prélude
+dcml/couperin_concerts	MS3/c02n02_allemande_fuguee.mscx	1			d596e81d-9e27-4679-92cd-ab4fecc4ba70	Concerts Royaux, Deuxième concert: Allemande fuguée
+dcml/couperin_concerts	MS3/c02n03_air_tendre.mscx	1			ea7cb18a-d661-42fc-b3f9-8a360e919bce	Concerts Royaux, Deuxième concert: Air tendre
+dcml/couperin_concerts	MS3/c02n04_air_contrefugue.mscx	1			fe383fd3-2be4-47f0-8772-72b946ca73e6	Concerts Royaux, Deuxième concert: Air contrefugué
+dcml/couperin_concerts	MS3/c02n05_echos.mscx	1			702f846a-51f4-4778-8cc3-7ebd1764f26e	Concerts Royaux, Deuxième concert: Echos
+dcml/couperin_concerts	MS3/c03n01_prelude.mscx	1			32695f4a-5dca-4321-93ce-96cf94c1c487	Concerts Royaux, Troisième concert
+dcml/couperin_concerts	MS3/c04n01_prelude.mscx	1			dcd38795-cdc0-4d71-9b25-6f0dd32e549a	Concerts Royaux, Quatrième concert
+dcml/couperin_concerts	MS3/c04n01_prelude.mscx	1			d1465b84-ef2f-444b-a121-2ab7bcd32309	Concerts Royaux, Quatrième concert: Prélude
+dcml/couperin_concerts	MS3/c04n02_allemande.mscx	1			32c6ab66-3c6f-450b-a876-60f8e6a497df	Concerts Royaux, Quatrième concert: Allemande
+dcml/couperin_concerts	MS3/c04n03_courante_francoise.mscx	1			98e14edc-7ef9-41a7-bec4-178827310350	Concerts Royaux, Quatrième concert: Courante françoise
+dcml/couperin_concerts	MS3/c04n04_courante_a_litalienne.mscx	1			92be2b4d-3836-4e89-86ff-caf2502af95b	Concerts Royaux, Quatrième concert: Courante à l'italiéne
+dcml/couperin_concerts	MS3/c04n05_sarabande.mscx	1			28b994e8-31e1-4e3f-8eba-050fb714abdb	Concerts Royaux, Quatrième concert: Sarabande
+dcml/couperin_concerts	MS3/c04n06_rigaudon.mscx	1			f7c31256-3ac7-4b5e-a5cc-678ea052463b	Concerts Royaux, Quatrième concert: Rigaudon
+dcml/couperin_concerts	MS3/c04n07_forlane.mscx	1			45a23d35-cd72-4ddf-bd75-fd95f0dd9766	Concerts Royaux, Quatrième concert: Forlane
+dcml/couperin_concerts	MS3/c05n01_prelude.mscx	1			92ab4d1f-ad51-48fb-92c3-afc8a3da4b13	Les gouts réunis: Cinquième Concert
+dcml/couperin_concerts	MS3/c05n01_prelude.mscx	1			736b59bb-0688-4b93-aba8-46393057a24a	Les gouts réunis: Cinquième Concert: I. Prelude
+dcml/couperin_concerts	MS3/c05n02_allemande.mscx	1			92e8c238-bf11-47ec-8cf8-a755390d4339	Les gouts réunis: Cinquième Concert: II. Allemande
+dcml/couperin_concerts	MS3/c05n03_sarabande.mscx	1			610a7c0c-5eab-4f45-8c0d-27ef2dd64ae6	Les gouts réunis: Cinquième Concert: III. Sarabande
+dcml/couperin_concerts	MS3/c05n04_gavote.mscx	1			6aa623b5-2638-41eb-8255-c4d2a418a303	Les gouts réunis: Cinquième Concert: IV. Gavote
+dcml/couperin_concerts	MS3/c05n05_musete.mscx	1			0b679772-b19d-4435-9865-443a0651b828	Les gouts réunis: Cinquième Concert: V. Muséte
+dcml/couperin_concerts	MS3/c06n01_grave.mscx	1			b571b8e4-de38-4ca1-bb6d-aa8324c83665	Les goûts-réunis: Sixième Concert
+dcml/couperin_concerts	MS3/c06n01_grave.mscx	1			b50c9103-2ead-44c3-ae97-aa430725ad63	Les goûts-réunis, Sixième Concert: I. Gravement et mesure
+dcml/couperin_concerts	MS3/c06n02_allemande.mscx	1			54aa0551-54dd-49eb-bd10-ca9ffb480218	Les goûts-réunis, Sixième Concert: II. Allemande
+dcml/couperin_concerts	MS3/c06n03_sarabande.mscx	1			32419589-3670-49d0-8765-a3a489d4cbb0	Les goûts-réunis, Sixième Concert: III. Sarabande
+dcml/couperin_concerts	MS3/c06n04_air_diable.mscx	1			1ab013b8-86e8-45ef-8042-31827519cd99	Les goûts-réunis, Sixième Concert: IV. Air de Diable
+dcml/couperin_concerts	MS3/c06n05_siciliene.mscx	1			35040323-3bd0-497d-9fa2-e818084490f4	Les goûts-réunis, Sixième Concert: V. Siciliéne
+dcml/couperin_concerts	MS3/c07n01_grave.mscx	1			8ff2d4fb-0f09-444d-b238-338496c52785	Les goûts-réunis: Septième Concert
+dcml/couperin_concerts	MS3/c07n01_grave.mscx	1			0c042566-72a6-4b53-ac3d-3e6e2f94f522	Les goûts-réunis, Septième Concert: I. Gravement et gracieusement
+dcml/couperin_concerts	MS3/c07n02_allemande.mscx	1			a8439a00-d25d-4038-9fcd-867a736e6718	Les goûts-réunis, Septième Concert: II. Allemande
+dcml/couperin_concerts	MS3/c07n03_sarabande.mscx	1			a4b1f484-f6c8-4bcb-9b94-724d9c1c14c1	Les goûts-réunis, Septième Concert: III. Sarabande
+dcml/couperin_concerts	MS3/c07n04_fuguete.mscx	1			3ee3e9fa-989c-47dd-aa6a-a6556175e4ec	Les goûts-réunis, Septième Concert: IV. Fuguéte
+dcml/couperin_concerts	MS3/c07n05_gavote.mscx	1			ecd58d80-f5a3-4d8e-9d9a-afa89754f732	Les goûts-réunis, Septième Concert: V. Gavote
+dcml/couperin_concerts	MS3/c07n06_siciliene.mscx	1			2538c4cc-5428-4a67-a0ce-b792b73ac733	Les goûts-réunis, Septième Concert: VI. Siciliéne
+dcml/couperin_concerts	MS3/c08n01_ouverture.mscx	1			2dd7f45f-6ccb-42d1-bfc1-e62e600fcd64	Les goûts-réunis: Huitième Concert
+dcml/couperin_concerts	MS3/c09n01_charme.mscx	1			a57334c2-03cf-4cce-9df8-69b4afc96b34	Les goûts-réunis: Neuvième Concert
+dcml/couperin_concerts	MS3/c09n01_charme.mscx	1			80feaef0-aa35-4539-9aef-f51d173a61fc	Les goûts-réunis: Neuvième Concert: I. Le charmé
+dcml/couperin_concerts	MS3/c09n02_lenjouement.mscx	1			89e1b54f-7090-4b51-bcff-1e006892b0f0	Les goûts-réunis: Neuvième Concert: II. L'enjoüement
+dcml/couperin_concerts	MS3/c09n03_graces.mscx	1			73e27a37-13eb-4fc8-9964-ffe71ff3cc53	Les goûts-réunis: Neuvième Concert: III. Les graces
+dcml/couperin_concerts	MS3/c09n04_Lejene.mscx	1			8724291f-1dd3-4278-9155-e02fd699daea	Les goûts-réunis: Neuvième Concert: IV. Le je-ne Scay-quoy
+dcml/couperin_concerts	MS3/c09n05_vivacite.mscx	1			24ebb5c3-3f50-4e0b-9cdb-cd50985f01c1	Les goûts-réunis: Neuvième Concert: V. La vivacité
+dcml/couperin_concerts	MS3/c09n06_Sarabande.mscx	1			b19192ac-ed81-448e-b8c6-491721ac40d1	Les goûts-réunis: Neuvième Concert: VI. La noble fierté
+dcml/couperin_concerts	MS3/c09n07_douceur.mscx	1			fc9eb85b-479a-4384-b9e6-609a9aa4aaad	Les goûts-réunis: Neuvième Concert: VII. La douceur
+dcml/couperin_concerts	MS3/c09n08_caetera.mscx	1			d1dca87c-370e-481f-b10d-7d59b1104cc4	Les goûts-réunis: Neuvième Concert: VIII. L' et Coetera
+dcml/couperin_concerts	MS3/c10n01_gravement.mscx	1			0ae9dfd8-d9a1-47d9-8bfd-216e1ef7d2c5	Les goûts-réunis: Dixième Concert
+dcml/couperin_concerts	MS3/c11n01_majestueusement.mscx	1			9de97c11-6b4e-4b6d-a218-9d9879f76cbc	Les goûts-réunis: Onzième Concert
+dcml/couperin_concerts	MS3/c12n01_pointe.mscx	1			fe784a09-a64b-4a23-968f-7bb7f7b9619f	Les goûts-réunis: Douzième Concert
+dcml/couperin_concerts	MS3/c13n01_unisson.mscx	1			74349b6d-b399-4abf-b642-d98522a11159	Les goûts-réunis: Treizième Concert
+dcml/couperin_concerts	MS3/c13n01_unisson.mscx	1			7dc0249d-2e2b-3af4-974e-803d10bf21ed	Les Goûts-réunis: Treizième Concert in G major: I. Prélude
+dcml/couperin_concerts	MS3/c13n02_air.mscx	1			79a01ca6-596c-3cd9-b75e-27c37784ffcd	Les Goûts-réunis: Treizième Concert in G major: II. Air
+dcml/couperin_concerts	MS3/c13n03_sarabande.mscx	1			9a615dcb-5b24-36a2-95d0-05dfd5a2c2e3	Les Goûts-réunis: Treizième Concert in G major: III. Sarabande
+dcml/couperin_concerts	MS3/c13n04_chaconne.mscx	1			c13bff4e-5eeb-3074-a4e9-9df4c4f67f10	Les Goûts-réunis: Treizième Concert in G major: IV. Chaconne légère
+dcml/couperin_concerts	MS3/c14n01_gravement.mscx	1			1b3edbac-de0a-4d69-b58c-b9ca3242a27f	Les goûts-réunis: Quatorzième Concert
+dcml/couperin_concerts	MS3/c14n01_gravement.mscx	1			e57444df-cd4a-4985-8924-f236691ecbb6	Les goûts-réunis, Quatorzième Concert: I. Gravement
+dcml/couperin_concerts	MS3/c14n02_allemande.mscx	1			46a870c1-1288-40e0-a878-5c5f5558c4fe	Les goûts-réunis, Quatorzième Concert: II. Allemande
+dcml/couperin_concerts	MS3/c14n03_sarabande.mscx	1			456fc2f6-0258-4ef8-a51d-e4fde92a3a31	Les goûts-réunis, Quatorzième Concert: III. Sarabande
+dcml/couperin_concerts	MS3/c14n04_fuguete.mscx	1			667d2899-2d08-48c0-9f0c-a2b905b1dec0	Les goûts-réunis, Quatorzième Concert: IV. Fuguéte
+dcml/couperin_concerts	MS3/parnasse_01.mscx	1			c2fa3aae-364f-4b0c-97bc-e740c2dd74cc	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio
+dcml/couperin_concerts	MS3/parnasse_01.mscx	1			17bc3b7e-b51c-40b2-8c9e-eb2a2cd5d4fb	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: I. Corelli, au pied du Parnasse, prie les Muses de le recevoir parmi elles.
+dcml/couperin_concerts	MS3/parnasse_02.mscx	1			1ec21e18-d17d-4029-8035-2088c98de879	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: II. Corelli, charmé de la bonne réception qu'on lui fait au Parnasse, en marque sa joie ! Il continue avec ceux qui l'accompagnent.
+dcml/couperin_concerts	MS3/parnasse_03.mscx	1			8ccc8b1d-3a85-4cfd-9551-109092eb9290	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: III. Corelli, buvant à la source d'Hyppocrène, sa troupe continue.
+dcml/couperin_concerts	MS3/parnasse_04.mscx	1			aafef294-94e0-456f-b36b-360fd3c49050	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: IV. Entousiasme de Corelli causé par les eaux d'Hyppocrène
+dcml/couperin_concerts	MS3/parnasse_05.mscx	1			a5ca6a8f-7b2c-4cbb-a774-a0b6fdeeb1de	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: V. Corelli, après son enthousiasme, s'endort, et sa troupe joue le sommeil suivant très doux.
+dcml/couperin_concerts	MS3/parnasse_06.mscx	1			f67dc695-1c82-4710-a3a4-7dbeb646cbab	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: VI. Les Muses réveillent Corelli, et le placent auprès d'Apollon.
+dcml/couperin_concerts	MS3/parnasse_07.mscx	1			6ae8d6c8-4bb6-4822-8fa8-b3f9f36ceba3	Le Parnasse, ou l'apothéose de Corelli - Grande Sonade en Trio: VII. Remerciement de Corelli.
+dcml/couperin_clavecin	MS3/01_premier_prelude.mscx	1			7395b9eb-5c74-4ca6-8056-40ffd2ef1a08	L’art de toucher le clavecin
+dcml/couperin_clavecin	MS3/01_premier_prelude.mscx	1			6cb4ad23-dbd1-4866-a73e-d58185465b9d	L'art de toucher le clavecin: I. Prelude in C major
+dcml/couperin_clavecin	MS3/02_second_prelude.mscx	1			5a8d962b-450c-45f4-a121-37dcf759051c	L’art de toucher le clavecin: II. Prelude in D minor
+dcml/couperin_clavecin	MS3/03_troisieme_prelude.mscx	1			543870fd-f9e8-4280-ba6c-84b2b3b80d8f	L'art de toucher le clavecin: III. Prelude in G minor
+dcml/couperin_clavecin	MS3/04_quatrieme_prelude.mscx	1			2bd3368a-d5a1-4d9f-bbd3-ada94098b92b	L'art de toucher le clavecin: IV. Prelude in F major
+dcml/couperin_clavecin	MS3/05_cinquieme_prelude.mscx	1			e0231f6a-4e4a-4f32-8152-8002ce71d668	L'art de toucher le clavecin: V. Prelude in A major
+dcml/couperin_clavecin	MS3/06_sixieme_prelude.mscx	1			f5184d09-d37c-47b9-8df4-0b689c3956ba	L'art de toucher le clavecin: VI. Prelude in D minor
+dcml/couperin_clavecin	MS3/07_septieme_prelude.mscx	1			363ac620-fdc3-4407-93f6-c0fd1f314352	L'art de toucher le clavecin: VII. Prelude in B-flat major
+dcml/couperin_clavecin	MS3/08_huitieme_prelude.mscx	1			e285d2d1-63c8-4d8a-81fd-f4cc7ea493ed	L'art de toucher le clavecin: VIII. Prelude in E minor
+dcml/couperin_clavecin	MS3/00_allemande.mscx	1			4dbd9bcd-830d-4d4d-bcbf-bb0c2fe0e112	L'art de toucher le clavecin: IX. Allemande
+dcml/frescobaldi_fiori_musicali	MS3/12.01_Toccata_avanti_la_Messa_della_Domenica.mscx	1			4ca22ee2-275b-49cf-9676-03680d71c1ed	Fiori Musicali, Messa della Domenica: Toccata avanti la Messa della Domenica, F 12.01
+dcml/frescobaldi_fiori_musicali	MS3/12.02_Kyrie_della_domenica.mscx	1			b2dda4ec-d61b-428b-a361-77c5191d7bd4	Fiori Musicali, Messa della Domenica: Kyrie della Domenica, F 12.02
+dcml/frescobaldi_fiori_musicali	MS3/12.03_Kyrie,_Tema_A.mscx	1			beaf614a-64cd-4c83-b9a7-495ca0ac013c	Fiori Musicali, Messa della Domenica: Kyrie, F 12.03
+dcml/frescobaldi_fiori_musicali	MS3/12.04_Christe,_Tema_B.mscx	1			6346b073-d576-4307-843a-fe54d80ff116	Fiori Musicali, Messa della Domenica: Christe, F 12.04
+dcml/frescobaldi_fiori_musicali	MS3/12.05_Christe,_Tema_B,_alio_modo.mscx	1			2843547e-68f0-4f9d-8ccc-f9c53b7d9c18	Fiori Musicali, Messa della Domenica: Christe alio modo, F 12.05
+dcml/frescobaldi_fiori_musicali	MS3/12.06_Christe,_Tema_B,_alio_modo_II.mscx	1			d1e6cb07-5cc7-4ab4-a2ee-ac362d88b43a	Fiori Musicali, Messa della Domenica: Christe alio modo, F 12.06
+dcml/frescobaldi_fiori_musicali	MS3/12.07_Christe,_Tema_B,_alio_modo_III.mscx	1			a5ecc5bd-ea8a-4889-859d-22881564ab2f	Fiori Musicali, Messa della Domenica: Christe alio modo, F 12.07
+dcml/frescobaldi_fiori_musicali	MS3/12.08_Kyrie,_Tema_C.mscx	1			d54916ab-690c-45b4-9ded-2fc35bf606f9	Fiori Musicali, Messa della Domenica: Kyrie, F 12.08
+dcml/frescobaldi_fiori_musicali	MS3/12.09_Kyrie,_Tema_D,_alio_modo_I.mscx	1			3199ddbc-1812-4a1e-b34e-5566f458b4f9	Fiori Musicali, Messa della Domenica: Kyrie alio modo, F 12.09
+dcml/frescobaldi_fiori_musicali	MS3/12.10_Kyrie,_Tema_D,_alio_modo_II.mscx	1			70dd9b1d-0fef-4884-9c96-56a1695f6e35	Fiori Musicali, Messa della Domenica: Kyrie alio modo, F 12.10
+dcml/frescobaldi_fiori_musicali	MS3/12.11_Kyrie_ultimo.mscx	1			9a744dca-8306-4512-ba72-c981c3ef40ac	Fiori Musicali, Messa della Domenica: Kyrie ultimo, F 12.11
+dcml/frescobaldi_fiori_musicali	MS3/12.12_Kyrie,_Tema_D,_alio_modo_III.mscx	1			494c8a61-dd7c-45b0-b889-378eabc6f4e1	Fiori Musicali, Messa della Domenica: Kyrie alio modo, F 12.12
+dcml/frescobaldi_fiori_musicali	MS3/12.13_Kyrie,_Tema_D,_alio_modo_IV.mscx	1			06d84212-6bfd-4e48-b46c-417a96fcdf49	Fiori Musicali, Messa della Domenica: Kyrie alio modo, F 12.13
+dcml/frescobaldi_fiori_musicali	MS3/12.14_Canzon_dopo_l’Epistola.mscx	1			d059986a-44a3-4f1b-b6fb-85403fbeb019	Fiori Musicali, Messa della Domenica: Canzon dopo l'Epistola, F 12.14
+dcml/frescobaldi_fiori_musicali	MS3/12.15_Recercar_dopo_il_Credo.mscx	1			098ef1f6-d914-4e99-93cf-6a8ccfc5c34e	Fiori Musicali, Messa della Domenica: Recercar dopo il Credo, F 12.15
+dcml/frescobaldi_fiori_musicali	MS3/12.15_Recercar_dopo_il_Credo.mscx	1			15af680e-7c7e-4626-9059-db429c0db434	Fiori Musicali, Messa della Domenica: Recercar dopo il Credo, F 12.15: I. Recercar
+dcml/frescobaldi_fiori_musicali	MS3/12.16_Toccata_cromaticha_per_l’elevatione.mscx	1			a5e738c7-3ecd-4fd6-85f7-6dc49b24f79d	Fiori Musicali, Messa della Domenica: Toccata cromaticha per l'elevatione, F 12.16
+dcml/frescobaldi_fiori_musicali	MS3/12.17_Canzon_post_il_Comune.mscx	1			0639415c-a4b5-4f91-a5ee-2a36e48f78cb	Fiori Musicali, Messa della Domenica: Canzone post il Comune, F 12.17
+dcml/frescobaldi_fiori_musicali	MS3/12.18_Toccata_avanti_la_Messa_delli_Apostoli.mscx	1			e084e38d-797a-4f7b-8b5b-cf88e618f04e	Fiori Musicali, Messa delli Apostoli: Toccata avanti la Messa delli Apostoli, F 12.18
+dcml/frescobaldi_fiori_musicali	MS3/12.19_Kyrie,_Tema_E_1.mscx	1			e339a474-8b51-4b7f-9088-50b4a2077a04	Fiori Musicali, Messa delli Apostoli: Kyrie delli Apostoli, F 12.19
+dcml/frescobaldi_fiori_musicali	MS3/12.20_Kyrie,_Tema_E_2.mscx	1			819e418a-a671-4659-8674-73daa3cfd31e	Fiori Musicali, Messa delli Apostoli: Kyrie, F 12.20
+dcml/frescobaldi_fiori_musicali	MS3/12.21_Kyrie,_Tema_E_3.mscx	1			59fdeab8-287e-4a19-9927-33cdeb90fe59	Fiori Musicali, Messa delli Apostoli: Kyrie, F 12.21
+dcml/frescobaldi_fiori_musicali	MS3/12.22_Christe,_Tema_F_1.mscx	1			77fb4c32-7a54-49ef-b66f-8bd84aa2b0a5	Fiori Musicali, Messa delli Apostoli: Christe, F 12.22
+dcml/frescobaldi_fiori_musicali	MS3/12.23_Christe,_Tema_F_2.mscx	1			f1596301-3c50-403c-bdf9-1b4122001203	Fiori Musicali, Messa delli Apostoli: Christe, F 12.23
+dcml/frescobaldi_fiori_musicali	MS3/12.24_Kyrie,_Tema_G_1.mscx	1			22ecc62b-f9f2-4788-b3f7-b2bdefb0af41	Fiori Musicali, Messa delli Apostoli: Kyrie, F 12.24
+dcml/frescobaldi_fiori_musicali	MS3/12.25_Kyrie,_Tema_G_2.mscx	1			8414ff8c-d8cf-442c-92bf-67636f40c736	Fiori Musicali, Messa delli Apostoli: Kyrie, F 12.25
+dcml/frescobaldi_fiori_musicali	MS3/12.26_Kyrie,_Tema_H.mscx	1			c976b9cf-ff22-41b7-96e4-b4c13773d251	Fiori Musicali, Messa delli Apostoli: Kyrie, F 12.26
+dcml/frescobaldi_fiori_musicali	MS3/12.27_Canzon_dopo_l'Epistola.mscx	1			d7d60a97-ffa6-423c-93ae-bb73dd798605	Fiori Musicali, Messa delli Apostoli: Canzon dopo l'Epistola, F 12.27
+dcml/frescobaldi_fiori_musicali	MS3/12.28_Toccata_avanti_il_Recercar.mscx	1			06541ad8-e078-4620-b2b6-1bf31c76d621	Fiori Musicali, Messa delli Apostoli: Toccata avanti il Recercar, F 12.28
+dcml/frescobaldi_fiori_musicali	MS3/12.29_Recercar_cromaticho_post_il_Credo.mscx	1			f9b7c4ba-a640-4d1d-b5c8-828173f740af	Fiori Musicali, Messa delli Apostoli: Recercar cromaticho post il Credo, F 12.29
+dcml/frescobaldi_fiori_musicali	MS3/12.30_Alto_recercar.mscx	1			6d10ff6d-356f-477b-9b5e-16593b6418db	Fiori Musicali, Messa delli Apostoli: Altro Recercar, F 12.30
+dcml/frescobaldi_fiori_musicali	MS3/12.31_Toccata_per_l'Elevatione.mscx	1			39a66bcd-c993-4d38-9e3c-1d090ac64754	Fiori Musicali, Messa delli Apostoli: Toccata per l'elevatione, F 12.31
+dcml/frescobaldi_fiori_musicali	MS3/12.32_Recercar_con_obligo_del_Basso_come_appare.mscx	1			aad9f19c-e1c5-42ca-b76a-14e98a83fd86	Fiori Musicali, Messa delli Apostoli: Recercar con obligo del basso come appare, F 12.32
+dcml/frescobaldi_fiori_musicali	MS3/12.33_Canzon_quarti_toni_dopo_il_post_Comune.mscx	1			5d23ad85-1ddb-46f9-8560-39bc311d2321	Fiori Musicali, Messa delli Apostoli: Canzon quarti toni dopo il post Comune, F 12.33
+dcml/frescobaldi_fiori_musicali	MS3/12.34_Toccata_avanti_la_Messa_della_Madonna.mscx	1			62d77de1-f177-480f-a7f4-dde015d7690f	Fiori Musicali, Messa della Madonna: Toccata avanti la Messa della Madonna, F 12.34
+dcml/frescobaldi_fiori_musicali	MS3/12.35_Kyrie,_Tema_I.mscx	1			ab40f086-3c2a-46f6-bc11-0f7b4eb04fcc	Fiori Musicali, Messa della Madonna: Kyrie della Madonna, F 12.35
+dcml/frescobaldi_fiori_musicali	MS3/12.36_Kyrie,_Tema_K.mscx	1			75180d31-a2d1-4229-a695-a51c42286abf	Fiori Musicali, Messa della Madonna: Kyrie, F 12.36
+dcml/frescobaldi_fiori_musicali	MS3/12.37_Christe,_Tema_L.mscx	1			d86cb61e-189c-41c4-8808-dc3d90fa1967	Fiori Musicali, Messa della Madonna: Christe, F 12.37
+dcml/frescobaldi_fiori_musicali	MS3/12.38_Christe,_Tema_M.mscx	1			eb31bb76-bb54-47ff-878d-79751ddbae5a	Fiori Musicali, Messa della Madonna: Christe, F 12.38
+dcml/frescobaldi_fiori_musicali	MS3/12.39_Kyrie,_Tema_N.mscx	1			6e251035-13b4-4619-81c2-7ee1fe76040c	Fiori Musicali, Messa della Madonna: Kyrie, F 12.39
+dcml/frescobaldi_fiori_musicali	MS3/12.40_Kyrie,_Tema_O.mscx	1			e37ac6f0-8af2-47ad-8c5f-13733805a709	Fiori Musicali, Messa della Madonna: Kyrie, F 12.40
+dcml/frescobaldi_fiori_musicali	MS3/12.41_Canzon_dopo_l'Epistola.mscx	1			02abce1f-079a-4f49-a33a-94bb089e0196	Fiori Musicali, Messa della Madonna: Canzon dopo l'Epistola, F 12.41
+dcml/frescobaldi_fiori_musicali	MS3/12.42_Recercar_dopo_il_Credo.mscx	1			3545d2fe-012f-47af-9407-ee41dee41ae4	Fiori Musicali, Messa della Madonna: Recercar dopo il Credo, F 12.42
+dcml/frescobaldi_fiori_musicali	MS3/12.43_Toccata_avanti_il_Recercar.mscx	1			a0e581f3-6fba-4424-95dc-ca773003f29a	Fiori Musicali, Messa della Madonna: Toccata avanti il Recercar, F 12.43
+dcml/frescobaldi_fiori_musicali	MS3/12.44_Recercar_con_obligo_di_cantare_la_quinta_parte_non_senza_toccarla.mscx	1			05c313dd-27b7-48e1-bc05-c0535bd982e2	Fiori Musicali, Messa della Madonna: Recercar con obligo di cantare la quinta parte senza toccarla, F 12.44
+dcml/frescobaldi_fiori_musicali	MS3/12.45_Toccata_per_l'Elevatione.mscx	1			261a9473-b4d4-4f03-86a6-334c8a6d1720	Fiori Musicali, Messa della Madonna: Toccata per l'elevatione, F 12.45
+dcml/frescobaldi_fiori_musicali	MS3/12.46_Bergamasca.mscx	1			c4e8c7f4-1d5b-4883-9254-56f0801c1253	Fiori Musicali, Messa della Madonna: Bergamasca, F 12.46
+dcml/frescobaldi_fiori_musicali	MS3/12.47_Capriccio_sopra_la_Girolmeta.mscx	1			583c6d73-028c-4bfe-bfec-9218b81b362e	Fiori Musicali, Messa della Madonna: Capriccio sopra la Girolmeta, F 12.47
+dcml/sweelinck_keyboard	MS3/SwWV258_fantasia_cromatica.mscx	1			336478f5-7449-4ca1-a7b8-7a2bb575855d	Fantasia Chromatica for Keyboard, SwWV 258 "Dorian"
+dcml/monteverdi_madrigals	MS3/2-12.mscx	1			dc9e4bd6-d021-4fda-9af5-3e9c76edf889	Ecco mormorar l'onde e tremolar le fronde, SV 51
+dcml/monteverdi_madrigals	MS3/3-09.mscx	1			dd6ef6f0-4da7-45d1-9b31-3f4aeb018cb0	O Primavera SV 68
+dcml/monteverdi_madrigals	MS3/4-19.mscx	1			e664e8fb-76d6-419d-8c0c-e4e9579573bb	Piagn'e sospira SV 93
+dcml/monteverdi_madrigals	MS3/5-01.mscx	1			50892264-abef-445d-b0d4-47c5d5083ac9	Cruda Amarilli, SV 94
+dcml/monteverdi_madrigals	MS3/5-03.mscx	1			b64970ac-3185-4afa-a8e5-1d7c0d5970d5	Era l’anima mia già presso a l’ultim’ hore, SV 96
+dcml/monteverdi_madrigals	MS3/5-04a.mscx	1			27062146-9fc0-44c6-9bec-e1970d149508	Ecco Silvio, SV 97
+dcml/monteverdi_madrigals	MS3/5-08.mscx	1			b8940caa-038c-4da4-b9bc-1bba41d17243	Ahi come a un vago sol cortese giro, SV 101
+dcml/monteverdi_madrigals	MS3/5-09.mscx	1			702156b6-b380-4122-b478-cb3583575e24	Troppo ben può questo tiranno Amore, SV 102
+dcml/monteverdi_madrigals	MS3/5-11.mscx	1			2d782816-bbbb-4bd1-ae0b-1de5b391c15e	T’amo mia vita, la mia cara vita, SV 104
+dcml/monteverdi_madrigals	MS3/6-01a.mscx	1			85926888-c6a4-32ef-99ee-6d1bc9a9d8e0	Lamento d'Arianna "Lasciatemi morire", SV 107
 openscore-lieder	scores/Arne,_Thomas/_/Blow,_Blow,_Thou_Winter_Wind/lc8835588.mxl	1			84788191-7422-45f5-b6af-c96814b10adc	Blow, Blow Thou Winter's Wind
 openscore-lieder	scores/Arne,_Thomas/_/Rule,_Britannia!/lc29233346.mxl	1			c3a44745-8ade-4d31-96fb-0723ceffee49	Rule, Britannia!
 openscore-lieder	scores/Arne,_Thomas/_/Thou_Soft_Flowing_Avon/lc28972937.mxl	1			684ef91d-f577-477f-9831-f09a59d6948e	Thou Soft Flowing Avon
+openscore-lieder	scores/Beach,_Amy/3_Browning_Songs,_Op.44/1_The_Year’s_at_the_Spring/lc6212179.mxl	1			baf14bb4-a6f0-4ff6-b184-25e8bfa57f90	The Year's at the Spring, op. 44 no. 1
+openscore-lieder	scores/Beach,_Amy/3_Browning_Songs,_Op.44/2_Ah,_Love,_but_a_Day!/lc6212193.mxl	1			1f5bac24-5445-4b82-a0e2-1c4da295b39e	Ah, Love, but a Day!, op. 44 no. 2
+openscore-lieder	scores/Beach,_Amy/3_Browning_Songs,_Op.44/3_I_Send_My_Heart_up_to_Thee!/lc6212196.mxl	1			4aa68c9b-d2c2-4584-bec9-690fb75f935d	I Send My Heart up to Thee!, op. 44 no. 3
+openscore-lieder	scores/Beach,_Amy/3_Shakespeare_Songs,_Op.37/1_O_Mistress_Mine/lc6564424.mxl	1			0486f492-99d3-4869-bd78-cbc009a01c20	Three Shakespeare Songs, op. 37: I. O Mistress Mine
+openscore-lieder	scores/Beach,_Amy/3_Shakespeare_Songs,_Op.37/2_Take,_O_Take_those_Lips_Away/lc6564767.mxl	1			560dac32-687d-46be-ad4f-ef5b4272960c	Three Shakespeare Songs, op. 37: II. Take, O take those lips away
+openscore-lieder	scores/Beach,_Amy/3_Shakespeare_Songs,_Op.37/3_Fairy_Lullaby/lc6564816.mxl	1			584f1c51-6078-4a27-a69e-9daa7766c358	Three Shakespeare Songs, op. 37: III. Fairy Lullaby
+openscore-lieder	scores/Beach,_Amy/4_Songs,_Op.51/1_Ich_sagte_nicht/lc6245971.mxl	1			24733fb5-ca57-4999-a5a5-8ba58c10989b	4 Songs, op. 51: No. 1. Ich sagete nicht
+openscore-lieder	scores/Beach,_Amy/4_Songs,_Op.51/2_Wir_drei/lc6245972.mxl	1			591e78f0-9603-4773-8089-488ad3bb1573	4 Songs, op. 51: No. 2. Wir drei
+openscore-lieder	scores/Beach,_Amy/4_Songs,_Op.51/3_Juni/lc6245973.mxl	1			80436121-6d04-4451-9c27-129c13abd74a	4 Songs, op. 51: No. 3. Juni
+openscore-lieder	scores/Beach,_Amy/4_Songs,_Op.51/4_Je_demande_à_l’oiseau/lc6245974.mxl	1			b2dc8cf3-9cec-4f65-9198-f3ebf7fe2952	4 Songs, op. 51: No. 4. Je demande à l’oiseau
+openscore-lieder	scores/Berg,_Alban/7_frühe_Lieder/1_Nacht/lc29749511.mxl	1			9fc93abc-3e33-4ac7-a2e6-385219ab8d68	Sieben frühe Lieder: I. Nacht
 openscore-lieder	scores/Berlioz,_Hector/Les_nuits_d’été,_Op.7/1_Villanelle/lc29383976.mxl	1			88243074-d3a9-43df-af36-e68156df7c25	Les Nuits d’été, H. 81, op. 7: Nº 1. Villanelle
 openscore-lieder	scores/Berlioz,_Hector/Les_nuits_d’été,_Op.7/2_Le_spectre_de_la_rose/lc29062082.mxl	1			981cfdf2-d238-4a9e-a67b-835e60d2877f	Les Nuits d’été, H. 81, op. 7: Nº 2. Le Spectre de la rose
 openscore-lieder	scores/Berlioz,_Hector/Les_nuits_d’été,_Op.7/4_Absence/lc31239911.mxl	1			2f3d7378-d5e9-4cac-bed7-e9b42facde6e	Les Nuits d’été, H. 81, op. 7: Nº 4. Absence
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/01_Chanson_d’avril/lc6877413.mxl	1			7b896866-5e52-4c91-9696-bd90f27e8d06	Chanson d'avril, op. 21 no. 1
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/02_Le_matin/lc6877530.mxl	1			22d07565-8b79-4eee-b938-80e2e0712dd9	Le Matin, op. 21 no. 2
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/03_Vieille_chanson/lc6877589.mxl	1			437b2bd0-6960-4abc-a41a-b4b4fd2348b7	Vieille Chanson, op. 21 no. 3
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/04_Adieux_de_l’hôtesse_arabe/lc6878940.mxl	1			16a96e5c-02c9-4874-a655-6eda8b843ea4	Adieux de l'hôtesse arabe, op. 21 no. 4
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/05_Rêve_de_la_bien-aimée/lc6888209.mxl	1			5f4a94cd-ed5e-46c2-b4dc-80f103fa4292	Rêve de la bien-aimée, op. 21 no. 5
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/07_Vous_ne_priez_pas/lc6895220.mxl	1			48ab3cc9-d0bc-41cf-b221-d0ab7958d205	Vous ne priez pas, op. 21 no. 7
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/08_Ma_vie_a_son_secret/lc6895581.mxl	1			60a3b08a-2a33-43a5-9572-b57ff9ac8fdf	Ma vie a son secret, op. 21 no. 8
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/09_Pastorale/lc6898041.mxl	1			670083ab-193d-45ef-a513-fc8d1f18624e	Pastorale, op. 21 no. 9
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/10_Sérénade/lc6898141.mxl	1			8c2ab42a-adf0-4794-94b4-0cf07b7ff98c	Sérénade, op. 21 no. 10
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/11_Berceuse/lc6901078.mxl	1			051ea5d6-6d24-4ea6-8a4b-c5a223624721	Berceuse (Sur un vieil air), op. 21 no. 11
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/12_La_chanson_du_fou/lc6901197.mxl	1			cbe66e83-5ae8-434a-aa5e-ee3f610b6b1e	La Chanson du fou, op. 21 no. 12
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/13_Absence/lc5079487.mxl	1			c82c20da-f2f0-4e55-861a-c94edccca37b	Absence, op. 21 no. 13
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/14_Douce_mer/lc6902355.mxl	1			dfbc0810-a028-44ed-bd11-6d58e3eea463	Douce Mer, op. 21 no. 14
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/15_Après_l’hiver/lc6902615.mxl	1			879cd367-e676-419e-818d-0fbb204e6b4b	Après l’hiver, op. 21 no. 15
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/16_La_coccinelle/lc6903757.mxl	1			c932c6a4-fd12-467a-aabe-8e188ff7aa82	La Coccinelle, op. 21 no. 16
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/17_Chant_d’amour!/lc6903010.mxl	1			199af11c-70ab-4c1c-b9e9-e015bd89303c	Chant d’amour ! op. 21 no. 17
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/18_Je_n’en_dirai_rien!/lc6905092.mxl	1			0bed53f4-fa12-465e-9661-5733c4a185c4	Je n'en dirai rien, op. 21 no. 18
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/19_L’esprit_saint/lc6906944.mxl	1			2d297733-8da0-4ab8-be86-31a19677af0b	L'Esprit saint, op. 21 no. 19
+openscore-lieder	scores/Bizet,_Georges/20_Mélodies,_Op.21/20_Tarentelle/lc6908450.mxl	1			8271b179-f22c-4894-9113-ebbdf0859ba0	Tarentelle, op. 21 no. 20
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/1_À_une_Fleur/lc5079494.mxl	1			7d9e0cf9-7b15-4208-8fc7-21f7a4189a13	Feuilles d'album: A une fleur
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/2_Adieux_à_Suzon/lc5079502.mxl	1			5dd32ee3-28ca-4d20-b2d4-51459700623a	Feuilles d'album: Adieux à Suzon
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/3_Sonnet/lc5079512.mxl	1			7d819f69-59d0-4ccd-ba20-6326f980d762	Feuilles d'album: Sonnet, WD 78
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/4_Guitare/lc5079521.mxl	1			7c1c2fcb-7e2d-43b5-9034-d625de1ef082	Feuilles d'album: Guitare, WD 79
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/5_Rose_d’Amour/lc5079527.mxl	1			f275677e-c62a-4ce4-81c0-bee2e1a68216	Rose d’amour, WD 80
+openscore-lieder	scores/Bizet,_Georges/Feuilles_d’album/6_Le_grillon/lc5079539.mxl	1			55bf439a-2ee6-46a5-af8d-bad0aa649d76	Feuilles d'album: Le Grillon, WD 81
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/01_Elle_était_descendue_au_bas_de_la_prairie/lc5852737.mxl	1			93eb92af-0904-44f3-b885-1f31ee27e323	Clairières dans le ciel: I. Elle était descendue au bas de la prairie
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/02_Elle_est_gravement_gaie/lc5854283.mxl	1			ec520f6d-1c4b-4ed8-8e01-5862fb392c52	Clairières dans le ciel: II. Elle est gravement gaie
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/03_Parfois,_je_suis_triste/lc5855622.mxl	1			c7beaa80-690f-4598-ad85-bb3c6269510e	Clairières dans le ciel: III. Parfois, je suis triste
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/04_Un_poète_disait/lc5857981.mxl	1			c5cb5cb0-95b2-4a0f-a902-ef06237dc9f7	Clairières dans le ciel: IV. Un poète disait
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/05_Au_pied_de_mon_lit/lc5861338.mxl	1			47b700d7-bb7e-4e2f-b062-4c445d307d39	Clairières dans le ciel: V. Au pied de mon lit
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/07_Nous_nous_aimerons_tant/lc5864781.mxl	1			d297e460-0467-4a4f-8f46-6bb930186a4e	Clairières dans le ciel: VII. Nous nous aimerons tant
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/09_Les_lilas_qui_avaient_fleuri/lc5884544.mxl	1			2b244ad0-6f18-49ee-b865-5e025e5e2bf4	Clairières dans le ciel: IX. Les lilas qui avaient fleuri
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/10_Deux_ancolies/lc5887314.mxl	1			1a40d3a7-40fb-43f2-bfe4-e3982533d4fb	Clairières dans le ciel: X. Deux ancolies
+openscore-lieder	scores/Boulanger,_Lili/Clairières_dans_le_ciel/13_Demain_fera_un_an/lc5902873.mxl	1			9adf8a1e-91a8-476d-af88-c37c87d529c4	Clairières dans le ciel: XIII. Demain fera un an
+openscore-lieder	scores/Boulanger,_Lili/_/Attente/lc5983850.mxl	1			631bb4f9-f57e-4a9e-84e5-6e64a4bef066	Quatre Mélodies: I. Attente
+openscore-lieder	scores/Boulanger,_Lili/_/Reflets/lc5983679.mxl	1			7fb965ae-e4f5-4615-9cad-714359bca164	Quatre Mélodies: II. Reflets
+openscore-lieder	scores/Chabrier,_Emmanuel/_/Ballade_des_gros_dindons/lc6587611.mxl	1			ff34e6ea-bae2-4f75-abf2-bb3a5a6c72e0	Ballade des gros dindons
+openscore-lieder	scores/Chabrier,_Emmanuel/_/Chanson_pour_Jeanne/lc6497657.mxl	1			593f2264-8d91-4744-8c8a-02219d3763e4	Chanson pour Jeanne
+openscore-lieder	scores/Chabrier,_Emmanuel/_/Villanelle_des_petits_canards/lc5077917.mxl	1			adc7d5ba-56b1-4f17-8535-43ecdf29a094	Villanelle des petits canards
+openscore-lieder	scores/Chaminade,_Cécile/_/Alleluia/lc6260992.mxl	1			30f2aef4-7aa4-4dec-ae3d-bf43d675efe0	Alleluia
+openscore-lieder	scores/Chaminade,_Cécile/_/Amour_d’automne/lc4999304.mxl	1			421d7662-a846-4b56-9b75-a458d5ccb6a5	Amour d’automne
+openscore-lieder	scores/Chaminade,_Cécile/_/Au_pays_bleu/lc6261607.mxl	1			9b2fa413-483e-46cf-9313-7b3695809fe9	Au pays bleu
+openscore-lieder	scores/Chaminade,_Cécile/_/Auprès_de_ma_mie/lc4999309.mxl	1			ddfe2552-acc2-4c8d-9178-0aa6f0b36f6a	Auprès de ma mie
+openscore-lieder	scores/Chaminade,_Cécile/_/Bonne_humeur/lc6264562.mxl	1			bcf87154-a816-4e49-9799-c291da25ad1f	Bonne humeur
+openscore-lieder	scores/Chaminade,_Cécile/_/Chanson_espagnole/lc6312216.mxl	1			1371bfef-7921-4648-a1e8-6a6754fdbe20	Chanson espagnole
+openscore-lieder	scores/Chaminade,_Cécile/_/Le_Noël_des_oiseaux/lc29421629.mxl	1			91fbbb37-5fc0-4e33-a991-03fa6d21066a	Le Noël des oiseaux
+openscore-lieder	scores/Chaminade,_Cécile/_/Les_rêves/lc4999602.mxl	1			3a834848-ab1f-4798-a873-5c4fd6d1c397	Les Rêves
+openscore-lieder	scores/Chaminade,_Cécile/_/L’absente/lc4999590.mxl	1			9aa0b34b-9540-4006-8349-f8bc375e28fa	L’absente
+openscore-lieder	scores/Chaminade,_Cécile/_/L’anneau_d’argent/lc4999596.mxl	1			2422369f-b6f7-415e-acfa-d68ebfe45f08	L’Anneau d’argent
+openscore-lieder	scores/Chaminade,_Cécile/_/Madrigal/lc5001820.mxl	1			95d4a08b-f661-4d14-bb78-be2c7cde2d17	Madrigal
+openscore-lieder	scores/Chaminade,_Cécile/_/Rêve_d’un_soir/lc5000336.mxl	1			19609d71-2f62-4660-a2c8-cadadc3b150a	Rêve d’un soir
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/1_Nanny/lc5077645.mxl	1			555341ab-6f16-4aa2-aa0c-8faf3fb5bd4f	Nanny, op. 2 no. 1
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/2_Le_Charme/lc5077651.mxl	1			82ad1123-3291-4931-962a-0f242c0299e7	Le Charme, op. 2 no. 2
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/3_Les_Papillons/lc5077660.mxl	1			095bbad0-1b6f-3d80-b389-860e01be6146	Les Papillons, op. 2 no. 3
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/4_La_dernière_feuille/lc5077675.mxl	1			89ab3f9c-4cbf-409b-a15e-3b1adfd19e6d	La dernière feuille, op. 2 no. 4
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/5_Sérénade_italienne/lc5920728.mxl	1			b2ee6c05-a7d8-46aa-966a-a0a50e16060c	Sérénade italienne, op. 2 no. 5
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/6_Hébé/lc5161599.mxl	1			eef977b0-098a-4286-8f44-bc1af276b6b6	Hébé, op. 2 no. 6
+openscore-lieder	scores/Chausson,_Ernest/7_Mélodies,_Op.2/7_Le_Colibri/lc5077780.mxl	1			45e20ae4-7b37-3e1e-806d-bbcb5f5700d4	Le Colibri, op. 2 no. 7
+openscore-lieder	scores/Chausson,_Ernest/Serres_chaudes,_Op.24/1_Serre_chaude/lc5057840.mxl	1			242e492d-e0ec-4314-9297-10da33155727	Serres chaudes, op. 24: No. 1. Serre chaude
+openscore-lieder	scores/Chausson,_Ernest/Serres_chaudes,_Op.24/2_Serre_d’ennui/lc5057844.mxl	1			35490182-6532-4386-bf38-d08165db66f0	Serres chaudes, op. 24: No. 2. Serre d'ennui
+openscore-lieder	scores/Chausson,_Ernest/Serres_chaudes,_Op.24/3_Lassitude/lc5057847.mxl	1			12ac7a6c-b088-455a-aaea-e3497ae885d2	Serres chaudes, op. 24: No. 3. Lassitude
+openscore-lieder	scores/Chausson,_Ernest/Serres_chaudes,_Op.24/4_Fauves_las/lc5057851.mxl	1			6cb14288-8299-47f1-a685-0f64d99b44f9	Serres chaudes, op. 24: No. 4. Fauves las
+openscore-lieder	scores/Chausson,_Ernest/Serres_chaudes,_Op.24/5_Oraison/lc5057849.mxl	1			6172ac8b-0e18-4b71-8b17-fcda5252f78a	Serres chaudes, op. 24: No. 5. Oraison
+openscore-lieder	scores/Delius,_Frederick/2_Songs,_RT_V16/1_Il_pleure_dans_mon_cœur/lc6510449.mxl	1			28aaa9d9-4c5f-4f65-b3d5-d8bd3794e057	Deux Melodies: No. 1. Il pleure dans mon cœur
+openscore-lieder	scores/Delius,_Frederick/2_Songs,_RT_V16/2_Le_ciel_est_par-dessus_le_toit/lc6510502.mxl	1			5534a3a1-5bd0-4dfd-9ac4-fc40942a5bd2	Deux Melodies: No. 2. Le ciel est par-dessus le toit
+openscore-lieder	scores/Delius,_Frederick/4_Old_English_Lyrics/1_It_was_a_Lover_and_His_Lass/lc6230256.mxl	1			ed4c5621-ea7b-42b8-8d3c-2109f6de5f76	It Was a Lover and His Lass
+openscore-lieder	scores/Delius,_Frederick/4_Old_English_Lyrics/2_So_White,_so_Soft,_so_Sweet_is_She/lc6230258.mxl	1			65f56c1e-2957-4ed2-b8a8-38005e6343c7	So White, So Soft, So Sweet Is She
+openscore-lieder	scores/Delius,_Frederick/4_Old_English_Lyrics/3_Spring,_the_Sweet_Spring/lc6230260.mxl	1			c3ea0b12-b6d9-4c0e-a414-13366dac3b83	Spring, the Sweet Spring
+openscore-lieder	scores/Delius,_Frederick/4_Old_English_Lyrics/4_To_Daffodils/lc6230261.mxl	1			993b4157-d69c-4287-9c72-30f1b37a78a3	To Daffodils
 openscore-lieder	scores/Elgar,_Edward/2_Songs,_Op.60/1_The_Torch/lc6233544.mxl	1			76c8af98-bc67-4c75-a361-52149409c460	The Torch, op. 60 no. 1
 openscore-lieder	scores/Elgar,_Edward/2_Songs,_Op.60/2_The_River/lc6233545.mxl	1			3b0c4af8-b906-4e95-90d6-4254e55b20e5	The River, op. 60 no. 2
 openscore-lieder	scores/Elgar,_Edward/7_Lieder/1_Like_to_the_Damask_Rose/lc6236149.mxl	1			0be5b7dc-9aa4-48f3-9817-03ea4f354590	Like to the Damask Rose
@@ -2511,36 +2757,211 @@ openscore-lieder	scores/Elgar,_Edward/7_Lieder/3_A_Song_of_Autumn/lc6236151.mxl	
 openscore-lieder	scores/Elgar,_Edward/7_Lieder/5_Through_the_Long_Days/lc6236153.mxl	1			50ca5474-be06-4350-a9e4-8446109b1b74	Through the Long Days, op. 16 no. 2
 openscore-lieder	scores/Elgar,_Edward/7_Lieder/6_Rondel/lc6236154.mxl	1			c6badeef-413f-4703-8f93-e331420dc8e6	Rondel, op. 16 no. 3
 openscore-lieder	scores/Elgar,_Edward/_/Is_She_Not_Passing_Fair/lc6546527.mxl	1			f7afdb0a-e19e-46d6-8f66-36da64506b78	Is She Not Passing Fair?
+openscore-lieder	scores/Fauré,_Gabriel/3_Songs,_Op.7/1_Après_un_rêve/lc6810863.mxl	1			a57e0d98-ad45-3e10-a58b-6835a3e83884	Après un rêve, op. 7 no. 1
+openscore-lieder	scores/Fauré,_Gabriel/3_Songs,_Op.7/2_Hymne/lc6772652.mxl	1			50957ce7-765d-36f5-ae08-401ea09c73ca	Hymne, op. 7 no. 2
+openscore-lieder	scores/Fauré,_Gabriel/3_Songs,_Op.7/3_Barcarolle/lc6772888.mxl	1			d690e503-4fbe-3400-90db-fc0c3f086bdd	Barcarolle, op. 7 no. 3
+openscore-lieder	scores/Fauré,_Gabriel/4_Songs,_Op.51/1_Larmes/lc6135958.mxl	1			5819f7de-6219-370e-9958-6d59361bd5b1	Larmes, op. 51 no. 1
+openscore-lieder	scores/Fauré,_Gabriel/4_Songs,_Op.51/2_Au_cimetière/lc6137985.mxl	1			8ce0f7a1-824f-3420-8bf1-f897c0661984	Au cimetière, op. 51 no. 2
+openscore-lieder	scores/Fauré,_Gabriel/4_Songs,_Op.51/3_Spleen/lc6141092.mxl	1			d900c11a-a728-380e-921a-fa4deff63fa1	Spleen, op. 51 no. 3
+openscore-lieder	scores/Fauré,_Gabriel/4_Songs,_Op.51/4_La_rose/lc6138105.mxl	1			4d4e4202-78c7-37f2-91fc-fda8fe550891	La Rose, op. 51 no. 4
+openscore-lieder	scores/Fauré,_Gabriel/Cinq_Mélodies,_Op.58/1_Mandoline/lc5598547.mxl	1			9411de7b-8e49-37a4-853f-6a773f654930	5 Mélodies “de Venise”, op. 58: No. 1 Mandoline
+openscore-lieder	scores/Fauré,_Gabriel/Cinq_Mélodies,_Op.58/2_En_sourdine/lc5626070.mxl	1			9f02dd6a-2a83-34aa-91ee-9ad852359569	5 Mélodies “de Venise”, op. 58: No. 2. En sourdine
+openscore-lieder	scores/Fauré,_Gabriel/Cinq_Mélodies,_Op.58/3_Green/lc5627879.mxl	1			112c8069-3a0a-3de0-aa5a-46c3aa415c41	5 Mélodies “de Venise”, op. 58: No. 3. Green
+openscore-lieder	scores/Fauré,_Gabriel/Cinq_Mélodies,_Op.58/4_A_Clymène/lc5612951.mxl	1			c97e8156-879c-3d67-a6e6-29ada013b235	5 Mélodies “de Venise”, op. 58: No. 4. À Clymène
+openscore-lieder	scores/Fauré,_Gabriel/Cinq_Mélodies,_Op.58/5_C’est_l’extase/lc5605080.mxl	1			8d50e954-09ec-3ca8-94a5-41ba52bd0205	5 Mélodies “de Venise”, op. 58: No. 5. C’est l’extase
+openscore-lieder	scores/Fauré,_Gabriel/Op.27/1_Chanson_d’amour/lc29589143.mxl	1			56063a15-65f0-35d1-9383-a341ecbf577d	Chanson d'Amour, op. 27 no. 1
+openscore-lieder	scores/Fauré,_Gabriel/Op.39/4_Les_roses_d’Ispahan/lc29989154.mxl	1			245e704a-06fb-31fe-8f75-20ce4d0f388b	Les Roses d'lspahan, op. 39 no. 4
+openscore-lieder	scores/Fauré,_Gabriel/Op.4/2_Lydia/lc30299786.mxl	1			e4e6d901-4f0e-31a6-bc9e-78dac1c06676	Lydia, op. 4 no. 2
+openscore-lieder	scores/Fauré,_Gabriel/Op.83/1_Prison/lc29748284.mxl	1			2217eaf1-6008-3559-bb02-0022c8da3e7f	Prison, op. 83 no. 1
+openscore-lieder	scores/Fauré,_Gabriel/Poème_d’un_jour,_Op.21/1_Rencontre/lc29747321.mxl	1			4a47adb9-18bd-362a-816d-edd13105b13f	Poème d’un jour, op. 21 : 1. Rencontre
+openscore-lieder	scores/Fauré,_Gabriel/Poème_d’un_jour,_Op.21/2_Toujours/lc7346468.mxl	1			78e6833d-1fe2-3ce8-9fd7-b76a7979d45f	Poème d’un jour, op. 21 : 2. Toujours
+openscore-lieder	scores/Fauré,_Gabriel/Poème_d’un_jour,_Op.21/3_Adieu/lc7346606.mxl	1			d9b46ba0-8b9a-37e4-938d-31b158fc3f4e	Poème d’un jour, op. 21 : 3. Adieu
+openscore-lieder	scores/Fauré,_Gabriel/_/Vocalise-étude/lc29270672.mxl	1			42b957fa-046b-4b33-9e4e-e21b854961e8	Vocalise-étude
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/01_Despair,_Hob.XXVIa28/lc6454673.mxl	1			7ac6ef91-f1be-4bc4-ab55-c3b36268102f	Despair, Hob. XXVIa:28
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/02_Fidelity,_Hob.XXVIa30/lc6454809.mxl	1			384384b6-8248-4686-ba71-99e1c114404c	Fidelity, Hob. XXVIa:30
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/05_Sympathy,_Hob.XXVIa33/lc6456501.mxl	1			4cf050fa-f386-4892-a0fb-626d25416341	Sympathy, Hob. XXVIa:33
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/08_O_tuneful_Voice,_Hob.XXVIa42/lc6474359.mxl	1			a79156dd-a1ea-4ef0-803d-15bec9e47738	O Tuneful Voice, Hob. XXVIa:42
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/09_She_never_told_her_love,_Hob.XXVIa34/lc6474469.mxl	1			d6b5525b-90bf-4d2e-a00d-e4145e14299b	She Never Told Her Love, Hob. XXVIa:34
 openscore-lieder	scores/Haydn,_Joseph/10_Canzonets/10_Recollection,_Hob.XXVIa26/lc6474604.mxl	1			b3d77699-a213-46a8-a0c3-0450fb36f34f	Recollection, Hob. XXVIa:26
+openscore-lieder	scores/Hensel,_Fanny/3_Lieder/2_Verlust/lc6013106.mxl	1			c2a108c0-c44a-3d40-9267-8715260ac253	Verlust, op. 9 no. 10
+openscore-lieder	scores/Hensel,_Fanny/3_Lieder/3_Die_Nonne/lc6013171.mxl	1			d7c9828d-b009-3fb8-b3c4-27cc3cb238fd	Die Nonne, op. 9 no. 12
+openscore-lieder	scores/Hensel,_Fanny/3_Songs/1_Das_Heimweh/lc6022316.mxl	1			c676d4ac-bb37-3d2f-847e-4a58464e57fb	Das Heimweh, op. 8 no. 2
+openscore-lieder	scores/Hensel,_Fanny/3_Songs/2_Italien/lc6022185.mxl	1			13eaf2c3-200a-3178-967e-cfababda7bb0	Italien, op. 8 no. 3
+openscore-lieder	scores/Hensel,_Fanny/3_Songs/3_Suleika_und_Hatem/lc6022146.mxl	1			70bbb7d0-ca95-473b-9879-e1c8861f4e0b	Suleika und Hatem, op. 8 no. 12
+openscore-lieder	scores/Hensel,_Fanny/5_Lieder,_Op.10/1_Nach_Süden/lc5000467.mxl	1			d00a2371-575e-331e-9c67-9a30f3ac5da8	5 Lieder, op. 10: No. 1. Nach Süden
+openscore-lieder	scores/Hensel,_Fanny/5_Lieder,_Op.10/2_Vorwurf/lc5000464.mxl	1			00b627f9-8fd4-3ed4-98b1-b4b76dc72fe4	5 Lieder, op. 10: No. 2. Vorwurf
+openscore-lieder	scores/Hensel,_Fanny/5_Lieder,_Op.10/3_Abendbild/lc4919798.mxl	1			54c46b9d-a8d9-341f-87e0-d33620e92be2	5 Lieder, op. 10: No. 3. Abendbild
+openscore-lieder	scores/Hensel,_Fanny/5_Lieder,_Op.10/5_Bergeslust/lc5000446.mxl	1			febcdb03-3c9a-34ce-8ab6-74d6208422c4	5 Lieder, op. 10: No. 5. Bergeslust
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/1_Schwanenlied/lc5100543.mxl	1			b1de9f5f-0a58-30e4-9ae9-cc17318a0b12	6 Lieder, op. 1: No. 1. Schwanenlied
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/2_Wanderlied/lc5004632.mxl	1			5fb3dc74-0fa4-3cee-8f4d-7c82c648ccdb	6 Lieder, op. 1: No. 2. Wanderlied
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/3_Warum_sind_denn_die_Rosen_so_blass/lc5004640.mxl	1			06808181-d3da-35f4-951d-ec5af6ac5829	6 Lieder, op. 1: No. 3. Warum sind denn die Rosen so blaß
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/4_Mayenlied/lc5101299.mxl	1			98c2040c-fc45-3cbe-9a76-bc3a25a65cc8	6 Lieder, op. 1: No. 4. Mayenlied
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/5_Morgenständchen/lc5004650.mxl	1			5c00b0cf-5e49-390a-a602-7dbf390b7fd9	6 Lieder, op. 1: No. 5. Morgenständchen
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.1/6_Gondellied/lc5101361.mxl	1			c6bb83c5-425e-3929-b65e-119ac88c1805	6 Lieder, op. 1: No. 6. Gondellied
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/1_Nachtwanderer/lc5987757.mxl	1			efa0f0ef-a121-3af0-aa55-10d7f97331d9	6 Lieder, op. 7: No. 1. Nachtwanderer
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/2_Erwin/lc5987806.mxl	1			b1bf412e-f131-3e9a-8a19-d7c4f4383684	6 Lieder, op. 7: No. 2. Erwin
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/3_Frühling/lc5987851.mxl	1			b6a8392e-a7d0-328a-a4be-5c4f9bb686b2	6 Lieder, op. 7: No. 3. Frühling
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/4_Du_bist_die_Ruh/lc5987937.mxl	1			53a72e88-3e00-3e41-ab6d-fd86e0c5882e	6 Lieder, op. 7: No. 4. Du bist die Ruh
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/5_Bitte/lc5987963.mxl	1			0a10c2a1-bced-3d22-8b47-72f89aefc61c	6 Lieder, op. 7: No. 5. Bitte
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.7/6_Dein_ist_mein_Herz/lc5987993.mxl	1			b22f8ce5-a674-37a7-8bdc-bffcd7fb7cbb	6 Lieder, op. 7: No. 6. Dein ist mein Herz
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/1_Die_Ersehnte/lc4986023.mxl	1			877bfdde-1fad-3028-9782-92c31e9d0cfc	6 Lieder, op. 9: No. 1. Die Ersehnte
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/2_Ferne/lc5103883.mxl	1			74c3f36a-0246-3ba9-af12-ed4b44aceb74	6 Lieder, op. 9: No. 2. Ferne
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/3_Der_Rosenkranz/lc5108166.mxl	1			f78642d4-8326-364a-9211-7d7bf6bf5e28	6 Lieder, op. 9: No. 3. Der Rosenkranz
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/4_Die_frühen_Gräber/lc4986026.mxl	1			93be1e01-bf8e-3c4f-bafc-c3cf32aef73b	6 Lieder, op. 9: No. 4. Die frühen Gräber
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/5_Der_Maiabend/lc5103913.mxl	1			2a285a63-06c8-37e6-9449-7ac8d5b9a345	6 Lieder, op. 9: No. 5. Der Maiabend
+openscore-lieder	scores/Hensel,_Fanny/6_Lieder,_Op.9/6_Die_Mainacht/lc4986030.mxl	1			341124f2-5409-3c19-bbeb-c101ea5e30a6	6 Lieder, op. 9: No. 6. Die Mainacht
+openscore-lieder	scores/Hensel,_Fanny/Gartenlieder,_Op.3/1_Hörst_du_nicht_die_Bäume_rauschen/lc6022950.mxl	1			c8c1a489-8033-4d0c-8eaa-d6e5e807f0eb	Gartenlieder, op. 3: I. Hörst du nicht die Bäume rauchen, H-U 421
+openscore-lieder	scores/Hensel,_Fanny/Gartenlieder,_Op.3/2_Schöne_Fremde/lc6023075.mxl	1			d6cb5cd8-eab5-4c01-85a0-9801f93b3cae	Gartenlieder, op. 3: II. Schöne Fremde, H-U 437
+openscore-lieder	scores/Hensel,_Fanny/Gartenlieder,_Op.3/3_Im_Herbste/lc6024601.mxl	1			945fd9e9-db47-484d-927f-a51afd15a2ea	Gartenlieder, op. 3: III. Im Herbste III, H-U 430
+openscore-lieder	scores/Hensel,_Fanny/Gartenlieder,_Op.3/5_Abendlich_schon_rauscht_der_Wald/lc6034473.mxl	1			2a6b35bd-0b6e-49e4-974f-95ab985c17da	Gartenlieder, op. 3: V. Abendlich schon rauscht der Wald, H-U 422
+openscore-lieder	scores/Hensel,_Fanny/Gartenlieder,_Op.3/6_Im_Wald/lc6034767.mxl	1			49c503b1-7864-45f0-a7c3-1061d6fef5c9	Gartenlieder, op. 3: VI. Im Wald, H-U 418
+openscore-lieder	scores/Ives,_Charles/114_Songs/108_Songs_My_Mother_Taught_Me/lc31740920.mxl	1			b23e791a-aea0-3274-a5b8-868f93863439	Songs My Mother Taught Me, S. 361
+openscore-lieder	scores/Joplin,_Scott/_/Please_Say_You_Will/lc6304288.mxl	1			06514cbe-6cb6-43cb-9d9f-abb47e13a2f9	Please Say You Will
+openscore-lieder	scores/Leoncavallo,_Ruggero/_/Mattinata/lc29421746.mxl	1			d7052b14-bbb2-34f4-98b7-72deeeadf367	Mattinata
+openscore-lieder	scores/Massenet,_Jules/_/Élégie/lc29026391.mxl	1			b2b112de-a94a-4850-b1bf-b8839578f07d	Élégie
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/10_Das_schöne_Beet_betracht_ich_mir_im_Harren/lc30509480.mxl	1			5f013bd3-30f8-34cd-83fc-43274f0fde23	Das Buch der hängenden Gärten, op. 15: X. Das schöne Beet betracht ich mir im Harren
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/1_Unterm_Schutz_von_dichten_Blättergründen/lc9134208.mxl	1			5fb20236-4fb0-3683-b896-7213f4486b5b	Das Buch der hängenden Gärten, op. 15: I. Unterm Schutz von dichten Blättergründen
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/2_Hain_in_diesen_Paradiesen/lc9134397.mxl	1			8d465f3f-f785-3da9-954e-d0b1d9560d18	Das Buch der hängenden Gärten, op. 15: II. Hain in diesen Paradiesen
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/3_Als_Neuling_trat_ich_ein_in_dein_Gehege/lc9134607.mxl	1			b51acce6-b26b-3f8c-a231-ef7e29eadafb	Das Buch der hängenden Gärten, op. 15: III. Als Neuling trat ich ein in dein Gehege
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/4_Da_meine_Lippen_reglos_sind_und_brennen/lc9138438.mxl	1			912b3d64-48af-3988-89ab-792983f82e36	Das Buch der hängenden Gärten, op. 15: IV. Da meine Lippen reglos sind und brennen
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/5_Saget_mir,_auf_welchem_Pfade/lc9138579.mxl	1			0485ca8b-9147-330c-9fe4-1f72d9366ec1	Das Buch der hängenden Gärten, op. 15: V. Saget mir, auf welchem Pfade
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/6_Jedem_Werke_bin_ich_fürder_tot/lc30437000.mxl	1			e81799e0-ef95-353a-aeef-e8f4d4c23e4b	Das Buch der hängenden Gärten, op. 15: VI. Jedem Werke bin ich fürder tot
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/7_Angst_und_Hoffen_wechselnd_mich_beklemmen/lc30437453.mxl	1			dd7dbedf-5725-390b-91e6-4d726d2801ba	Das Buch der hängenden Gärten, op. 15: VII. Angst und Hoffen wechselnd mich beklemmen
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/8_Wenn_ich_heut_nicht_deinen_Leib_berühre/lc30480782.mxl	1			cb6688c9-5caa-3c8d-95a6-95af29573682	Das Buch der hängenden Gärten, op. 15: VIII. Wenn ich heut nicht deinen Leib berühre
+openscore-lieder	scores/Schoenberg,_Arnold/Das_Buch_der_hängenden_Gärten,_Op.15/9_Streng_ist_uns_das_Glück_und_Spröde/lc30509105.mxl	1			6cd44650-3188-3afa-b1a7-ea213b67c6e0	Das Buch der hängenden Gärten, op. 15: IX. Streng ist uns das Glück und spröde
+openscore-lieder	scores/Verdi,_Giuseppe/6_Romanze/3_In_solitaria_stanza/lc29477486.mxl	1			a698814e-d68a-4177-bb4b-fd5294bdefb7	Seste romanze: No. 3. In solitaria stanza
+openscore-lieder	scores/Viardot,_Pauline/6_Mélodies,_VWV_1133-11371176/5_Madrid,_VWV_1136/lc5974308.mxl	1			2982df70-d2b7-4c2c-9e8d-e7ad21a7774d	6 Mélodies: No. 5, Madrid, VWV 1136
+openscore-lieder	scores/Viardot,_Pauline/6_Mélodies_et_une_havanaise/7c_Havanaise/lc6641589.mxl	1			edbc342c-5849-4527-a587-3d21430eaeec	Havanaise
+openscore-lieder	scores/Wagner,_Richard/5_Gedichte_für_eine_Frauenstimme_(Wesendonck-Lieder),_WWV_91/1_Der_Engel/lc5026068.mxl	1			933f31cd-d314-3cc7-b1e9-52061f3c7ae4	Wesendonck-Lieder: I. Der Engel
+openscore-lieder	scores/Wagner,_Richard/5_Gedichte_für_eine_Frauenstimme_(Wesendonck-Lieder),_WWV_91/2_Stehe_still!/lc5026077.mxl	1			2ac91964-85b4-3560-8ad8-ae57201e797f	Wesendonck-Lieder: II. Stehe still
+openscore-lieder	scores/Wagner,_Richard/5_Gedichte_für_eine_Frauenstimme_(Wesendonck-Lieder),_WWV_91/3_Im_Treibhaus/lc5026084.mxl	1			51c9e0c0-461c-3c0f-b014-7130d6cedff4	Wesendonck-Lieder: III. Im Treibhaus
+openscore-lieder	scores/Wagner,_Richard/5_Gedichte_für_eine_Frauenstimme_(Wesendonck-Lieder),_WWV_91/5_Träume/lc5026092.mxl	1			b56d9900-8941-3f53-ba16-d01d1365da1e	Wesendonck-Lieder: V. Träume
+openscore-lieder	scores/Webern,_Anton/5_Lieder_aus_“Der_siebente_Ring”,_Op.3/1_Dies_ist_ein_Lied_für_dich_allein/lc6715306.mxl	1			e76ceb2f-0c9a-4d51-b6b9-6dbcd77a92a3	5 Songs from "Der siebente Ring" by Stefan George, op. 3: I. "Dies ist ein Lied"
+openscore-lieder	scores/Webern,_Anton/5_Lieder_aus_“Der_siebente_Ring”,_Op.3/5_Kahl_reckt_der_Baum/lc6716631.mxl	1			96ee8a90-fe94-4d46-af8a-55fe160bcaf8	5 Songs from "Der siebente Ring" by Stefan George, op. 3: V. "Kahl reckt der Baum"
+openscore-lieder	scores/Webern,_Anton/5_Lieder_nach_Gedichten_von_Stefan_George,_Op.4/1_Eingang/lc6725471.mxl	1			53a0b72e-e3b8-4904-b99a-6a31d3a43b4a	5 Songs on Poems by Stefan George, op. 4: I. Eingang
+openscore-lieder	scores/Webern,_Anton/5_Lieder_nach_Gedichten_von_Stefan_George,_Op.4/2_Noch_zwingt_mich_Treue/lc6725510.mxl	1			91189543-26ad-4554-a609-fab292ed32bd	5 Songs on Poems by Stefan George, op. 4: II. "Noch zwingt mich Treue über dir zu wachen"
+openscore-lieder	scores/Webern,_Anton/5_Lieder_nach_Gedichten_von_Stefan_George,_Op.4/3_Ja_Heil_und_Dank_dir_die_den_Segen_brachte!/lc6725782.mxl	1			d8c9c0c5-009a-45a7-8554-77bf93c5cd99	5 Songs on Poems by Stefan George, op. 4: III. "Ja heil und dank dir"
+openscore-lieder	scores/Webern,_Anton/5_Lieder_nach_Gedichten_von_Stefan_George,_Op.4/4_So_ich_traurig_bin/lc6725890.mxl	1			86d39b18-316f-4c80-a9ab-f080108173b6	5 Songs on Poems by Stefan George, op. 4: IV. "So ich traurig bin"
+openscore-lieder	scores/Webern,_Anton/5_Lieder_nach_Gedichten_von_Stefan_George,_Op.4/5_Ihr_tratet_zu_dem_Herde/lc6726319.mxl	1			98be8e3d-22d9-4b02-a726-6bae2a4d55b5	5 Songs on Poems by Stefan George, op. 4: V. "Ihr tratet zu dem Herde"
+openscore-quartets	scores/Beach,_Amy/String_Quartet,_Op._89/sq14387632.mxl	1			455a0ec2-8ae7-447c-90c7-1859a145dbe1	String Quartet, op. 89
+openscore-quartets	scores/Berg,_Alban/String_Quartet,_Op.3/sq8955300.mxl	1			dcc44089-2928-4bc9-8281-307e386bd27b	Streichquartett, op. 3
+openscore-quartets	scores/Berg,_Alban/String_Quartet,_Op.3/sq8955300.mxl	1			c052aa31-faa3-3422-8583-21772b36d227	Streichquartett, op. 3: I. Langsam
+openscore-quartets	scores/Berg,_Alban/String_Quartet,_Op.3/sq8955300.mxl	188			b2fe3f0b-2b5f-39ea-8f7b-7aa4e7d3b134	Streichquartett, op. 3: II. Mäßige viertel
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl	1			b7b09129-9a17-4cf5-bf74-ad1e409692db	String Quartet in C major, op. 19
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl	1			522da784-8184-483c-956d-7a44b2211ed4	String Quartet in C major, op. 19: I. Allegro moderato, patetico
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl	216			15bbc95a-861f-4beb-be91-c8b80de8acd0	String Quartet in C major, op. 19: II. Andante
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl	414			d7937c4a-b414-4ad7-8706-5b7bc9433d48	String Quartet in C major, op. 19: III. Menuetto
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl	551			df46d092-0b4e-4fd4-9134-42ee1b312176	String Quartet in C major, op. 19: IV. Finale. Andante con moto, alla marcia
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl	1			51343ad7-8229-4023-b02a-25fbe54bb318	String Quartet in D minor, op. 26
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl	1			362e8ac2-8daf-4a44-a7c2-b25ecfad8903	String Quartet in D minor, op. 26: I. Allegro energico
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl	351			f8f8ba99-6f07-4e15-9bd8-f5a177225c69	String Quartet in D minor, op. 26: II. Andante con moto
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl	578			6504e958-6666-414d-9ea2-306c38bec910	String Quartet in D minor, op. 26: III. Vivace assai
+openscore-quartets	scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl	840			a926f070-547b-43cf-ae3a-21c9c399a085	String Quartet in D minor, op. 26: IV. Andantino - Allegro con brio
 openscore-quartets	scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl	1			b87d85ab-2440-44f4-a532-b3ac1a3e695a	String Quartet no. 1 in E-flat major
 openscore-quartets	scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl	1			bad1fe64-7cc2-3a8c-b92b-29521be5cd9c	String Quartet no. 1 in E-flat major: I. Adagio - Allegro agitato
 openscore-quartets	scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl	382			4ff052f2-efbe-32fe-b981-90ad12e33b5b	String Quartet no. 1 in E-flat major: II. Larghetto sans lenteur
 openscore-quartets	scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl	628			809863ac-4680-30ff-b3c6-8f495b5a56c8	String Quartet no. 1 in E-flat major: III. Scherzo. Allegretto moderato
 openscore-quartets	scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl	736			2a0a203e-9115-3e47-a6d6-ff8364ad55e7	String Quartet no. 1 in E-flat major: IV. Finale. Allegro assai
+openscore-quartets	scores/Delius,_Frederick/String_Quartet_in_E_minor/sq9790696.mxl	1			a2f9efd1-9f51-459f-baa5-b55cef8b019f	String Quartet in E minor
 openscore-quartets	scores/Elgar,_Edward/String_Quartet,_Op.83/sq7362818.mxl	1			803e61e4-9d14-4316-b4ff-5113628b17f8	String Quartet in E minor, op. 83
 openscore-quartets	scores/Elgar,_Edward/String_Quartet,_Op.83/sq7362818.mxl	1			164c4462-a18b-36a8-9da4-4c8f882f4cb6	String Quartet in E minor, op. 83: I. Allegro moderato
 openscore-quartets	scores/Elgar,_Edward/String_Quartet,_Op.83/sq7362818.mxl	151			0ef41818-bd24-371a-8425-61ab697e6032	String Quartet in E minor, op. 83: II. Piacevole (poco andante)
 openscore-quartets	scores/Elgar,_Edward/String_Quartet,_Op.83/sq7362818.mxl	443			7f4ad32f-d8a0-3d7a-83dd-510519dc7207	String Quartet in E minor, op. 83: III. Allegro molto
+openscore-quartets	scores/Fauré,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl	1			d65466e4-cea2-488d-9ace-f92bf844f4fb	String Quartet in E minor, op. 121
+openscore-quartets	scores/Fauré,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl	1			2ccc340f-da22-4b8e-b555-f45d1edbf1ac	String Quartet in E minor, op. 121: I. Allegro moderato
+openscore-quartets	scores/Fauré,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl	207			d4ee3359-f32e-45fa-a732-9a31665c44a5	String Quartet in E minor, op. 121: II. Andante
+openscore-quartets	scores/Fauré,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl	368			67d3b8c5-4225-40d2-a628-e2cf58ed43d5	String Quartet in E minor, op. 121: III. Allegro
 openscore-quartets	scores/Franck,_César/String_Quartet/sq26652775.mxl	1			d970f387-cf69-4379-a9f9-724012d4d48c	Quatuor à cordes en ré majeur, CFF 124
 openscore-quartets	scores/Franck,_César/String_Quartet/sq26652775.mxl	1			6e2d3368-7665-3598-8f91-5beef981b355	Quatuor à cordes en ré majeur: I. Poco lento - Allegro
 openscore-quartets	scores/Franck,_César/String_Quartet/sq26652775.mxl	374			fa96776b-958b-3aa2-9274-36d674a097c7	Quatuor à cordes en ré majeur: II. Scherzo. Vivace
 openscore-quartets	scores/Franck,_César/String_Quartet/sq26652775.mxl	789			d9420342-25a9-3659-8718-fada8bab78e5	Quatuor à cordes en ré majeur: III. Larghetto
 openscore-quartets	scores/Franck,_César/String_Quartet/sq26652775.mxl	976			4d913573-1934-3131-863e-3d59cc0311bd	Quatuor à cordes en ré majeur: IV. Allegro molto
+openscore-quartets	scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl	1			e548f037-6b3f-4a3f-803c-1cfa4469d7c5	String Quartet no. 1, op. 1
+openscore-quartets	scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl	1			f46a8a5e-b525-4bc5-875f-9a96f9da1fdb	String Quartet no. 1, op. 1: I. Andante moderato
+openscore-quartets	scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl	349			2e19aced-9bf5-4fd3-ac69-6a84bb882cab	String Quartet no. 1, op. 1: II. Scherzo. Vivace
+openscore-quartets	scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl	811			8ba3fc1b-df5b-4af2-9d06-10f0a59b23bd	String Quartet no. 1, op. 1: III. Andante
+openscore-quartets	scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl	862			38a963b8-a09a-46da-91eb-57f015ecc7a8	String Quartet no. 1, op. 1: IV. Finale. Moderato
 openscore-quartets	scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl	1			6438fd2a-1791-4cac-91e3-907bab521b4a	String Quartet in G minor, op. 27
 openscore-quartets	scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl	1			e8d34922-9225-3f7a-8e94-2ba5a46963df	String Quartet in G minor, op. 27: I. Un poco andante - Allegro molto ed agitato
 openscore-quartets	scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl	617			b2927a86-2fb1-3c50-be89-1c2f08a77fa6	String Quartet in G minor, op. 27: II. Romanze: Andantino - Allegro agitato
 openscore-quartets	scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl	765			6f68a5f3-9a5a-38c1-9a88-4448233a1540	String Quartet in G minor, op. 27: III. Intermezzo: Allegro molto marcato - Più vivo e scherzando
 openscore-quartets	scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl	1030			5b6378fb-c9a2-3cd6-8a2c-b1b5dc822e37	String Quartet in G minor, op. 27: IV. Finale: Lento - Presto al saltarello
+openscore-quartets	scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl	1			d9f86209-9495-4454-ae6d-e53e95dc15e1	String Quartet in E-flat major
+openscore-quartets	scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl	1			e151bc8b-7481-46f4-a525-48ea13a9860f	String Quartet in E-flat major: I. Adagio ma non troppo
+openscore-quartets	scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl	78			55b0e5c6-5e0f-4076-8b53-c23b601a444d	String Quartet in E-flat major: II. Allegretto
+openscore-quartets	scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl	252			328bfe78-62b1-4cea-9f58-fa1b0792c740	String Quartet in E-flat major: III. Romanze
+openscore-quartets	scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl	334			90673e99-18e4-4c35-9699-061c999e15aa	String Quartet in E-flat major: IV. Allegro molto vivace
+openscore-quartets	scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl	1			ef33138e-0e30-432f-84d8-6a95a03ee0b0	String Quartet no. 1 in D major, op. 35
+openscore-quartets	scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl	1			70a5afaa-785d-4f67-bf3f-2305f8aae5d1	String Quartet no. 1 in D major, op. 35: I. Lent et soutenu - Un peu plus vite
+openscore-quartets	scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl	340			aa6f82ce-136c-4dd4-8ecf-d2bfbfffa41b	String Quartet no. 1 in D major, op. 35: II. Lent et calme
+openscore-quartets	scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl	501			e51002fe-5c31-43fb-87f8-4821afcb35e1	String Quartet no. 1 in D major, op. 35: III. Asse modéré
+openscore-quartets	scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl	824			dec59941-826b-4671-b922-2059d958b754	String Quartet no. 1 in D major, op. 35: IV. Assez lent
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl	1			ed491125-4b9b-44c3-94e0-76c4698695c3	String Quartet no. 1, JW VII/8 “Kreutzer Sonata”
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl	1			0be27267-5d36-3335-b53d-35a5ee927ac1	String Quartet no. 1, JW VII/8 “Kreutzer Sonata”: I. Adagio – Con moto
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl	165			e5034ea2-f337-3f5c-bd4a-28144e841b18	String Quartet no. 1, JW VII/8 “Kreutzer Sonata”: II. Con moto
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl	396			08e7342a-47b3-35b1-a284-4b504eb2af41	String Quartet no. 1, JW VII/8 “Kreutzer Sonata”: III. Con moto – Vivo – Andante
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl	499			3e490bfb-1581-3ad5-ae6c-72b3eadcafd5	String Quartet no. 1, JW VII/8 “Kreutzer Sonata”: IV. Con moto – Adagio – Maestoso
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl	1			96adb6a3-b1e0-4832-85f5-751296a1d237	String Quartet no. 2 “Intimate Letters”
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl	1			9dab0a2a-3bcd-3cf5-8fa3-abab390c21ff	String Quartet no. 2 “Intimate Letters”: I. Andante
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl	301			541ad45a-7fb4-31ec-ac47-1afc34e173fe	String Quartet no. 2 “Intimate Letters”: II. Adagio
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl	519			a7046124-41c4-39b4-9c68-d6b18fb9554f	String Quartet no. 2 “Intimate Letters”: III. Moderato
+openscore-quartets	scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl	670			41e8d68a-dffb-3bd7-be53-88951a07e7d1	String Quartet no. 2 “Intimate Letters”: IV. Allegro
+openscore-quartets	scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl	1			902b0825-e4c0-48aa-82fe-cb45996bece0	String Quartet in E-flat major, op. 45
+openscore-quartets	scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl	1			233691ea-e860-469c-8017-4658bb55ff26	String Quartet in E-flat major, op. 45: I. Allegro vivo
+openscore-quartets	scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl	253			7c3a65b2-950e-407b-8465-8f79f6b19ee4	String Quartet in E-flat major, op. 45: II. Andante non troppo
+openscore-quartets	scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl	473			2cd6f4ea-9146-4e14-9946-8757ca4159dd	String Quartet in E-flat major, op. 45: III. Vivace
+openscore-quartets	scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl	629			e9731a3a-a60e-469e-8bed-96d0e544c073	String Quartet in E-flat major, op. 45: IV. Appassionato
+openscore-quartets	scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl	1			bbe2aff0-52bf-43ca-9576-aabcb9895f41	String Quartet no. 1 in G minor, op. 13
+openscore-quartets	scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl	1			81263743-d01e-41d4-91b1-b35afc771e8b	String Quartet no. 1 in G minor, op. 13: I. Allegro energico
+openscore-quartets	scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl	237			4e47fba2-373d-4bb1-b08b-a089099bb783	String Quartet no. 1 in G minor, op. 13: II. Andante amoroso
+openscore-quartets	scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl	367			bc29d463-46be-4f82-9f24-ac05260ee3a5	String Quartet no. 1 in G minor, op. 13: III. Scherzo: Allegro molto
+openscore-quartets	scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl	519			cad4aa25-3410-4004-a160-5997b758a8e7	String Quartet no. 1 in G minor, op. 13: IV. Finale: Allegro (inquieto)
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl	1			54ae4d76-e78c-4993-8997-9def1b6eaf36	String Quartet in G minor, op. 54 no. 1
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl	1			39332b6d-08d6-47bd-8206-baf91a51bc79	String Quartet in G minor, op. 54 no. 1: I. Allegro agitato
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl	193			81797f4e-9c4f-40f3-ad75-9fdbd1b75fcc	String Quartet in G minor, op. 54 no. 1: II. Vivace assai
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl	364			f92f3734-1b92-4e41-a2cf-0844cb585819	String Quartet in G minor, op. 54 no. 1: III. Largo mesto
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl	427			af8969a1-3ad6-4dd0-a927-40ce547b9d63	String Quartet in G minor, op. 54 no. 1: IV. Prestissimo assai
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.2,_Op.54_No.2/sq9811948.mxl	1			3dca6c92-e681-496f-8359-5da3a2ba36e5	String Quartet in A major, op. 54 no. 2
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.2,_Op.54_No.2/sq9811948.mxl	1			aae713f7-c7d7-4e21-9400-c341b3cb1c4b	String Quartet in A major, op. 54 no. 2: I. Allegro assai e bizarro
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.2,_Op.54_No.2/sq9811948.mxl	339			05685d4c-ba8b-4c67-b48b-d7e5cf11334a	String Quartet in A major, op. 54 no. 2: II. Andante semplice con variazioni
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.2,_Op.54_No.2/sq9811948.mxl	446			bc13e7a5-2023-4c0f-9ffb-2de054bb3994	String Quartet in A major, op. 54 no. 2: III. Allegro vivace, con spirito
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl	1			a1a2e192-5c9b-4bb6-9353-d3af39e0a402	String Quartet no. 3, op. 74
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl	1			537af6e6-8e17-4208-8a91-aea4e5de8a92	String Quartet no. 3, op. 74: I. Allegro agitato
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl	449			0b33ec6a-c0db-4710-827f-3047bac297c1	String Quartet no. 3, op. 74: II. Vivace
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl	671			f6f3a372-e13f-4aa0-8273-d4c5c194b30e	String Quartet no. 3, op. 74: III. Andante sostenuto, semplice con variazioni
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl	911			5cb03120-0a87-477e-92f3-ea21bf2a5cda	String Quartet no. 3, op. 74: IV. Andante con spirito e vivace
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl	1			384dda72-5233-4603-99f6-82d659011c96	String Quartet no. 4 in E-flat major, op. 109
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl	1			cc394173-20b6-4c5f-8619-db0911faa3d6	String Quartet no. 4 in E-flat major, op. 109: I. Allegro moderato
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl	365			7a9e91fa-3f6c-4ff0-9365-7f8971cbdf98	String Quartet no. 4 in E-flat major, op. 109: II. Quasi presto
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl	666			9359871b-12f2-4762-9da7-335bf75d56a3	String Quartet no. 4 in E-flat major, op. 109: III. Larghetto
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl	747			19f4cdd4-1ce0-4a59-9e35-a9c61658812e	String Quartet no. 4 in E-flat major, op. 109: IV. Allegro con grazia e con spirito
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl	1			b2971930-4fb8-4808-8e88-6a5b79e0f5b3	String Quartet no. 5 in F-sharp minor, op. 121
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl	1			c988b1be-6067-400e-b5b3-498d0bf0bd77	String Quartet no. 5 in F-sharp minor, op. 121: I. Allegro espressivo
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl	395			1854cfe1-dd7a-48d1-95a8-95234440d421	String Quartet no. 5 in F-sharp minor, op. 121: II. Vivace
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl	740			d3e76e94-4db1-4a9a-b9ba-9cc62ea32c0b	String Quartet no. 5 in F-sharp minor, op. 121: III. Adagio
+openscore-quartets	scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl	831			51b8e59f-1e98-4f2b-a200-089a130168e5	String Quartet no. 5 in F-sharp minor, op. 121: IV. Allegro con spirito
+openscore-quartets	scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl	1			16f98641-799b-42b4-8d5a-4195a59baf34	String Quartet no. 1 in E minor "From My Life"
+openscore-quartets	scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl	1			7fd4c9e9-8dd6-3eed-905c-9ea1c4f1bef6	String Quartet no. 1 in E minor "From My Life": I. Allegro vivo appassionato
+openscore-quartets	scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl	263			9a58e90c-f973-3e94-85d6-3e2ae393c699	String Quartet no. 1 in E minor "From My Life": II. Allegro moderato alla polka
+openscore-quartets	scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl	513			8fffd7fc-a642-3278-a0e0-87ec3b89c14a	String Quartet no. 1 in E minor "From My Life": III. Largo sostenuto
+openscore-quartets	scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl	610			17c64e9f-1e15-34bf-b2b5-fb016c6b0b9a	String Quartet no. 1 in E minor "From My Life": IV. Vivace
 openscore-quartets	scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl	1			846a4d8b-674b-4f83-b963-ffe829006bef	String Quartet in A major
 openscore-quartets	scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl	1			fd958476-3ab9-4cc3-9098-d52a693c2de3	String Quartet in A major, op. 2: 1. Allegro
 openscore-quartets	scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl	246			3229e806-8e0e-4ba6-baf3-b40f8f149713	String Quartet in A major, op. 2: 2. Scherzo - Trio
 openscore-quartets	scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl	434			5e148049-ff91-4623-9d19-70ce43f955c2	String Quartet in A major, op. 2: 3. Andante cantabile
 openscore-quartets	scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl	554			da38de0d-3207-4918-83aa-2a7ae1dbf3ab	String Quartet in A major, op. 2: 4. Allegro vivace
+openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	1			7319fab9-4a83-4904-befc-ca640893320c	String Quartet no. 1 in B-flat major, op. 11
+openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	1			217c3d60-6d22-4aad-8a4b-9de6e28d87f2	String Quartet, op. 11 in B-flat major: I. Allegro moderato
+openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	240			b7343ff0-2309-4271-889d-285d7af90244	String Quartet, op. 11 in B-flat major: II. Tempo di marcia
+openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	348			28e0c873-17ac-40ea-87cc-fae305c91fa3	String Quartet, op. 11 in B-flat major: III. Adagio ma non troppo
+openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	498			2f384224-a30e-4007-b7a2-f4a0d96c35c1	String Quartet, op. 11 in B-flat major: IV. Allegro giocoso
+openscore-quartets	scores/Wolf,_Hugo/Italian_Serenade/sq8812200.mxl	1			6cf2d23f-e238-4fbf-b3db-9edf11855c40	String Quartet in D minor
+openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	1			2fc7477c-e36a-461e-9840-c9a7612e305b	String Quartet in D minor: I. Grave - Leidenschaftlich bewegt
+openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	407			b803929e-c4af-4055-816a-a287d75eeb12	String Quartet in D minor: II. Scherzo. Resolut
+openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	677			ef1d8863-0a46-4c8a-b03c-16a19fa920c3	String Quartet in D minor: III. Langsam
+openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	921			01bf3452-a8e1-4900-9baa-fa74edc285ab	String Quartet in D minor: IV. Sehr lebhaft
+asap	Scriabin/Etudes_op_8/11/xml_score.musicxml	1			ecc0fbc0-129e-484c-948b-f0000eae3c7c	12 études, op. 8: No. 11 in B-flat minor
+asap	Scriabin/Sonatas/5/xml_score.musicxml	1			13596d4b-c49e-3185-9b19-13eb48616400	Piano Sonata no. 5, op. 53
 asap	Rachmaninoff/Preludes_op_32/5/xml_score.musicxml	1			7efe5b56-6b4b-3afe-a6d1-f34f63fa0091	13 Preludes, op. 32: No. 5 in G major: Moderato
 asap	Liszt/Hungarian_Rhapsodies/6/xml_score.musicxml	1			661afb89-7e18-3d22-a1a3-837903ee7d51	19 Hungarian Rhapsodies, S. 244 / R. 106: No. 6 in D-flat major: Tempo giusto – Presto – Andante – Allegro – Presto
 asap	Liszt/Mephisto_Waltz/xml_score.musicxml	1			982af684-2449-35de-abdb-04dfcd61358b	Mephisto Waltz no. 1, S. 514 “Der Tanz in der Dorfschenke”
@@ -2551,8 +2972,18 @@ asap	Liszt/Gran_Etudes_de_Paganini/6_Theme_and_Variations/xml_score.musicxml	1		
 asap	Mozart/Fantasie_475/xml_score.musicxml	1			95557a03-c668-3619-ab8f-74a141f277dc	Fantasia no. 4 in C minor, K. 475
 asap	Prokofiev/Toccata/xml_score.musicxml	1			2bbcf966-9e50-3528-8752-e3ef41ddc9fe	Toccata in D minor, op. 11
 asap	Bach/Italian_concerto/xml_score.musicxml	1			97a2c256-65d3-4da7-a633-6624261a7cf4	Italienisches Konzert F-Dur, BWV 971
+pdmx	QmNS8kvWAFoPp4gzzdAz8nMNqNA7vyQrQoSRP4RNgG4db2 6325171	1			31a50a6d-ccee-3f74-866e-8e3399668ec6	12 études, op. 8: No. 12 in D-sharp minor
+pdmx	QmcDjQjrg1tFYcDQGB8ZysNffHXaZWtwzf2TmUPe2Zc5YC 6404724	1			1209a391-4061-3e21-b10c-ef5c75c9547a	5 Preludes, op. 16: No. 3 in G‐flat major. Andante cantabile
+pdmx	QmZwDV4StECtWiuytYnbuNyftu958qcTv726nQZjbtPbLe 6352289	1			e4d0a825-6e66-3626-8af4-2f1f286c0e7f	5 Preludes, op. 16: No. 4 in E‐flat minor. Lento
+pdmx	QmUAKtS8iGFWpEz6A6yRiWTnVSBH29vPqdPNrhpu2Sak4p 6352256	1			b3fa31c2-836c-3302-a4b7-36151c7b3f88	5 Preludes, op. 16: No. 5 in F‐sharp major. Allegretto
+pdmx	QmXuQ9jEAq3ZLwFt4XrpSFL8967DhhQa4mvasGMW7WZo9q 6328186	1			61d2c071-b845-37ab-97ff-f8487069869c	8 Études, op. 42: No. 5 in C‐sharp minor. Affanato
+pdmx	Qmctoxmahmrw9Us3QWXbcre9W2bcE29GujG2xkx8erxuQW 6020505	1			ed2b3cf9-48aa-40d2-9c5e-0d4efee31d56	Fugue a 5, WoO 20
+pdmx	QmWzVDPnfFx5ahCpKojMR4hPrEwag3rMwMg3jac6e1c6NQ 5966237	1			72c445d5-f77a-4621-be82-1e3f4554a7d5	Nocturne, WoO 3
 pdmx	QmX7iKgKuWPXxKev3USuQH3pVLiQQEm4XLqzAVgZGj2ZR4 5770242 pd	1			b58b3ff3-ecf4-37af-b665-85714ed8a301	Salmo 121: Laetatus sum, RV 607: Allegro
 pdmx	QmV2wCbznZkBKc8hi6GNQ8949iTQ8XRdLfPANaRz9E8M6H 5502233	1			2783c235-e989-446b-9def-79bd027fdc58	Six Pieces, op. 52, B. 110: No. 2. Intermezzo: Larghetto in E-flat major
+pdmx	QmXFv9T6f8ea1tQhhMPToeRNdAok8d4hNA919SD2dTx3xR 6215786	1			4ebe51c3-20e1-4fdf-ad62-ebe630c677af	Die Kunst des Präludierens, op. 300: No. 10 in G minor
+pdmx	QmNnKqxQrUPJm5EyiRExBg4e81iHGsRwccGeKSYi1PgZoR 6174686	1			ff3ae11f-fe94-4d2d-9621-1a8d37d30e78	Die Kunst des Präludierens, op. 300: No. 24 in D minor
+pdmx	QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5 6080531	1			aa874aca-142d-46ef-a01e-be4e0804bed5	Practical Exercises for Beginners, op. 599: No. 63 in D major
 pdmx	QmcELfKLpRNnnbuQPTenE4RNDpmGP7cTacdXKCeAf1QhXJ 5770195 pd	1			45d9ed72-3952-4132-af78-704650d8624a	Chi vol haver felice e lieto il core, SV 162
 pdmx	QmXQ32PQbfmbTsRBkzksuQsUHiydL7BHW9UaSoSyDT1GFe 5783438 pd	1			5b979859-257c-4562-a5a3-8aeba2204241	Messe solennelle en la majeur, op. 12 : V. Panis Angelicus
 pdmx	QmcMJrvYcWQVMGE8oNzZrs5zc5kkNdVekY4cvAkaMqGeE8 5737919	1			54bc97f4-8ebc-3329-9927-a4575c7f7f9d	Praeludium in C major, BuxWV 136
@@ -2574,6 +3005,7 @@ pdmx	QmSLYt531rJMZD4BiTpSMcbdLZ6sCevSChcYEgNKnxEtpk 5123125	1			813c6f6f-d3cc-47
 pdmx	QmeX3z9zts46xcD4aH9min5ndQHEgZVmLrLMsTDKfAQqKE 5743813 pd	1			05c23728-7905-4987-90ac-ca34dc50c2ff	There Is Sweet Music, op. 53 no. 1
 pdmx	QmVJdbZwwomcQRpNPDG41rEhjTMq3pEYjqjun9Yut9bvz1 5753414 pd	1			c5b7aef1-0b0c-484e-8306-1814ecea5d1a	Am Charfreitage, op. 79 no. 6
 pdmx	QmdriQfFrTkVHbB9iH46AP3whMHM7VDaEUZwtBeUnmG2xF 5745929 pd	1			fa90d967-c2dd-463f-a1bd-cb997152e438	Am Himmelfahrtstage, op. 79 no. 3
+pdmx	QmW4mk6PzTFz9jJ2vqkecennmYhdVQHEiL2MM3gN36eMWW 5770666 pd	1			b135eb0e-fd97-48ad-980d-3c89b8966c30	Die Nachtigall, op. 59 no. 4
 pdmx	QmZbNuw7qNjJHKJFNU2D4yb5j9o1BG1jHvgWjJk9sfbo21 5747927 pd	1			987e5670-4882-4885-9cc6-459fe9f83e7f	Hymne-Drei geistliche Lieder und Fuge, op. 96: I. Hymne. ''Lass, o Herr, mich Hilfe finden''
 pdmx	QmTCsbN35NGgybHNv3J92W1ZsjZ4z5q1GtcgzXYshN3u7D 5764911 pd	1			e2bc3ff4-c61d-4459-9a31-e02d0a57fe29	Hymne-Drei geistliche Lieder und Fuge, op. 96: II. Choral. ''Deines Kind's Gebet erhöre''
 pdmx	QmaNy8eX2Wtw4frGGcYfmB4mJ4DuThreTWTxTfrTrHnoHa 5767334 pd	1			336c5f9b-60d2-41be-b71a-2859d5ff1b46	Im Advent, op. 79 no. 5
@@ -2588,12 +3020,17 @@ pdmx	QmYabfdUM8Lsp5UYzUaznfApPGC7uA2vShMR6xTFXtMGJ2 5641947	1			236d0d86-2e8d-31
 pdmx	QmcnhDBRLzkicxEzGSYYpeg4wpDiWWDzkosP1z6KaBiDk9 5748787 pd	1			993c768a-45f7-47a9-94f6-c533d5c79ccc	Salve Regina in B-flat major, D. 386
 pdmx	QmSMm5WyHYsFSTENomSkpyrjCAtkqhSuuzbzv3e8s7jzwa 5770707 pd	1			c53125c1-e4ad-4e0a-94ca-1d43068d73ca	Sehnsucht, D. 656
 pdmx	Qmf5D3f34C7Lj8mvguAp8c2CNeW7jNBrt3rLbE2Fsy3oUN 3201791	1			b4dac391-be7d-466a-9967-feca790d20a5	Fugue in A minor, B. 144 (KK IVc no. 2)
+pdmx	QmUnKz5z8g7DMZZT9uf1U64B3PomN5qJ1DbrboqxXPjAm8 5783339 pd	1			38025091-ecfa-4015-b062-4a86b0f07364	Cantique de Jean Racine, op. 11
+pdmx	Qmbz6kVmDr7nhoAQZ7MwvLxpA2q7nYudHVyZ9djKFPwFSW 5743758 pd	1			3568ce42-9fdd-4cf1-98f3-5fb95e1cf178	Ecce fidelis servus, op. 54
+pdmx	QmeFKCLdnoaJoCSqk2x9fMLYpCa9THG5Q8rSjTU362A6w4 5994603	1			1454140e-b57b-3e32-b021-4630cf8cf4f3	Nocturne no. 6 en Ré bémol majeur, op. 63
+pdmx	QmSbKbuio5DRFGnSeCjm86HLe1Redf5bTKedBVFEusf3QU 5785675 pd	1			8acfbbf0-5dbf-3138-bddd-5dfdd15bb41b	Pavane, op. 50
 pdmx	QmVdpULe2AxpRVRKy87MejngJP5nWw53xmde95TjPkxqfD 6139479	1			18986de6-21f6-416e-9031-43d3e52e7453	Amen...alleluja, HWV 271
 pdmx	QmQqnAP6Ntv7vxj8GT9iaRN12pL9qXLdxjYcdj3V8Jck2i 4847289	1			12bbff69-742d-4f5d-adee-3e1580a1a328	Fugue in A minor, HWV 609
 pdmx	QmNfC6fPqeR7yL9itPc19BGcpaNn4y8F8ZiVegEzrSuqkP 3802126	1			496901fb-d8b3-48bc-b415-d3e27eac5cc8	Fugue in B-flat major, HWV 607
 pdmx	QmTYN4oA4ao4nLeZwBkmMNgKzosX5hN8NbeTFWgT8BroBb 4708642 pd	1			9206f310-849b-4bdb-b7db-8c5ec229db4b	Gavotte in G major, HWV 491
 pdmx	Qmcoy66kBYb1u3xpnPyzD4xidHGTXQcXFk6aTvzXMQX6xS 103943 pd	1			e51e9cf1-d15f-4cc7-9583-44c71b742a7d	Impertinence (Bourée) in G minor, HWV 494
 pdmx	QmeFe141bz3q769xSR2M7uBnWqLdMXWgje81eFkbaVoX1A 5873251	1			e3b3c4dc-0e34-3f71-8f2a-e43908506e19	Suite de pièce in D minor, Vol. 2 no. 4, HWV 437: III. Courante
+pdmx	QmTmPbtFKRbb9DLbsRo2bnUhdk3joPYixqiBEFMt61Gf9r 5747998 pd	1			10955b13-3f24-43f1-9310-c1c271109907	Lullay My Liking, op. 34 no. 2
 pdmx	QmTk276RYoaVoxE1QFDoqpBoy2vR1QoUgeMx5Q9eH6cdiw 5764968 pd	1			fc8e1771-4f9a-4ae6-ba3d-e15b2951cbc0	Ad dominum cum tribularer SWV 71
 pdmx	QmY21BugoyRBSHPayhza3MppPPsrxWjQGMdXcU9Ya56jhM 5748374 pd	1			d44ca54d-c93a-4ed9-bb1f-78a7ed5ea9d2	Alma afflitta, SWV 4
 pdmx	QmT4whAjv24uV4sTBJTvAv7AwPcb8p9F5zyu72MEw9fG5r 5763806 pd	1			160e13d9-3362-4f90-a358-ef5007d850b3	An den Wassern zu Babel (Psalm 137), SWV 37
@@ -2676,6 +3113,13 @@ pdmx	QmSdyV5oK7JMJynm3N33NNRTUeT1wYWfYQ4PKEigYaJZLq 5747843 pd	1			96cd3a7b-1ff2
 pdmx	QmRdYYfGNWX35Usv1iKuGVb3cGLgdGC4qJLgkDfiNsTnht 5772361 pd	1			8d300c3e-2e3f-4dc5-b177-18001e240a3d	Speret Israel in Domino, SWV 80
 pdmx	QmUAHaQP19NLgJJyyhHM9pxmKhg9pYzYANVKmrvKTux3Ya 5751087 pd	1			95dfb443-627e-4a56-afec-6c92d27d98e8	Spes mea, Christe Deus SWV 69
 pdmx	QmNhRhiTkvB9h2RRVBKNjCxbqT7dXAoCsvQqc35BWXGUSA 5754567 pd	1			05e1a1a0-2d55-4ab9-8322-97a2b8cef89f	Supereminet omnem scientam SWV 76
+pdmx	QmWwHBinqhpfgGZ8kyubHNY1AZWz97ZaVJQTWr4ccshfNa 5773794 pd	1			7cc26804-6b46-4956-84b2-73b1a19adcba	Symphoniae Sacrae I, op. 6 No. 20: Jubilate Deo
+pdmx	QmSPVNtK37fQmuo42UjF3vH7pEhWrad8Z5EwgYV2EHvPW8 5755714 pd	1			e6d6e0b3-7238-43f9-ae60-3d54ad80a291	Symphoniae Sacrae I, op. 6 N° 10: Veni de Libano
+pdmx	QmaN9FFr7JeDoXHvwX83mxsNe6ocJSy7ng1bjosnq5Jme5 5760850 pd	1			ce202110-5e20-4d26-b18b-719b867677d6	Symphoniae Sacrae I, op. 6 N° 12: Exquisivi Dominum
+pdmx	QmXXatp1EjpyVygN5mUEAzDeVGeQoLvJ71YAdGB5Xo9FHq 5758122 pd	1			b9952fb7-390a-4cf6-8540-5d77d409c431	Symphoniae Sacrae I, op. 6 N° 17: Invenerunt me custodes civitatis
+pdmx	QmSQYGAhFKbkMQMWAk4zrVryN4XU4qex49W4rPMTV2KQiz 5752695 pd	1			a87b1196-0fdf-4393-bb3e-0e782a16c628	Symphoniae Sacrae I, op. 6 N° 7: Anima mea liquefacta est
+pdmx	Qmbmt31Dh5LjExoYrCNctqmaY3WmXuGnCiKxLJ2VstknV4 5748945 pd	1			90091bbd-142d-41be-a463-4446747cedec	Symphoniae Sacrae I, op. 6 N° 8: Adjuro vos, filiae Jerusalem
+pdmx	QmRxbhwjx8yK2bZdysbR76M4hVe24Wra3s2NcN6hviY2uk 5746416 pd	1			953a96d9-4973-4b67-a62e-3e9da03d60c0	Symphoniae Sacrae I, op. 6 N° 9: O quam tu pulchra es
 pdmx	QmcLFpmy2JgT9g56oMUoDUXkBrdaagCZZSAcWoBSu2i3qe 5760763 pd	1			c1043a5c-116d-421a-900e-d4f7936365b5	Symphoniae sacrae II, op. 10 Nr. 10: Lobet den Herrn in seinem Heiligtum, SWV 350
 pdmx	QmULZbdGToJydePbF7a6RMdLCJut3Pr52KzcJovXtMtKr9 5754721 pd	1			00d84209-3c7b-4b75-a981-3071a9b30847	Symphoniae sacrae II, op. 10 Nr. 11: Hütet euch, daß eure Herzen nicht beschweret werden, SWV 351
 pdmx	QmVxjMd8HU7mbdP8MhpLTYq2Kqre4zRm84a5neezuW4rse 5758240 pd	1			baae7a61-b7fd-4e85-acb2-b690bcdef1e3	Symphoniae sacrae II, op. 10 Nr. 12: Herr, nun lässest du deinen Diener im Friede fahren, SWV 352
@@ -2746,8 +3190,10 @@ pdmx	QmZSpJ2eiXS2AsVfsnUAUw6XGxtN5NLcWMYfepreVbXzmq 5750306 pd	1			c253f6bc-a15d
 pdmx	QmZsXPYNR3jDDUcexe8bmW1TRo5KtKLSmV7e8KD1P5SQmt 5750602 pd	1			443e9722-6917-43eb-8746-2f036c6d7014	Te Deum in B-flat
 pdmx	QmdWTVW4izCntMtHrVkQTYBysNnG6jLCXc4cDtoLE1SLj4 5764908 pd	1			22c7995c-5051-4a0b-9747-5710acdca2ca	Tell me, some pitying angel, Z. 196
 pdmx	QmeNNGiF8sBixLyJP7HJnuatEpRwykJ3cC1TpEnxtqJySs 5760866 pd	1			cfcc3589-ddbe-43f7-bbfd-862422505822	Thy way, O God, is holy, Z. 60
+pdmx	Qmb5NuVgSQPhVrei5UwHRAY8DQPHTuWETkqoN9WDyooPyi 6098445	1			014264c9-3430-4b6d-bd57-2bb07ffae37a	Suite española no. 1, op. 47: V. Asturias (Leyenda)
 pdmx	QmWc2dbQg5M9bfSGYxvgUPz75UpbxgM58LGjVL3GDUA2ff 5139000 pd	1			6af2b00e-ac22-3093-bf4e-f4275c91905a	9 kleine Präludien: Präludium A-Moll, BWV 931
 pdmx	QmSyo5fp53iiJfgLrssdgR7U671H5abR8AawaQxGCQTj6w 5721727	1			13f0b8bc-02cf-414d-bd53-15bcd8a11b1d	Die Lieder aus dem Notenbuch der Anna Magdalena Bach: VI , Gedenke doch mein Geist, BWV 509
+pdmx	QmauHtmCjb7S63xjhrcGYYxTdbuj2LbW2CgHui8v7mjniE 5855291	1			39cfd535-d746-3a16-b364-d0d1f3c87984	Durch Adams Fall ist ganz verderbt, BWV 705
 pdmx	QmSCiwAKoRY8r6EsmBqzJhvdyYTP5EqQnN3gdNAMfELbzw 29850	1			d3adba23-2850-4d73-983d-ac1a9da61378	Menuet 2 in G, BWV 842
 pdmx	QmVc1Nv2oPBZYf3ob4RvPMCTgWFzxhSgqLSJMvRgZ5HYZ1 5118733	1			9f184323-25c4-3163-855f-464d3faf4c8b	Pedal-Exercitium, BWV 598
 pdmx	QmeDoXZNneuM5tn1Qvv8oVYRWWStjZ2tuodvctXRsBppN8 4526	1			d53cc638-6f32-3356-a5e2-7923f2529716	Prelude in C minor, BWV 999
@@ -2786,6 +3232,13 @@ pdmx	QmUAqaRBBQRFiHCe7WoVHmKQfTwb7Nje3YzBwkKFTvrpW8 5264933	1			d42a3506-0206-3b
 pdmx	QmNaowRu3BLi6fPnhzV7mDCbCjGZDVcvNh2Zwu5wexwf1s 1403641 pd	1			ce7f1b63-a3c5-354f-a559-465b5393e034	11 Bagatelles, op. 119: No. 3 in D major: à l’Allemande
 pdmx	QmY9v3VeGwv3k5k84sYchk6apJPD7aVYUhDFi3wD9RScYQ 5253996	1			960585c6-3f15-307f-8df7-f686f95aef53	Fantasia for Piano in G minor, op. 77
 pdmx	QmPg3YVnGmALX7TUEjpNtHobhqaizy6pDCmuSkW4xEvT5H 5612298	1			591cd920-eaf1-3f3d-aedf-036334351472	Rondo a capriccio for Piano in G major, op. 129 “The Rage Over the Lost Penny”: Allegro vivace
+pdmx	QmfQbDJogDKDWRLkkaioSUyQemUgHW5v89nkZeUdXVShSw 5749975 pd	1			cb01faa4-cbe7-4e9e-9b5a-b273949bd68e	Der Mensch lebt und bestehet nur eine kleine Zeit, op. 138, Nr. 1
+pdmx	QmZqtQJugmzw8dzby3HJXDHnv3ZkrKjMQcFC1E2cwgh6Mp 5770201 pd	1			d133256a-16af-4a32-9654-bd009d1aa357	Kreuzfahrerlied, op. 138, Nr. 5
+pdmx	QmaiPXCAqEkjPy2fu6xhG26MnBujBBDFYgwZdznQpqrU51 5758528 pd	1			18c1ae07-d0a3-4d75-9dfb-3136000f30f2	Morgengesang, op. 138, Nr. 2
+pdmx	QmPTPBx27kqHVVRD9FBLvjPz9eff6NctjwUgia8dRLAh9Q 5768414 pd	1			40e1e9fd-dc57-48dc-bc04-915030dce8e6	Nachtlied, op. 138, Nr. 3
+pdmx	QmPazRhZuJpBt3JdQgADB1jicDYsWYghunAb61FNMN3oye 5745920 pd	1			1c44e428-d2f2-4fdb-8093-58aee2ae3621	Wir glauben an einen Gott, op. 138, Nr. 8
+pdmx	QmZC9pWvrUp1WbmeBetTBskJ4MrJJj3K2vSpWp1GzePqAU 3140281	1			e4118c63-cf29-3487-a94b-b7d9962e0fc9	“Islamey, Oriental Fantasy”, op. 18
+pdmx	QmT22xHvYCqpqyk3bvT6wzYDMeVVThNSKimbdm99aq6pRd 5081079	1			1998556b-f369-45c6-8341-1c200be67d00	Schmachtend As-dur, WWV 93
 pdmx	QmSQ7xiqozjgBGLxFuQNLiRqhTDEKJdjLSjER1m3HbmeWa 5747936 pd	1			45fc43d8-c768-4861-9ad3-748be1faa988	Romanzen und Balladen für Chor Heft II, op. 75: III. Der traurige Jäger
 pdmx	Qmf45rb6Mnu4nPTXGjMa5m4xVEmQCySAeHZQakM8MKJpgL 5844564	1			7af868d6-9d26-383c-83a6-044e713ac6f8	Notturno for 2 Sopranos, Bass & 3 Basset Horns in F major, K. 439a/346: "Luci care, luci belle"
 pdmx	Qme2pf1mMBVctZeKNn1VJzYiUDcgszD3WhTnAC53D9uFRs 2201606	1			bc5ea881-5f8b-3c4b-9353-32d2fcd4a889	Notturno for 2 Sopranos, Bass & 3 Basset Horns, in F major, K. 439: "Due pupille amabili"

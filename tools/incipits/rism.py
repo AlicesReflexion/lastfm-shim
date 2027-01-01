@@ -19,7 +19,11 @@ CATALOGUES = {"KV": "K", "KV 2024": "K", "BWV": "BWV", "BWV-3": "BWV", "D-2": "D
               "BurD": "B", "SeaL": "S", "SearleL 1966": "S", "WN": "WN", "ChomTurC": "C", "Hob": "Hob", "Wq": "Wq", "HelB": "H",
               "HWV": "HWV", "TWV": "TWV", "TVWV": "TWV", "KirS": "K", "ZimP": "Z", "LWV": "LWV", "RCT": "RCT", "J": "J",
               "FWV": "FWV", "CFF": "CFF", "WAB": "WAB", "TrV": "TrV", "ČW": "ČW", "HolBe-1": "H", "HolBe-2": "H", "HanS": "H", "DouT": "D",
-              **dict.fromkeys(("LvBWV", "KinB", "McCS", "McCB", "MarC", "CarBo", "FeiB", "FogGr", "KochS", "KobC", "BreM"), "")}
+              **{same: same for same in ("MH", "ZWV", "SWV", "BuxWV", "SV", "QV", "FbWV", "WWV", "VWV", "BR-WFB", "BR-JCFB")},
+              "SWVklein": "SWV", "KnaA": "WKO", "PerP": "P", "PayP": "P", "GerB": "G", "RobP": "R", "FTCO": "F", "Fk": "F", "WarB": "W",
+              "C": "Ch", "ChaB": "C", "HitC": "H", "HopF": "H", "SchPu": "SC", "HelH": "H-U", "KinBu": "BV", "WotG": "Wq",
+              **dict.fromkeys(("LvBWV", "KinB", "McCS", "McCB", "MarC", "CarBo", "FeiB", "FogGr", "KochS", "KobC", "BreM", "TysC", "ZimH",
+                               "GötS", "DunL", "GiaA", "TalAl", "WeiS", "SteRe"), "")}
 # Autographs first, then what was printed, then copies.
 RANKS = {"Autograph manuscript": 0, "Partial autograph": 1, "Possible autograph manuscript": 1, "Print": 1, "Manuscript copy": 2}
 # Instruments and voices that have the tune when there are several.
@@ -94,7 +98,10 @@ class Source:
         self.numbers: set[Number] = set()
         for field in record.get("690") or []:
             code = CATALOGUES.get(field.get("a", ""))
-            number = None if code is None else catalogue(code, field.get("n", "")) if code else opus(field.get("n", ""))
+            text = re.sub(r"^(?:Z|H|F|no\.) ?(?=\d)", "", field.get("n", ""))  # the catalogue's letter once more
+            if field.get("a") == "WotG":  # "1A.30/77" is Orfeo ed Euridice, Wq. 30
+                text = re.sub(r"^1A\.(\d+)(?:/\d+)?$", r"\1", text)
+            number = None if code is None else catalogue(code, text) if code else opus(text)
             if number:
                 self.numbers.add(number)
         for field in record.get("383") or []:

@@ -48,14 +48,15 @@ mkdir work && cp tools/incipits/verovio.mjs work/ && (cd work && npm install ver
 # PDMX: only the .mxl files named in scores.tsv, all in one folder
 python tools/incipits/collect.py --shim http://127.0.0.1:9549 --rism source-latest.xml.gz --pdmx pdmx \
   --musescore mscore --lilypond lilypond --verovio work --cache cache --out incipits.db --verbose \
-  e1d521ea-5b97-4981-987c-ba988b2a87d7 09ff1fe8-d61c-4b98-bb82-18487c74d7b7
+  $(grep -v '^#' tools/incipits/composers.tsv | cut -f1)
 ```
 
-The arguments at the end are the composers' MusicBrainz IDs. Name all of them each time: the file is made
-anew, from what is in `cache` where possible. A new export from RISM is noticed.
-The first run takes about half an hour for 50 composers, later ones a few minutes. Lines with `!!` are files that
-did not work. Delete `cache/works` to get new catalogues. `--verbose` prints what to check by hand, above all
-where a score and RISM begin differently.
+The arguments at the end are the composers' MusicBrainz IDs. `composers.tsv` has the best known ones whose music is
+in the public domain, so that new music in a library usually finds its openings there. Add a line for another
+composer. Name all of them each time: the file is made anew, from what is in `cache` where possible. A new export
+from RISM is noticed. The first run takes some hours for all of them, most of it for their catalogues from
+MusicBrainz, later ones about ten minutes. Lines with `!!` are files that did not work. Delete `cache/works` to get
+new catalogues. `--verbose` prints what to check by hand, above all where a score and RISM begin differently.
 
 LilyPond files can contain programs. The tool refuses those that use commands for files or other programs,
 but read a new one from Mutopia or Wikipedia anyway before adding it to `scores.tsv`.

@@ -75,6 +75,17 @@ class NumberTest(unittest.TestCase):
             self.assertEqual((work_numbers({"catalogue": written}), catalogue(code, listed)), ({number}, number), written)
         self.assertEqual(work_numbers({"catalogue": "DD 75"}), set())  # not no. 75 of a catalogue D
 
+    def test_reads_the_numbers_of_further_catalogues_as_musicbrainz_and_rism_write_them(self):
+        for written, listed, number in (
+                ("MH 109", ("MH", "109"), ("MH", "109", "")), ("ZWV 55 no. 24", ("ZWV", "Z 55/24"), ("ZWV", "55", "24")),
+                ("SWV 42", ("SWVklein", "42"), ("SWV", "42", "")), ("F 12.16", ("FTCO", "F12.16"), ("F", "12.16", "")),
+                ("R. 1.78/06", ("RobP", "1.78/06"), ("R", "1.78", "6")), ("W. C36a", ("WarB", "C36a"), ("W", "C36a", "")),
+                ("WKO 19", ("KnaA", "19"), ("WKO", "19", "")), ("Ch. 174", ("C", "174"), ("Ch", "174", "")),
+                ("Wq 30", ("WotG", "1A.30/77"), ("Wq", "30", "")), ("H-U 157", ("HelH", "157"), ("H-U", "157", "")),
+                ("BV 294a", ("KinBu", "294a"), ("BV", "294a", "")), ("op. 9 no. 3", ("SteRe", "9/3"), ("op", "9", "3"))):
+            self.assertEqual(work_numbers({"catalogue": written}), {number}, written)
+            self.assertEqual(rism.Source({"id": "1", "690": [dict(zip("an", listed))]}).numbers, {number}, listed)
+
     def test_reads_the_whole_number_from_the_title_where_the_shim_has_only_a_part(self):
         for title, number in (("Sonata in A major, Wq. 55 no. 4, H. 186", ("Wq", "55", "4")), ("Ouverture, TWV 55:g10", ("TWV", "55:g10", "")),
                               ("Ouverture, TWV 55:Es2", ("TWV", "55:Es2", "")), ("Hornpipe, ZT 681", ("Z", "T681", "")), ("Trio, CFF 124", ("CFF", "124", "")),

@@ -25,7 +25,8 @@ _OPUS = re.compile(r"(?:op(?:us)?\.?|oeuvre)?\s*(\d+[a-z]?)(?:\s*(?:[/,.:]|n[ro�
 _WOO = re.compile(r"WoO\.?\s*(\d+)(?:\s*(?:[/,.]|no\.)\s*(\d+))?", re.IGNORECASE)
 _OTHER = re.compile(r"(K|BWV|D|MWV|RV|B|S|WN|TH|BB|M|L)\.?\s*((?:Anh\.?\s*)?[A-Z]{0,2}\s*\d+(?:\s?[a-z])?)(?:/(\d+))?")
 # Catalogues with groups ("Hob. III:79", "TWV 55:G10"), letters or other signs before the last number ("Wq. 62 no. 1", "Wq 118,2").
-_MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J", "FWV", "CFF", "WAB", "TrV", "ČW", "C")
+_MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J", "FWV", "CFF", "WAB", "TrV", "ČW", "C",
+         "MH", "ZWV", "SWV", "BuxWV", "SV", "QV", "FbWV", "WWV", "VWV", "WKO", "BR-WFB", "BR-JCFB", "P", "G", "R", "F", "W", "Ch", "SC", "H-U", "BV")
 _IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,3}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
 _CODE = re.compile(rf"({'|'.join(sorted(_MORE, key=len, reverse=True))}|BWV|MWV|RV|WN|TH|BB|[KDBSML])(?![A-Za-z])\.?\s*(.+)")
 
@@ -54,8 +55,9 @@ def catalogue(code: str, text: str) -> Number | None:
             text = re.sub(r"^(\d+)(?=[A-Za-z]+\d)", r"\1:", text)
         if code in ("ZT", "ZD", "ZN"):  # the appendices of Purcell's
             code, text = "Z", code[1] + text
-        if code == "H" and re.fullmatch(r"\d+\.\d+", text):  # C. P. E. Bach's "H. 542.5" is between 542 and 543
-            return code, text, ""
+        # C. P. E. Bach's "H. 542.5" is between 542 and 543, Paisiello's operas are "R 1.1" and so on, "1.78/06" a part of one
+        if code in ("H", "R", "F") and (m := re.fullmatch(r"(\d+\.\d+[a-z]?)(?:/0*(\d+))?", text)):
+            return code, m[1], m[2] or ""
         m = _IN_MORE.fullmatch(re.sub(r"(?<=\d)\.(?=\d)", "/", text))
         return (code, m[1], m[2] or "") if m else None
     m = _OTHER.fullmatch(f"{code} {(text or '').strip()}")
