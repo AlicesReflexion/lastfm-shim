@@ -103,8 +103,12 @@ class Source:
             self.openings[field.get("a", "1"), field.get("b", "1")].append(field)
 
     def places(self) -> Iterator[tuple[int, list[dict[str, str]]]]:
-        """(1, 2, …; the voices there)."""
-        yield from enumerate(self.openings.values(), 1)
+        """(1, 2, …; the voices there). A copy of only the third movement may say that it is the third."""
+        pieces, numbers = {a for a, _ in self.openings}, [b for _, b in self.openings]
+        if len(pieces) == 1 and all(re.fullmatch(r"[1-9]\d*", b) for b in numbers):
+            yield from sorted((int(b), voices) for (_, b), voices in self.openings.items())
+        else:
+            yield from enumerate(self.openings.values(), 1)
 
 
 def about(voices: list[dict[str, str]]) -> dict[str, str]:
@@ -195,25 +199,27 @@ class Rism:
         for source in self._sources(people, numbers):
             if source.key and piece.get("key") and source.key != piece["key"]:
                 continue
-            places, same_count = dict(source.places()), len(source.openings) == len(movements)
+            places = dict(source.places())
+            same_count = len(places) == len(movements)
+            counted = not source.excerpt or same_count and len(places) > 1  # the movements of an excerpt are 1, 2, … whatever they are
             likeness = {(place, m["mbid"]): like for place, voices in places.items() for i, m in enumerate(movements, 1)
-                        if (like := _likeness(about(voices), m, place == (m.get("number") or i), same_count))}
+                        if (like := _likeness(about(voices), m, counted and place == (m.get("number") or i), counted and same_count))}
             pairs = _pairs(likeness)
             for place, mbid in pairs.items():
                 shared, _, same_place = likeness[place, mbid]
                 movement_key = next(m.get("key") for m in movements if m["mbid"] == mbid)
                 fit = 1 + 3 * bool(shared) + 2 * bool(movement_key and key(about(places[place])["r"])) + (same_place and same_count)
                 yield from self._voices(mbid, source, places[place], fit)
-            for voices in [] if source.excerpt else list(places.values())[:1]:
-                title = about(voices)
+            if not source.excerpt and 1 in places:
+                title = about(places[1])
                 if movements:  # the piece opens with its first movement, whatever a copy of the slow one or of an aria says
                     clash = title["t"] or tempos(title["d"]) and tempos(movements[0].get("part") or "")
                     if pairs.get(1, "" if clash else movements[0]["mbid"]) != movements[0]["mbid"]:
                         continue
-                theirs = key(title["r"])
-                if not movements and theirs and piece.get("key") and theirs != piece["key"]:
+                theirs, ours = key(title["r"]), movements and movements[0].get("key") or piece.get("key")
+                if theirs and ours and theirs != ours:
                     continue
-                yield from self._voices(piece["mbid"], source, voices, 1 + 2 * bool(source.key and piece.get("key")))
+                yield from self._voices(piece["mbid"], source, places[1], 1 + 2 * bool(source.key and piece.get("key")))
         # "BWV 1001/2", or "op. 89,13" in a catalogue that has op. 89 as one piece; and op. 28 as a whole for its no. 4.
         for kind, number, part in sorted(numbers):
             if part:
@@ -228,7 +234,7 @@ class Rism:
                     n = movement.get("number")
                     if n and count[n] == 1:  # an opera's scenes, arias and recitatives are all counted from 1
                         for source in self._sources(people, {(kind, number, str(n))}):
-                            voices = next(iter(source.openings.values()))
+                            voices = next(iter(source.openings.values()), [])
                             if like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"])):
                                 fit = 2 + 3 * bool(like[0]) + 2 * bool(movement.get("key") and key(about(voices)["r"]))
                                 yield from self._voices(movement["mbid"], source, voices, fit)
@@ -244,7 +250,7 @@ class Rism:
     @staticmethod
     def _voices(mbid: str, source: Source, voices: list[dict[str, str]], fit: int) -> Iterator[tuple[str, Opening]]:
         for voice in voices:
-            if notation := code(voice):
+            if (notation := code(voice)) and not clashes(voice.get("n", ""), key(voice.get("r"))):
                 name = voice.get("m", "")
                 yield mbid, Opening(source.id, f"https://rism.online/{source.id}", LICENSE, "pae", notation, voice=name,
                                     rank=source.rank, fits=2 * fit + bool(LEADING.match(name)),

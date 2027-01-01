@@ -9,18 +9,18 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass
 from fractions import Fraction
+import hashlib
 import io
-import json
 from pathlib import Path
 import re
 import subprocess
+from threading import Lock
 from typing import Any, Iterator
 from urllib.parse import quote
-from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zipfile
 
-from common import HERE
+from common import HERE, download
 import lilypond
 
 # source in scores.tsv: (repository, branch, license)
@@ -31,9 +31,9 @@ _GITHUB = {
     "mutopia": ("MutopiaProject/MutopiaProject", "master", ""),  # in each file
 }
 _DCML = "CC BY-NC-SA 4.0"
-_LICENSES = (("Attribution-ShareAlike 4", "CC BY-SA 4.0"), ("Attribution-ShareAlike 3", "CC BY-SA 3.0"), ("Attribution-ShareAlike 2.5", "CC BY-SA 2.5"),
-             ("Attribution-ShareAlike 2", "CC BY-SA 2.0"), ("Attribution 4", "CC BY 4.0"), ("Attribution 3", "CC BY 3.0"), ("CC0", "CC0 1.0"),
-             ("Public Domain", "public domain"))
+_LICENSES = [(f"{name} {version}", f"{short} {version}") for version in ("4.0", "3.0", "2.5", "2.0")
+             for name, short in (("attribution sharealike", "CC BY-SA"), ("cc by sa", "CC BY-SA"), ("attribution", "CC BY"), ("cc by", "CC BY"))]
+_LICENSES += [("cc0", "CC0 1.0"), ("public domain", "public domain")]
 _LINE = 10        # quarter notes: about a line
 _MOST_BARS = 8
 
@@ -68,15 +68,17 @@ class Scores:
 
     def __init__(self, tools: Tools):
         self.tools = tools
+        self._one_at_a_time = Lock()  # files that two scores need, and no crowd of requests at GitHub's or Wikipedia's door
 
     def _get(self, url: str) -> bytes:
-        path = self.tools.cache / re.sub(r"[^\w.-]+", "_", url.split("//", 1)[1])
-        if not path.exists():
-            with urlopen(Request(url, headers={"User-Agent": "incipit-tool/1.0"}), timeout=60) as answer:
-                body = answer.read()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(body)
-        return path.read_bytes()
+        name = re.sub(r"[^\w.-]+", "_", url.split("//", 1)[1])
+        if len(name) > 120:  # Windows allows 260 characters for the whole path
+            name = f"{name[:80]}_{hashlib.sha256(url.encode()).hexdigest()[:16]}"
+        path = self.tools.cache / name
+        with self._one_at_a_time:
+            if not path.exists():
+                _save(path, download(url))
+            return path.read_bytes()
 
     def _github(self, source: str, file: str) -> tuple[bytes, str, str]:
         repository, branch, license_ = _GITHUB[source] if source in _GITHUB else (f"DCMLab/{source.removeprefix('dcml/')}", "main", _DCML)
@@ -85,9 +87,10 @@ class Scores:
                 f"https://github.com/{repository}/blob/{branch}/{path}", license_)
 
     def load(self, source: str, file: str) -> tuple[str, str, str]:
-        if source == "pdmx":  # "<name of the .mxl> <number on musescore.com>"
-            name, number = file.split()
-            return _unpack((self.tools.pdmx / f"{name}.mxl").read_bytes()), f"https://musescore.com/score/{number}", "CC0 1.0"
+        if source == "pdmx":  # "<name of the .mxl> <number on musescore.com>", and "pd" if that is how it is marked and not CC0
+            name, number, *marked = file.split()
+            return (_unpack((self.tools.pdmx / f"{name}.mxl").read_bytes()), f"https://musescore.com/score/{number}",
+                    "public domain" if marked else "CC0 1.0")
         if source == "wikipedia":
             return self._wikipedia(file)
         if source == "mutopia":
@@ -105,7 +108,9 @@ class Scores:
         if not out.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(body)
-            subprocess.run([str(self.tools.musescore), "-f", "-o", str(out), str(path)], check=True, capture_output=True, timeout=180)
+            half = out.with_suffix(".half.musicxml")
+            subprocess.run([str(self.tools.musescore), "-f", "-o", str(half), str(path)], check=True, capture_output=True, timeout=180)
+            half.replace(out)
         return out.read_text("utf8")
 
     def _mutopia(self, file: str) -> tuple[str, str, str]:
@@ -118,17 +123,14 @@ class Scores:
                 continue
             seen.add(one)
             part = self._get(f"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/{quote(one)}")
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / Path(one).name).write_bytes(part)
+            with self._one_at_a_time:
+                if not (folder / Path(one).name).exists():
+                    _save(folder / Path(one).name, part)
             text += part.decode("utf8", "replace")
             todo += [str(Path(one).parent / name).replace("\\", "/") for name in
                      re.findall(r'^\s*\\include\s+"([^"]+\.i?ly)"', part.decode("utf8", "replace"), re.MULTILINE)
                      if name not in ("english.ly", "deutsch.ly", "articulate.ly", "italiano.ly", "nederlands.ly")]
-        said = re.search(r'(?:license|copyright)\s*=\s*"([^"]+)"', text)
-        if not said:
-            raise ValueError(f"{file} has no license")
-        license_ = next((short for long, short in _LICENSES if long.lower() in said[1].lower()),
-                        re.sub(r"-(?=\d)|(?<=^CC)-", " ", said[1]))  # "CC-BY-SA-4.0"
+        license_ = _license(text)
         events = lilypond.read(self.tools.lilypond, folder / Path(file).name)
         return lilypond.musicxml(events, _MOST_BARS), link, license_
 
@@ -142,6 +144,24 @@ class Scores:
         path.write_text(code, "utf8")
         return (lilypond.musicxml(lilypond.read(self.tools.lilypond, path), _MOST_BARS),
                 f"https://{language}.wikipedia.org/w/index.php?oldid={version}", "CC BY-SA 4.0")
+
+
+def _save(path: Path, body: bytes) -> None:
+    """In one step, as another thread may look for it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    half = path.with_name(f"{path.name}.half")
+    half.write_bytes(body)
+    half.replace(path)
+
+
+def _license(lilypond_text: str) -> str:
+    """What the header says. Fails if that is nothing known, or two things."""
+    text = re.sub(r"%\{.*?%\}|%[^\n]*", "", lilypond_text, flags=re.DOTALL)
+    said = re.findall(r'\b(?:mutopia)?license\s*=\s*"([^"]+)"', text) or re.findall(r'\bcopyright\s*=\s*"([^"]+)"', text)
+    known = {next((short for long, short in _LICENSES if long in re.sub(r"[\s-]+", " ", one).lower()), "") for one in said}
+    if len(known) != 1 or "" in known:
+        raise ValueError(f"license: {said}")
+    return known.pop()
 
 
 def _unpack(body: bytes) -> str:
@@ -205,9 +225,11 @@ def _state(measures: list[ET.Element]) -> list[ET.Element]:
         for attributes in measure.iter("attributes"):
             for sign in attributes:
                 now[sign.tag, sign.get("number") or "1"] = sign
-    at_start = measures[-1].find("attributes")
-    for sign in at_start if at_start is not None else ():
-        now[sign.tag, sign.get("number") or "1"] = sign
+    for child in measures[-1]:
+        if child.tag == "note":  # what follows is a change within the bar
+            break
+        for sign in child if child.tag == "attributes" else ():
+            now[sign.tag, sign.get("number") or "1"] = sign
     order = ["divisions", "key", "time", "staves", "clef", "staff-details", "transpose"]
     return [now[k] for k in sorted(now, key=lambda k: (order.index(k[0]) if k[0] in order else 9, k[1])) if k[0] in _KEEP]
 

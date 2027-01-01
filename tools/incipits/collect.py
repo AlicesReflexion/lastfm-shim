@@ -12,11 +12,9 @@ import sqlite3
 import sys
 import time
 from typing import Any, Iterator
-from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-from common import Opening, alike, choose, tempos, verovio, words, work_numbers
+from common import Opening, alike, choose, download, tempos, verovio, words, work_numbers
 import rism
 import scores
 
@@ -34,15 +32,7 @@ NAMES = {"rism": "RISM", "pdmx": "PDMX", "mutopia": "Mutopia Project", "asap": "
 
 
 def _json(url: str, **params: Any) -> Any:
-    request = Request(f"{url}?{urlencode(params)}", headers={"User-Agent": "incipit-tool/1.0"})
-    for tries_left in reversed(range(6)):
-        try:
-            with urlopen(request, timeout=120) as answer:
-                return json.load(answer)
-        except HTTPError as exc:
-            if exc.code not in (429, 503) or not tries_left:
-                raise
-            time.sleep(min(120, int(exc.headers.get("Retry-After") or 0) or 30))
+    return json.loads(download(f"{url}?{urlencode(params)}"))
 
 
 def catalogue(shim: str, composer: str, folder: Path) -> dict[str, Any]:
@@ -50,11 +40,13 @@ def catalogue(shim: str, composer: str, folder: Path) -> dict[str, Any]:
     path = folder / f"{composer}.json"
     if path.exists():
         return json.loads(path.read_text("utf8"))
-    page, pages, out = 1, 1, {"composer": {}, "work": []}
+    page, pages, failed, out = 1, 1, 0, {"composer": {}, "work": []}
     while page <= pages:
         found = _json(f"{shim}/2.0/", method="composer.getWorks", mbid=composer, page=page, api_key="incipits", format="json")["works"]
         about = found["@attr"]
-        if about["status"] in ("working", "failed"):
+        failed = failed + 1 if about["status"] == "failed" else 0
+        if about["status"] == "working" or 0 < failed < 10:
+            print(f"{composer}: {about['status']}", flush=True)
             time.sleep(min(30, int(about.get("retryafter") or 10)))
             continue
         if about["status"] != "ok":
@@ -193,11 +185,13 @@ def collect(args: argparse.Namespace) -> None:
     by_composer = [ids.get(w.composer.get("wikidata") or "", []) for w in all_works]
     records = cache / "records.jsonl"
     wanted = sorted({p for found in by_composer for p in found})
-    done = cache / "records.done.json"  # whose records these are
-    if not done.exists() or set(wanted) - set(json.loads(done.read_text())):
+    done = cache / "records.done.json"  # from which export, and whose records these are
+    export = [args.rism.stat().st_size, args.rism.stat().st_mtime_ns]
+    there = json.loads(done.read_text()) if done.exists() else {}
+    if there.get("export") != export or set(wanted) - set(there["people"]):
         print("reading RISM's catalogue, about five minutes")
         rism.extract(args.rism, set(wanted), records)
-        done.write_text(json.dumps(wanted))
+        done.write_text(json.dumps({"export": export, "people": wanted}))
     database = rism.Rism(records)
     here = {mbid for works in all_works for mbid in works.by_id}
     rows = scores.rows()
@@ -231,32 +225,33 @@ def collect(args: argparse.Namespace) -> None:
             title = next(r.title for r in rows if r.mbid == mbid)
             print(f"?? {title}: {' '.join(opening.notes[:8])} in {opening.url}, {' '.join(chosen[mbid].notes[:8])} in {chosen[mbid].url}")
         chosen[mbid] = opening
-    write(args.out, all_works, chosen)
+    write(args.out, all_works, chosen, {r.mbid for r in rows if r.source == "none"})
 
 
-def write(path: Path, all_works: list[Works], chosen: dict[str, Opening]) -> None:
+def write(path: Path, all_works: list[Works], chosen: dict[str, Opening], without: set[str] = frozenset()) -> None:
+    """``without``: works that don't even get the opening of their original."""
     new = path.with_suffix(".new")
     new.unlink(missing_ok=True)
     db = sqlite3.connect(new)
     db.executescript(SCHEMA)
-    numbers: dict[str, int] = {}
+    numbers: dict[tuple[str, ...], int] = {}
     for works in all_works:
         count = Counter()
         db.execute("INSERT OR REPLACE INTO composer VALUES(?,?)", (works.composer["mbid"], works.composer["name"]))
         for place, work in enumerate(works.all):
             of, opening = "", chosen.get(work["mbid"])
-            if not opening and (original := next((w for w in works.originals(work) if w["mbid"] in chosen), None)):
+            if not opening and work["mbid"] not in without and (original := next((w for w in works.originals(work) if w["mbid"] in chosen), None)):
                 opening, of = chosen[original["mbid"]], original["mbid"]
+            number = None
             if opening:
-                key = of or work["mbid"]
-                if key not in numbers:
-                    source = opening.source if opening.format == "mei" else "RISM"
-                    numbers[key] = db.execute(
-                        "INSERT INTO incipit(format,notation,voice,source,url,license) VALUES(?,?,?,?,?,?)",
-                        (opening.format, opening.notation, opening.voice, source, opening.url, opening.license)).lastrowid
+                source = opening.source if opening.format == "mei" else "RISM"
+                row = opening.format, opening.notation, opening.voice, source, opening.url, opening.license
+                if row not in numbers:  # a piece and its first movement have the same
+                    numbers[row] = db.execute("INSERT INTO incipit(format,notation,voice,source,url,license) VALUES(?,?,?,?,?,?)", row).lastrowid
+                number = numbers[row]
                 count[opening.format, bool(of)] += 1
             db.execute("INSERT OR IGNORE INTO work VALUES(?,?,?,?,?)",
-                       (work["mbid"], works.composer["mbid"], place, numbers[of or work["mbid"]] if opening else None, of if opening else ""))
+                       (work["mbid"], works.composer["mbid"], place, number, of))
             count["all"] += 1
         print(works.composer["name"], dict(count))
     db.execute(f"PRAGMA user_version={int(time.time())}")  # the shim's "updated"

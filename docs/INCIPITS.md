@@ -26,9 +26,11 @@ all voices. Works by composers who died less than 70 years ago are left out.
 RISM's openings are matched by a program: same composer, same catalogue number, same key and a key signature
 that goes with it. For movements the title must fit too, for arias and recitatives the first words. Each opening
 of a source goes to one movement, and to none if several fit equally well. Arrangements are left out. If sources
-disagree, the opening that most of them have is used; if that is not clear, none. Where the program is wrong,
-`scores.tsv` has a line with `rism`, the number of the source and the place in it, or with `none`. An arrangement or second entry of a work on MusicBrainz gets the
-opening of the original, and says so (`of`).
+disagree, the opening that most of them have is used. If equally many have each, one of them is used only if the
+difference is a few notes or the voice (the singer in one, the piano in the other), otherwise none. Where the
+program is wrong, `scores.tsv` has a line with `rism`, the number of the source and the movement in it, or with
+`none`. An arrangement or second entry of a work on MusicBrainz gets the opening of the original, and says so
+(`of`), unless it has a line with `none`.
 
 ## Making the file
 
@@ -45,8 +47,9 @@ python tools/incipits/collect.py --shim http://127.0.0.1:9549 --rism source-late
 ```
 
 The arguments at the end are the composers' MusicBrainz IDs. Name all of them each time: the file is made
-anew, from what is in `cache` where possible. The first run takes about half an hour for 50 composers, later ones
-a few minutes. Delete `cache/works` to get new catalogues. `--verbose` prints what to check by hand, above all
+anew, from what is in `cache` where possible. A new export from RISM is noticed.
+The first run takes about half an hour for 50 composers, later ones a few minutes. Lines with `!!` are files that
+did not work. Delete `cache/works` to get new catalogues. `--verbose` prints what to check by hand, above all
 where a score and RISM begin differently.
 
 LilyPond files can contain programs. The tool refuses those that use commands for files or other programs,

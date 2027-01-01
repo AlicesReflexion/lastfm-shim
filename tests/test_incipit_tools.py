@@ -4,21 +4,25 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "tools" / "incipits"))
 
 import collect  # noqa: E402
-from common import Opening, alike, choose, opus, work_numbers  # noqa: E402
+from common import Opening, alike, choose, opus, verovio, work_numbers  # noqa: E402
+import lilypond  # noqa: E402
 import rism  # noqa: E402
 import scores  # noqa: E402
 
 from lfmshim.incipits import Incipits  # noqa: E402
 
 BACH = "people/1"
+SIGNATURES = {"g": "bBE", "d": "bB"}
 
 
 def opening(notes, source="a", rank=0, **more):
@@ -28,7 +32,7 @@ def opening(notes, source="a", rank=0, **more):
 def source(number, *incipits, id_="s1", **more):
     """incipits: (piece, movement, tempo, key, notes)"""
     return {"id": f"sources/{id_}", "by": BACH, "690": [{"a": "BWV", "n": number}], **more,
-            "031": [{"a": a, "b": b, "d": tempo, "r": key, "g": "G-2", "n": "", "o": "c", "p": notes} for a, b, tempo, key, notes in incipits]}
+            "031": [{"a": a, "b": b, "d": tempo, "r": key, "g": "G-2", "n": SIGNATURES.get(key, ""), "o": "c", "p": notes} for a, b, tempo, key, notes in incipits]}
 
 
 def score(bars, parts=1):
@@ -72,6 +76,15 @@ class ChooseTest(unittest.TestCase):
         self.assertIsNone(choose([opening("gabcde", "a", signature="xF c"), opening("cdefga", "b", signature="bB 3/4")]))
         self.assertIsNone(choose([opening("gab")]))
 
+    def test_takes_none_if_two_have_other_music_in_the_same_voice(self):
+        one, other = opening("gggggggfaa", "a", voice="vl 1"), opening("cdefgacdef", "b", voice="Vl. 1")
+        self.assertIsNone(choose([one, other]))
+        other.voice = "pf"
+        self.assertEqual(choose([one, other]), (one, 1))  # a singer and the piano
+        spelled = opening("ggggggfaab", "b", voice="vl 1")
+        self.assertEqual(choose([one, opening("gfggggfaab", "b", voice="vl 1")]), (one, 1))
+        self.assertEqual(choose([one, spelled]), (one, 2))
+
     def test_finds_a_tune_among_chords(self):
         self.assertTrue(alike(opening("cegdfbecg"), opening("cdefgh"[:3] + "cg")))
         self.assertFalse(alike(opening("gfedcb"), opening("cdefga")))
@@ -101,6 +114,21 @@ class RismTest(unittest.TestCase):
         movements = [{"mbid": "1", "name": "I. Allegro", "part": "Allegro", "number": 1}, {"mbid": "2", "name": "II. Largo", "part": "Largo", "number": 2}]
         self.assertEqual(self.found(movements, source("7", ("1", "1", "Largo", "g", "'A"))), [("2", "'A")])
 
+    def test_goes_by_the_numbers_that_a_source_gives_its_movements(self):
+        movements = [{"mbid": str(i), "name": name, "part": name, "number": i, "key": key} for i, (name, key) in enumerate(
+            [("Allegro", "G minor"), ("Largo", "D minor"), ("Allegro", "G minor")], 1)]
+        last = source("7", ("1", "3", "Allegro", "g", "'C"))
+        self.assertEqual(self.found(movements, last), [("3", "'C")])
+        self.assertEqual(self.found([], last), [])
+        self.assertEqual(self.found(movements, source("7", ("1", "1", "", "d", "'B"))), [])  # not the beginning in this key
+
+    def test_an_excerpt_does_not_say_which_allegro_it_has(self):
+        movements = [{"mbid": str(i), "name": name, "part": name, "number": i} for i, name in enumerate(["Allegro", "Largo", "Allegro"], 1)]
+        excerpt = {"240": [{"a": "Partitas", "k": "Excerpts"}]}
+        allegro, largo = ("1", "1", "Allegro", "g", "'C"), ("1", "2", "Largo", "d", "'B")
+        self.assertEqual(self.found(movements, source("7", allegro, largo, **excerpt)), [("2", "'B")])
+        self.assertEqual(len(self.found(movements, source("7", allegro, largo, ("1", "3", "Allegro", "g", "'D"), **excerpt))), 3)
+
     def test_matches_arias_by_their_text_and_not_by_singers_or_kind(self):
         movements = [{"mbid": str(i), "name": f"{kind} {text} (Figaro)", "number": i} for i, (kind, text) in enumerate(
             [("Recitativo", "“Cosa stai misurando”"), ("Aria", "“Non più andrai, farfallone amoroso”"), ("Recitativo", "“Tutto è come io lasciai”")], 1)]
@@ -115,6 +143,11 @@ class RismTest(unittest.TestCase):
         found = self.found(movements, source("7", ("1", "1", "Fuga a 2 Clav.", "", "'A"), ("1", "2", "Fuga a 3 Soggetti", "", "'B"),
                                              ("1", "3", "Canon a 4", "", "'C"), ("1", "4", "Adagio", "", "'D")))
         self.assertEqual(sorted(found), [("3", "'C"), ("4", "'B"), ("5", "'A")])  # which Adagio nobody knows
+
+    def test_takes_a_voice_that_has_the_signature_of_its_key(self):
+        record = source("7", ("1", "1", "", "D", "'A"), ("1", "1", "", "D", "'B"))
+        record["031"][1]["n"] = "xFC"  # the trumpet in D has none
+        self.assertEqual(self.found([], record, piece={"mbid": "p", "name": "Chorus"}), [("p", "'B")])
 
     def test_knows_a_wrong_key_signature(self):
         self.assertEqual([rism.clashes(signature, "C minor") for signature in ("bBEA", "bBE", "", "xF")], [False, False, True, True])
@@ -137,6 +170,22 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(bars[0].findtext("note/pitch/step"), "F")
         self.assertIsNone(cut.find(".//words"))
 
+    def test_a_clef_within_the_bar_is_not_there_from_its_start(self):
+        whole = ET.fromstring(score(self.BARS))
+        whole.find("part").findall("measure")[3].insert(3, ET.fromstring("<attributes><clef><sign>F</sign></clef></attributes>"))
+        bar = ET.fromstring(scores.cut(ET.tostring(whole, encoding="unicode"), 4)).find(".//measure")
+        self.assertEqual([c.text for c in bar.findall("attributes/clef/sign")], ["G", "F"])
+
+    def test_reads_the_license_of_a_lilypond_file(self):
+        for said, license_ in (('license = "CC-BY-SA-4.0"', "CC BY-SA 4.0"), ('copyright = "Public Domain"', "public domain"),
+                               ('mutopialicense = "Public Domain"\n copyright = \\markup { "Typeset" }', "public domain"),
+                               ('license = "Creative Commons Attribution-ShareAlike 3.0"\n copyright = "(c) me"', "CC BY-SA 3.0"),
+                               ('% license = "Public Domain"\n %{ license = "CC0" %}\n license="CC0-1.0"', "CC0 1.0")):
+            self.assertEqual(scores._license(f"\\header {{\n {said}\n}}"), license_)
+        for said in ("", 'license = "CC-BY-NC-4.0"', 'license = "CC0-1.0"\n license = "CC-BY-SA-4.0"', '% license = "CC0-1.0"'):
+            with self.assertRaises(ValueError, msg=said):
+                scores._license(said)
+
     def test_an_upbeat_has_the_meter_that_follows(self):
         whole = ET.fromstring(score(self.BARS))
         bars = whole.find("part").findall("measure")
@@ -151,6 +200,28 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(len(rows), len({r.mbid for r in rows}))
         for row in rows:
             self.assertTrue(row.source and (row.file or row.source == "none") and row.bar > 0 and len(row.mbid) == 36 and row.title, row)
+
+
+class ProgramTest(unittest.TestCase):
+    def test_a_file_that_lilypond_stops_at_is_not_used(self):
+        run = subprocess.run
+
+        def fake(command, **how):
+            (Path(how["cwd"]) / "events.txt").write_text("note\tc", "utf8")
+            return run([sys.executable, "-c", f"raise SystemExit({int(fails in command[0])})"], **how)
+        with tempfile.TemporaryDirectory() as folder, mock.patch("lilypond.subprocess.run", fake):
+            file = Path(folder) / "a.ly"
+            file.write_text("\\version \"2.18.0\" { c'", "utf8")
+            fails = "neither"
+            self.assertEqual(lilypond.read(Path("lilypond"), file), [["note", "c"]])
+            for fails in ("lilypond", "convert-ly"):
+                with self.assertRaises(subprocess.CalledProcessError, msg=fails):
+                    lilypond.read(Path("lilypond"), file)
+
+    def test_finds_verovio_in_a_relative_folder(self):
+        with mock.patch("common.subprocess.Popen", side_effect=OSError) as popen, self.assertRaises(OSError):
+            verovio(Path("work"), "pae", ["x"])
+        self.assertTrue(Path(popen.call_args[0][0][1]).is_absolute() and popen.call_args[1]["cwd"].is_absolute())
 
 
 class CollectTest(unittest.TestCase):
@@ -169,19 +240,19 @@ class CollectTest(unittest.TestCase):
             entry("dies", kind="movement", parent="mass", numeral="III", part="Dies irae"),
             entry("other", variantof="mass"), entry("other kyrie", kind="movement", parent="other", numeral="II", part="Kyrie"),
             entry("other end", kind="movement", parent="other", numeral="III", part="Lacrimosa"), entry("alone"),
-            entry("third", variantof="second"), entry("second", variantof="mass"), entry("Cadenza for it", variantof="mass"),
+            entry("third", variantof="second"), entry("second", variantof="mass"), entry("Cadenza for it", variantof="mass"), entry("not it", variantof="mass"),
             entry("sequence", kind="movement", parent="third", numeral="III", part="Sequenz", variantof="lost"),
             entry("third dies", kind="movement", parent="sequence", part="a. Dies irae"),
             entry("third jesu", kind="movement", parent="sequence", part="b. Recordare Jesu pie irae")]})
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             path = Path(folder) / "incipits.db"
-            collect.write(path, [works], {"mass": opening("c"), "kyrie": opening("d"), "dies": opening("e")})
+            collect.write(path, [works], {"mass": opening("c"), "kyrie": opening("d"), "dies": opening("e")}, {"not it"})
             file = Incipits(path)
             found = {i["mbid"]: (i["status"], i.get("of")) for i in file.of_works([w["mbid"] for w in works.all] + ["new"])["incipits"]}
             self.assertEqual([i["mbid"] for i in file.of_composer("c", 1)["incipits"]], ["mass", "kyrie", "dies", "other", "other kyrie", "third", "second", "third dies"])
         self.assertEqual(found, {"mass": ("ok", None), "kyrie": ("ok", None), "dies": ("ok", None), "other": ("ok", "mass"),
                                  "other kyrie": ("ok", "kyrie"), "other end": ("none", None), "alone": ("none", None), "new": ("unknown", None),
-                                 "third": ("ok", "mass"), "second": ("ok", "mass"), "Cadenza for it": ("none", None), "sequence": ("none", None),
+                                 "third": ("ok", "mass"), "second": ("ok", "mass"), "Cadenza for it": ("none", None), "not it": ("none", None), "sequence": ("none", None),
                                  "third dies": ("ok", "dies"), "third jesu": ("none", None)})
 
 

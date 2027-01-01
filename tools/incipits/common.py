@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from typing import Any, Iterable
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent.parent))
@@ -99,6 +103,14 @@ def alike(one: Opening, other: Opening) -> bool:
     return inside(one, other) or inside(other, one)
 
 
+def _disagree(one: Opening, other: Opening) -> bool:
+    """Whether two sources have other music in the same voice, and not only a few other notes."""
+    def voice(opening: Opening) -> str:
+        return re.split(r",| \(", opening.voice.lower().replace(".", ""))[0]
+    first, second = ([n[0] for n in o.notes[:10]] for o in (one, other))
+    return voice(one) == voice(other) and SequenceMatcher(None, first, second, False).ratio() < 0.6
+
+
 def choose(openings: Iterable[Opening], least: int = 1) -> tuple[Opening, int] | None:
     """(the best one of the largest group that begins alike, how many sources are in it).
 
@@ -119,17 +131,34 @@ def choose(openings: Iterable[Opening], least: int = 1) -> tuple[Opening, int] |
         return None
     tied = [k for k in order if size[k] == size[order[0]]]
     if len(tied) > 1:
-        # Often the two hands of a piano piece. The same bars at least have the same key and meter.
+        # Often the singer and the piano. The same bars at least have the same key and meter.
         if len({o.signature for k in tied for o in groups[k]}) > 1:
             return None
         tied.sort(key=lambda k: min((o.rank, o.source) for o in groups[k]))
+        if any(_disagree(one, other) for k in tied[1:] for one in groups[tied[0]] for other in groups[k]):
+            return None
     group = groups[tied[0]]
     # Close to the composer, and about a line long.
     return min(group, key=lambda o: (not 2 <= o.bars <= 8, o.rank, abs(o.bars - 4), o.source)), size[tied[0]]
 
 
+def download(url: str) -> bytes:
+    request = Request(url, headers={"User-Agent": "incipit-tool/1.0"})
+    for tries_left in reversed(range(6)):
+        try:
+            with urlopen(request, timeout=120) as answer:
+                return answer.read()
+        except HTTPError as exc:
+            if exc.code not in (429, 503) or not tries_left:
+                raise
+            wait = exc.headers.get("Retry-After") or ""
+            time.sleep(min(120, int(wait) if wait.isdigit() else 30))
+    raise AssertionError
+
+
 def verovio(script_dir: Path, command: str, inputs: list[Any], jobs: int = 4) -> list[Any]:
     """Run verovio.mjs over a list, in a few processes at once. ``script_dir`` has node_modules/verovio."""
+    script_dir = script_dir.resolve()
     parts = [inputs[i::jobs] for i in range(jobs)]
     running = []
     for part in parts:

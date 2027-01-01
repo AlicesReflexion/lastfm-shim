@@ -25,6 +25,17 @@ _UNSAFE = re.compile(r"(?<![\w-])(?:system\*?|open-[\w-]+|call-with-[\w-]+|with-
 _LONG = 10  # quarter notes: enough of a piece without bar lines
 
 
+def _convert(program: Path, folder: Path) -> None:
+    """Most files are older than LilyPond 2.24 and have errors in it, until its convert-ly has been at them."""
+    script = program.with_name("convert-ly.py")  # with its own Python in the download for Windows
+    command = [program.with_name("python.exe"), script] if script.exists() else [program.with_name("convert-ly")]
+    # Wikipedia's are for the version it has, and don't say which.
+    files = [file.name for file in folder.iterdir() if "\\version" in file.read_text("utf8")]
+    if not files:
+        return
+    subprocess.run([*map(str, command), "-e", *files], cwd=folder, capture_output=True, timeout=300, check=True)
+
+
 def read(program: Path, source: Path) -> list[list[str]]:
     """What is in the file, as lines of events.ily."""
     with tempfile.TemporaryDirectory() as folder:
@@ -34,11 +45,11 @@ def read(program: Path, source: Path) -> list[list[str]]:
             if _UNSAFE.search(re.sub(r"%.*", "", text)):
                 raise ValueError(f"{file} runs commands")
             (work / file.name).write_text(text, "utf8")
+        _convert(program, work)
         shutil.copy(HERE / "events.ily", work)
         (work / "all.ly").write_text(f'\\include "events.ily"\n\\include "{source.name}"\n', "utf8")
-        subprocess.run([str(program), "-dno-print-pages", "--loglevel=ERROR", "all.ly"], cwd=work, capture_output=True, timeout=300)
-        events = work / "events.txt"
-        return [line.split("\t") for line in events.read_text("utf8").splitlines()] if events.exists() else []
+        subprocess.run([str(program), "-dno-print-pages", "--loglevel=ERROR", "all.ly"], cwd=work, capture_output=True, timeout=300, check=True)
+        return [line.split("\t") for line in (work / "events.txt").read_text("utf8").splitlines()]
 
 
 class _Measure:

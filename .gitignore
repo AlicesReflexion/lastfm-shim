@@ -3,6 +3,12 @@ __pycache__/
 *.sqlite3*
 /data/
 config.toml
+/work/
+/cache/
+/pdmx/
+*.xml.gz
+incipits.db*
+incipits.new
 *.pem
 *.key
 .venv/
