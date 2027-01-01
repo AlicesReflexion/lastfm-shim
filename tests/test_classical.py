@@ -188,6 +188,68 @@ class VersionTests(unittest.TestCase):
         self.c.add("b", "Minuet in D major, K. 355", numbers=[("K", "K. 355")])
         self.assertEqual([e["variant"] for e in self.c.read().values()], ["", ""])
 
+    def test_second_setting_of_a_text(self):
+        for i, year in ((163, ""), (165, "")):
+            self.c.add(f"d{i}", f"Sängers Morgenlied, D. {i}", numbers=[("Deutsch", f"D. {i}")])
+        self.c.add("other", "Sängers Morgenlied, D. 164")  # only the title has the number
+        self.assertEqual([(e["variant"], e["listed"]) for e in self.c.read().values()], [("", True)] * 3)
+
+    def test_linked_pieces_numbered_in_the_title_only(self):
+        d = self.c.add("d", "3 Deutsche Tänze, D. 420")
+        self.c.parts(d, "3 Deutsche Tänze, D. 420: 1. Deutscher Tanz D-dur", "3 Deutsche Tänze, D. 420: 2. Deutscher Tanz A-dur",
+                     kind="part of collection")
+        found = self.c.read()
+        self.assertEqual([(found[i]["kind"], found[i]["listed"]) for i in ("d.1", "d.2")], [("piece", True)] * 2)
+
+    def test_movement_under_a_title_in_another_language(self):
+        rv = self.c.add("rv", "Concerto in D major for Four Violins, RV 549", numbers=[("RV", "RV 549")], type="Concerto")
+        self.c.parts(rv, "Concerto in D major for Four Violins, RV 549: I. Allegro", "Concerto in D major for Four Violins, RV 549: II. Largo",
+                     "Concerto in D major for Four Violins, RV 549: III. Allegro")
+        self.c.add("three", "Konzert D-Dur, RV 549: III. Allegro")
+        self.c.add("slow", "Konzert D-Dur, RV 549: Largo")
+        self.c.add("which", "Konzert D-Dur, RV 549: Allegro")
+        found = self.c.read()
+        self.assertEqual((found["three"]["variantof"], found["slow"]["variantof"]), ("rv.3", "rv.2"))
+        self.assertEqual((found["which"]["parent"], found["which"]["placed"], found["which"]["position"]), ("rv", "title", 0))
+
+    def test_main_version(self):
+        numbers = {"early": "BWV 1046a", "main": "BWV 1046", "first": "BWV 1080.1", "last": "BWV 1080"}
+        versions = {"main": "early", "first": "last"}
+        for i, number in numbers.items():
+            origins = [{"type": "other version", "id": versions[i], "title": ""}] if i in versions else []
+            self.c.add(i, f"Work, {number}", numbers=[("BWV", number)], origins=origins)
+        found = self.c.read()
+        self.assertEqual({i: (e["variant"], e["variantof"]) for i, e in found.items()},
+                         {"early": ("version", "main"), "main": ("", ""), "first": ("version", "last"), "last": ("", "")})
+
+    def test_numbered_work_with_an_arranger(self):
+        taneyev = [{"id": OTHER, "name": OTHER}]
+        self.c.add("own", "Romance, TH 1", numbers=[("TH", "TH 1")])
+        self.c.add("completed", "Andante, TH 241", numbers=[("TH", "TH 241")], arrangers=taneyev)
+        self.c.add("sonatina", "Sonatina, BB 102", numbers=[("BB", "BB 102")])
+        self.c.add("violin", "Sonatina, BB 102a", numbers=[("BB", "BB 102a")], arrangers=taneyev)
+        found = self.c.read()
+        self.assertEqual(found["completed"]["variant"], "")
+        self.assertEqual((found["violin"]["variant"], found["violin"]["variantof"]), ("arrangement", "sonatina"))
+
+    def test_evidence(self):
+        for i in range(3):
+            self.c.add(f"n{i}", f"Song, D. {i + 1}", numbers=[("Deutsch", f"D. {i + 1}")])
+        self.c.add("stray", "Gute Nacht")
+        mass = self.c.add("mass", "Mass of the Children", type="Mass")
+        self.c.parts(mass, "Mass of the Children: Kyrie", "Mass of the Children: Gloria")
+        found = self.c.read()
+        self.assertEqual((found["stray"]["listed"], found["mass"]["listed"]), (False, True))
+        # Most of this composer's works have no number, so that one without says nothing.
+        modern = Catalogue()
+        modern.add("a", "Donkey Carol")
+        self.assertTrue(modern.read()["a"]["listed"])
+
+    def test_fragment_in_the_title(self):
+        self.c.add("f", "Concerto Fragment in E minor, RV 432")
+        self.c.add("song", "Fragment aus dem Aeschylus, D. 450")
+        self.assertEqual({i: e["status"] for i, e in self.c.read().items()}, {"f": ["fragment"], "song": []})
+
     def test_status(self):
         self.c.add("f", "Fugue in C minor, K. 1", note="fragment, for quartet")
         self.c.add("l", "Concerto, K. 2", note="lost")
@@ -236,6 +298,20 @@ class FieldTests(unittest.TestCase):
         self.c.add("new", "Mazurka in D major, op. 10", aliases=["Mazurka no. 55 in D major"])
         found = self.c.read()
         self.assertEqual((found["gap"]["number"], found["new"]["number"]), (2, 0))
+
+    def test_number_in_an_opus_from_the_place_in_it(self):
+        six = self.c.add("six", "Six Grandes Marches, op. 40")
+        self.c.parts(six, "Six Grandes Marches, op. 40, no. 1", "6 Grand Marches for piano duet, op. 40: March in G minor",
+                     kind="part of collection")
+        found = self.c.read()
+        self.assertEqual([(found[i]["opus"], found[i]["sources"].get("opus")) for i in ("six.1", "six.2")],
+                         [("op. 40 no. 1", None), ("op. 40 no. 2", "position")])
+
+    def test_odd_values(self):
+        self.c.add("a", "Study 2²")
+        self.c.add("b", "Song")
+        found = self.c.read({"b": {"begin": 1848, "end": 1901}}, died=1849)
+        self.assertEqual((found["b"]["begin"], found["b"]["end"]), (1848, 1848))
 
     def test_two_spellings_of_a_catalogue_number(self):
         self.c.add("a", "Requiem", numbers=[("Köchelverzeichnis", "626"), ("Köchelverzeichnis", "K. 626")])

@@ -546,6 +546,7 @@ def movement(title: str, parents: list[str]) -> tuple[str, int, str]:
     if m and m.group(1):
         return m.group(1), roman_value(m.group(1)), name[m.end():].strip() or name
     m = _COUNTED.match(name)
-    if m:
+    # "6 Grand Marches" says how many there are, unless that is what follows the parent's name.
+    if m and not (name == tidy(title) and m.group(0) == m.group(1) + " "):
         return m.group(1), int(m.group(2)), name[m.end():].strip() or name
     return "", 0, name

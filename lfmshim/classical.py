@@ -40,9 +40,13 @@ _STATUS = (("fragment", re.compile(r"\bfragment(?:s|ary|arisch)?\b|\bincomplete\
            ("doubtful", re.compile(r"\bdoubtful\b|\bdubious\b|\bzweifelhaft\b|\bauthenticity\b|\battribut(?:ed|ion)\b",
                                    re.IGNORECASE)),
            ("spurious", re.compile(r"\bspurious\b|\bmisattributed\b|\bunecht\b|\bnot by\b", re.IGNORECASE)))
+# In the title itself the word counts only as a description: "Fragment aus dem Aeschylus" is a whole song.
+_FRAGMENT = re.compile(r"\bfragments?\b(?! (?:aus|from|di|de|du|des)\b)", re.IGNORECASE)
 _BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
 _TEMPO = re.compile(r"\b(?:allegr\w*|andant\w*|adagi\w*|largh?\w*|lento|presto|vivace|moderato|grave|tempo|movement|satz|"
                     r"untitled|unknown|theme|thema|piece|stück|pièce|etc)\b", re.IGNORECASE)
+_KEYED = re.compile(r"^((?!op)[^\W\d_]+)(\d.*)$")
+_PLAIN = re.compile(r"(?:^|[/ ])(\d+)$")
 _PREFIXED = re.compile(r"^([^\W\d_]+\.?)\s*(?=\S)")
 _OPUS_NUMBER = re.compile(r"^op(?:us|p)?\b", re.IGNORECASE)
 _QUOTED = re.compile("[\"“”„«»‟]\\s?([^\"“”„«»‟]+?)\\s?[\"“”«»‟]")
@@ -61,8 +65,13 @@ def _number_key(text: str) -> str:
     return re.sub(r"^kv(?=\d|anh)", "k", key)
 
 
+def _unlettered(catalogue: str, number: str) -> str:
+    """"243" for "BWV 243a", an earlier version. Köchel's and Deutsch's letters are for works found later."""
+    return number if catalogue in ("k", "d") else number.rstrip("abcdefgh")
+
+
 def _natural(text: str) -> list[Any]:
-    return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.findall(r"\d+|[^\W\d_]+", text.casefold())]
+    return [(0, int(t), "") if t.isdecimal() else (1, 0, t) for t in re.findall(r"\d+|[^\W\d_]+", text.casefold())]
 
 
 def _title_key(text: str) -> str:
@@ -95,15 +104,24 @@ class Works:
         self._arrange_parts()
         self._read_catalogues()
         self._taken: dict[str, set[int]] | None = None
+        self._years: dict[str, tuple[int, int]] = {}
+        self._names: dict[str, tuple[str, list[str]]] = {}
+        self.kind: dict[str, str] = {}
+        self._originals = self._by_number()
         self.origin: dict[str, tuple[str, str]] = {}  # other versions: what kind, and of which work
+        self._earlier: dict[str, str] = {}
         for work_id in self.works:
             found = self._derived(work_id)
             if found:
                 self.origin[work_id] = found
-        self.kind: dict[str, str] = {}
+        for work_id, main in self._earlier.items():
+            if main not in self.origin:
+                self.origin.setdefault(work_id, (VERSION, main))
         for work_id in self.works:
             if not self.parent.get(work_id):
                 self._classify(work_id)
+        own = [w for w in self.works if not self.parent.get(w) and w not in self.origin]
+        self.catalogued = 3 * sum(w in self.numbers for w in own) > len(own)  # whether most works have a number
         self.loose: set[str] = set()  # movements of something that is not clear
         self._place_strays()
         self._finish_origins()
@@ -251,23 +269,72 @@ class Works:
                 continue
             if catalogued and (kind != VERSION or not self._same_number(work_id, source)):
                 continue
+            if catalogued and kind == VERSION and self._main_rank(work_id, source) > self._main_rank(source, work_id):
+                self._earlier[source] = work_id  # BWV 1046a, which BWV 1046 was made from
+                continue
             return kind, source
         if numbered:
-            return None
+            # With a number of its own it is a piece that someone completed, unless the original is there too.
+            original = self._original_of(work_id) if others else ""
+            return (ARRANGEMENT, original) if original else None
         if others or _ARRANGED.search(self._remarks(work_id)):
             return ARRANGEMENT, ""
         if len({c["id"] for c in work.get("composers") or []}) > 1:
             return ADAPTATION, ""
         return None
 
+    def _original_of(self, work_id: str) -> str:
+        """The work without an arranger that has the same number: "BB 102" for "BB 102a"."""
+        numbers = {name: {_unlettered(name, n) for n in found} for name, found in self._bases(work_id).items()}
+        for name, found in numbers.items():
+            for other in (o for n in found for o in self._originals.get((name, n), ())):
+                if other != work_id and not self._is_above(work_id, other) and all(numbers[k] & n for k, n in self._bases(other).items() if k in numbers):
+                    return other
+        return ""
+
+    def _by_number(self) -> dict[tuple[str, str], list[str]]:
+        """Catalogued works that nobody else had a hand in, by each of their numbers."""
+        out: dict[tuple[str, str], list[str]] = defaultdict(list)
+        for work_id in self.numbers:
+            if not self.works[work_id].get("arrangers") and not self.works[work_id].get("origins"):
+                for name, numbers in self._bases(work_id).items():
+                    for number in numbers:
+                        out[name, number].append(work_id)
+        return out
+
     def _remarks(self, work_id: str) -> str:
         """What is said about a work besides its name: the disambiguation, and brackets in the title."""
         work = self.works[work_id]
-        return " ".join([tidy(work.get("note"))] + _BRACKETS.findall(tidy(work["title"])))
+        note, title = work.get("note"), work["title"]
+        if not note and "(" not in title and "[" not in title:
+            return ""
+        return " ".join([tidy(note)] + _BRACKETS.findall(tidy(title)))
+
+    def _bases(self, work_id: str) -> dict[str, set[str]]:
+        """A work's numbers by catalogue abbreviation; "1080" for both "BWV 1080" and "BWV 1080.1"."""
+        out: dict[str, set[str]] = defaultdict(set)
+        for key in self._number_keys(work_id):
+            if m := _KEYED.match(key):
+                for number in m.group(2).split("/") if m.group(1) == "k" else [m.group(2).split("/")[0]]:
+                    out[m.group(1)].add(number.lstrip("k"))
+        return out
+
+    def _differ(self, a: str, b: str) -> bool:
+        """Whether a catalogue has the two as different compositions."""
+        first, second = self._bases(a), self._bases(b)
+        return any(not numbers & second[name] for name, numbers in first.items() if name in second)
 
     def _same_number(self, a: str, b: str) -> bool:
-        first, second = ({_number_key(n["number"]) for n in self.numbers.get(w, ())} for w in (a, b))
+        first, second = ({(name, _unlettered(name, number)) for name, numbers in self._bases(w).items() for number in numbers}
+                         for w in (a, b))
         return bool(first & second)
+
+    def _main_rank(self, work_id: str, other: str) -> tuple[bool, bool, int]:
+        """Of two versions, the main one is part of a collection, has the plain number, or has its parts listed."""
+        written = [n["number"] for n in self.numbers.get(work_id, ())] + [str(c) for c in self.titles[work_id].codes]
+        shared = {_unlettered(name, number) for name, numbers in self._bases(other).items() for number in numbers}
+        return work_id in self.parent, any((m := _PLAIN.search(n)) and m.group(1) in shared for n in written), \
+            len(self.parts.get(work_id, ()))
 
     def _finish_origins(self) -> None:
         """Parts share their parent's fate, and every origin is the first one, not a version in between."""
@@ -350,7 +417,7 @@ class Works:
             title = self.titles[work_id]
             home = self._home(work_id, homes)
             if not home:
-                if title.rest and not self.parts.get(work_id) and any(homes.get(k) for k in self._number_keys(work_id)):
+                if title.rest and not self.parts.get(work_id) and not self.parent.get(work_id) and any(homes.get(k) for k in self._number_keys(work_id)):
                     self.loose.add(work_id)
                 elif not kind:
                     self._register(work_id, homes)
@@ -434,6 +501,8 @@ class Works:
     def _may_be(self, work_id: str, home: str) -> bool:
         if home == work_id or self._is_above(work_id, home) or self._is_above(home, work_id):
             return False
+        if self.kind[home] != COLLECTION and self._differ(work_id, home):
+            return False
         dates = self._dates(work_id)[0], self._dates(home)[0]
         if all(dates) and abs(dates[0] - dates[1]) > 3:
             return False  # a second setting of the same text, say
@@ -458,20 +527,27 @@ class Works:
         if not title.rest:
             return ""
         _, value, name = movement(self.works[work_id]["title"], [self.works[home]["title"]])
+        if name == tidy(self.works[work_id]["title"]):  # the home is named in another language
+            _, value, name = movement(title.rest, [])
         part = self._numbered_part(home, value)
         if part and not self.parts.get(part):  # "Akt I: Arie ..." is not the act
             return part
-        quoted = [_title_key(q) for q in _QUOTED.findall(name)]
-        todo = list(self.parts.get(home, ()))
+        wanted, quoted = _title_key(name), [_title_key(q) for q in _QUOTED.findall(name)]
+        todo, found = list(self.parts.get(home, ())), []
         while todo:
             part = todo.pop(0)
             todo.extend(self.parts.get(part, ()))
-            part_name = movement(self.works[part]["title"], [self.works[a]["title"] for a in self.ancestors(part)])[2]
-            if quoted and quoted[0] in [_title_key(q) for q in _QUOTED.findall(part_name)]:
-                return part
-            if _title_key(name) == _title_key(part_name):
-                return part
-        return ""
+            part_name, part_quoted = self._name_keys(part)
+            if quoted and quoted[0] in part_quoted or wanted == part_name:
+                found.append(part)
+        return found[0] if len(found) == 1 else ""  # not one of two that are called "Allegro"
+
+    def _name_keys(self, part: str) -> tuple[str, list[str]]:
+        """A part's own name and what is quoted in it, for comparing."""
+        if part not in self._names:
+            name = movement(self.works[part]["title"], [self.works[a]["title"] for a in self.ancestors(part)])[2]
+            self._names[part] = _title_key(name), [_title_key(q) for q in _QUOTED.findall(name)]
+        return self._names[part]
 
     # ---- what is known about a work ------------------------------------------------
     def key(self, work_id: str) -> str:
@@ -483,6 +559,11 @@ class Works:
 
     def _dates(self, work_id: str) -> tuple[int, int]:
         """(first, last) year of composing as MusicBrainz has it, 0 where unknown."""
+        if work_id not in self._years:
+            self._years[work_id] = self._read_dates(work_id)
+        return self._years[work_id]
+
+    def _read_dates(self, work_id: str) -> tuple[int, int]:
         years = [(year(c.get("begin")), year(c.get("end"))) for c in self.works[work_id].get("composers") or []
                  if c["id"] == self.composer]
         begin = min((b or e for b, e in years if b or e), default=0)
@@ -504,7 +585,8 @@ class Works:
             return min(b for b, _ in of_parts), max(max(b, e) for b, e in of_parts), "parts"
         fact = self.facts.get(work_id) or {}
         if fact.get("begin") and self._alive(fact["begin"]):
-            return fact["begin"], fact.get("end") or fact["begin"], "wikidata"
+            end = fact.get("end") or 0
+            return fact["begin"], end if end > fact["begin"] and self._alive(end) else fact["begin"], "wikidata"
         parent = self.parent.get(work_id, "")
         if parent and self.kind[parent] == COLLECTION:
             begin, end = self._dates(parent)
@@ -514,7 +596,10 @@ class Works:
 
     def status(self, work_id: str) -> list[str]:
         work = self.works[work_id]
-        found = [name for name, pattern in _STATUS if pattern.search(self._remarks(work_id))]
+        remarks = self._remarks(work_id)
+        found = [name for name, pattern in _STATUS if pattern.search(remarks)] if remarks else []
+        if "fragment" not in found and _FRAGMENT.search(_QUOTED.sub(" ", self.titles[work_id].head)):
+            found.append("fragment")
         if "spurious" not in found and not self._is_by(work, "composers") and self._is_by(work, "formerly"):
             found.append("spurious")
         return found
@@ -533,6 +618,7 @@ class Works:
         work, title, fact = self.works[work_id], self.titles[work_id], self.facts.get(work_id) or {}
         parent = self.parent.get(work_id, "")
         kind, source = self.kind[work_id], {}
+        placed = "title" if parent and self.link[work_id]["as"] == "title" else ""
         numeral, number, part = "", title.number, ""
         if parent:
             numeral, value, part = movement(work["title"], [self.works[a]["title"] for a in self.ancestors(work_id)])
@@ -568,6 +654,9 @@ class Works:
             form, source["form"] = fact["form"], "wikidata"
         begin, end, source["year"] = self.dates(work_id)
         opus, opus_number = self.opus(work_id)
+        if opus_number and not title.opus_number:  # from the place in the collection
+            above_title = self.works[parent]["title"]
+            source["opus"] = "title" if movement(work["title"], [above_title])[1] else "position"
         variant, origin = self._variant(work_id)
         if kind == PIECE:
             above = self.titles[parent] if parent else None
@@ -582,15 +671,17 @@ class Works:
             if not nickname and work.get("type") not in ("Song", "Aria"):
                 called = Counter(a.nickname for a in aliases if a.nickname)
                 if called and called.most_common(1)[0][1] > 1:
-                    nickname = called.most_common(1)[0][0]
-            if genre and not number:
-                number = self._number_from(aliases, genre, opus_number)
+                    nickname, source["nickname"] = called.most_common(1)[0][0], "alias"
+            if genre and not number and (number := self._number_from(aliases, genre, opus_number)):
+                source["number"] = "alias"
         status = self.status(work_id)
-        evidence = bool(self.numbers.get(work_id) or opus or title.codes or begin or fact or parent)
+        # Famous composers have many stray entries ("Gute Nacht", "Toccata"), but their works are
+        # catalogued. Of others MusicBrainz often knows no more than the name.
+        evidence = bool(self.numbers.get(work_id) or opus or title.codes or begin or fact or parent
+                        or len(self.parts.get(work_id, ())) > 1 or not self.catalogued)
         return {
             "mbid": work_id, "name": work["title"], "note": work.get("note") or "", "english": work.get("english") or "",
-            "kind": kind, "parent": parent, "position": self.parts[parent].index(work_id) + 1 if parent else 0,
-            "placed": "title" if parent and self.link[work_id]["as"] == "title" else "",
+            "kind": kind, "parent": parent, "position": self.parts[parent].index(work_id) + 1 if parent and not placed else 0, "placed": placed,
             "numeral": numeral, "part": part if kind == MOVEMENT or parent else "",
             "set": genre, "number": number, "key": key, "nickname": nickname,
             "opus": opus_text(opus, opus_number), "catalogue": self.catalogue(work_id),
