@@ -53,11 +53,17 @@ def _english_key(m: re.Match[str]) -> str:
     return f"{m.group(1).upper()}{'-' + accidental if accidental else ''} {m.group(4).lower()}"
 
 
+# A case-insensitive pattern also matches letters that lower() turns into something else ("ſol", "FİS").
 def _german_key(m: re.Match[str]) -> str:
+    if m.group(1).lower() not in _GERMAN:
+        return ""
     return f"{_GERMAN[m.group(1).lower()]} {_MODES[m.group(2).lower()]}"
 
 
 def _solfege_key(m: re.Match[str]) -> str:
+    if m.group(1).lower() not in _SOLFEGE or (m.group(2) or "bemol").lower() not in _ACCIDENTALS \
+            or m.group(3).lower() not in _MODES:
+        return ""
     accidental = _ACCIDENTALS[m.group(2).lower()] if m.group(2) else ""
     return f"{_SOLFEGE[m.group(1).lower()]}{'-' + accidental if accidental else ''} {_MODES[m.group(3).lower()]}"
 
@@ -67,7 +73,7 @@ _KEYS = ((_ENGLISH_KEY, _english_key), (_GERMAN_KEY, _german_key), (_SOLFEGE_KEY
 
 def _first_key(text: str) -> tuple[str, int]:
     """(key, where it starts) of the first key named in the text, or ("", -1)."""
-    found = [(m.start(), write(m)) for pattern, write in _KEYS if (m := pattern.search(text))]
+    found = [(m.start(), key) for pattern, write in _KEYS if (m := pattern.search(text)) and (key := write(m))]
     return (lambda f: (f[1], f[0]))(min(found)) if found else ("", -1)
 
 
@@ -85,7 +91,7 @@ def key_of(text: str) -> str:
 # ---- opus and catalogue numbers ---------------------------------------------
 _NO = r"(?:nos?|nrs?|n[°º]|№|num|número|numéro|#)"
 _OPUS = re.compile(
-    r"\b(?:op(?:us|p)?|соч)\b\.?\s*(?:(posth(?:umous|ume)?)\b\.?\s*)?(\d+\s?[a-z]?\b)?"
+    r"\b(?:op(?:us|p)?|соч)\b\.?\s*(?:(posth(?:umous|ume)?)\b\.?\s*)?(\d+[a-z]?\b)?"
     r"(?:\s?/\s?(\d+[a-z]?)\b|[\s,]*" + _NO + r"\.?\s*(\d+[a-z]?)\b)?", re.IGNORECASE)
 # Catalogue abbreviations. The single letters are common words or note names
 # elsewhere, so those count only after a comma, slash or bracket.
@@ -93,14 +99,14 @@ _CATALOGUES = ("BuxWV|BWV|HWV|SWV|TWV|LWV|GWV|FWV|MWV|RWV|TrV|BeRI|KWV|KV|WoO|WA
                "CNW|FS|MH|KK|CD|BI|WN|JB|IJH|CT|Kk|RO|AV|IV|VB|EG|QV|GP|WD|WV")
 _CATALOGUE = re.compile(
     r"(?:(?<![\w.])(" + _CATALOGUES + r")|(?:(?<=[,(/] )|(?<=[,(/]))([A-Z])|(?<![\w.,])([KDS])(?=\.? ?\d{2}))\b\.?\s?"
-    r"((?:Anh\.?\s?)?(?:[IVXL]+[a-d]?[:/ ]\s?)?(?:[A-Z]\s?)?\d+[a-z]?\b(?:[:.,/][A-Z]?\d+[a-z]?\b)*"
+    r"((?:Anh\.?\s?)?(?:[IVXL]+[a-d]?[:/ ]\s?)?(?:[A-Z]\s?)?\d+[a-z]?\b(?:[:.,/][A-Z]?\d+[a-z]?\b)*(?:[-–]\d{2,}[a-z]?\b)?"
     r"(?:\s?/\s?(?:(?:K[V\d]?|Anh)\.? ?)+\d+[a-z]?\b|\s/\s\d+[a-z]?\b)*|deest\b)")
 _MAIN_PREFIX = {"KV": "K"}
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Code:
-    """A catalogue number: ("K", "467"), ("BWV", "988")."""
+    """A catalogue number: ("K", "467"), ("BWV", "988"), ("BWV", "1046–1051")."""
 
     prefix: str
     number: str
@@ -183,6 +189,10 @@ _INSTRUMENTS = {
     "cello": "cello|celli|cellos|violoncell[oi]s?|violoncelles?|виолончели",
     "double bass": "contrabass(?:es)?|kontrabass|contrebasse",
     "basset horn": "bassetthorns?",
+    "english horn": "englischhorn",
+    "viola da gamba": "gamba",
+    "saxophone": "saxophone",
+    "bass clarinet": "bassklarinette",
     "flute": "flutes?|flöten?|flûtes?|flaut[oi]",
     "recorder": "recorders?|blockflöten?",
     "oboe": "oboes?|oboen|hautbois|obo[ei]",
@@ -210,9 +220,17 @@ _INSTRUMENTS = {
 _FILLERS = re.compile(
     r"(?:for|für|fur|pour|per|für|para|для|and|und|et|ed?|и|y|with|mit|avec|a|à|the|der|die|das|le|la|solo|unaccompanied|ensemble|"
     r"in|en|es|\d+|two|three|four|zwei|deux|continuo|basso|four-hands|hands?|händen)", re.IGNORECASE)
-_TWO_WORDS = ((re.compile(r"double bass(?:es)?", re.IGNORECASE), "contrabass"),
-              (re.compile(r"basset horns?", re.IGNORECASE), "bassetthorn"),
-              (re.compile(r"french horn", re.IGNORECASE), "horn"))
+_PHRASES = ((re.compile(r"double bass(?:es)?", re.IGNORECASE), "contrabass"),
+            (re.compile(r"basset horns?", re.IGNORECASE), "bassetthorn"),
+            (re.compile(r"french horn", re.IGNORECASE), "horn"),
+            (re.compile(r"viol(?:a|e|es) da gamba", re.IGNORECASE), "gamba"),
+            (re.compile(r"english horns?|cors? anglais|englischhorn|corno inglese", re.IGNORECASE), "englischhorn"),
+            (re.compile(r"(?:(?:soprano|alto|tenor|baritone|bass)[- ])?saxophones?", re.IGNORECASE), "saxophone"),
+            (re.compile(r"bass clarinets?|bassklarinette", re.IGNORECASE), "bassklarinette"),
+            # Only an accompaniment: a sonata for flute and continuo is a flute sonata.
+            (re.compile(r"(?:\b(?:and|und|et|ed?|with|mit)\s+|[,&]\s*)?\b(?:(?:basso|bass|basse)[- ])?(?:continuo|continue)\b",
+                        re.IGNORECASE), " "))
+_VOLUME = re.compile(r"\b(?:livre|book|buch|heft|volume|vol\.|band|teil|part)\s+(?:[IVX]+|\d+)\b", re.IGNORECASE)
 _WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|\d+", re.UNICODE)
 _COMPOUND_INSTRUMENTS = {"klavier": "piano", "streich": "strings", "violin": "violin", "violoncello": "cello",
                          "cello": "cello", "viola": "viola", "bratschen": "viola", "horn": "horn", "flöten": "flute",
@@ -224,25 +242,28 @@ _STRINGS = frozenset({"strings", "violin", "viola", "cello", "double bass"})
 _ACCOMPANIMENT = frozenset({"orchestra", "strings"})
 
 
+def _any_of(spellings: dict[str, str]) -> tuple[re.Pattern[str], list[str]]:
+    """One pattern for all of the words, and the word that each of its groups stands for."""
+    words = [word for word, pattern in spellings.items() if pattern]
+    return re.compile("|".join(f"({spellings[word]})" for word in words)), words
+
+
+_FORM, _FORM_NAMES = _any_of(_FORMS)
+_INSTRUMENT, _INSTRUMENT_NAMES = _any_of(_INSTRUMENTS)
+
+
 @lru_cache(maxsize=4096)
 def _word(word: str) -> tuple[str, str]:
     """(form, instrument) a lower-case word stands for; "klaviersonate" stands for both."""
-    for form, pattern in _FORM_PATTERNS:
-        if pattern.fullmatch(word):
-            return form, ""
-    for instrument, pattern in _INSTRUMENT_PATTERNS:
-        if pattern.fullmatch(word):
-            return "", instrument
+    if m := _FORM.fullmatch(word):
+        return _FORM_NAMES[m.lastindex - 1], ""
+    if m := _INSTRUMENT.fullmatch(word):
+        return "", _INSTRUMENT_NAMES[m.lastindex - 1]
     for prefix, instrument in _COMPOUND_INSTRUMENTS.items():
-        if word.startswith(prefix) and len(word) > len(prefix):
-            form = _word(word[len(prefix):])[0]
-            if form:
-                return form, instrument
+        if word.startswith(prefix) and (m := _FORM.fullmatch(word, len(prefix))):
+            return _FORM_NAMES[m.lastindex - 1], instrument
     return "", ""
 
-
-_FORM_PATTERNS = [(k, re.compile(v)) for k, v in _FORMS.items() if v]
-_INSTRUMENT_PATTERNS = [(k, re.compile(v)) for k, v in _INSTRUMENTS.items()]
 
 # Titles that announce several pieces: "Nocturnes", "6 Klavierstücke", "Trois
 # Gymnopédies". Sets of dances played in one go ("12 Ländler", "6 Minuets",
@@ -273,7 +294,7 @@ _QUOTED = re.compile("[\"“”„«»‟]\\s?([^\"“”„«»‟]+?)\\s?[\"�
 _BRACKETED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Title:
     head: str = ""            # up to the colon that starts a movement, tempo or first line
     rest: str = ""            # after that colon
@@ -295,6 +316,8 @@ def opus_text(opus: str, number: str = "") -> str:
 
 def _split(text: str) -> tuple[str, str]:
     """(head, rest): the rest starts at the first colon after the catalogue number, else at the first colon."""
+    if ":" not in text:
+        return text, ""
     masked = _QUOTED.sub(lambda m: "\0" * len(m.group()), _BRACKETED.sub(lambda m: "\0" * len(m.group()), text))
     codes = [m.end() for pattern in (_OPUS, _CATALOGUE) for m in pattern.finditer(masked)
              if m.group().strip(" .").lower() not in ("op", "opus", "opp", "соч")]
@@ -304,7 +327,7 @@ def _split(text: str) -> tuple[str, str]:
     return text, ""
 
 
-@lru_cache(maxsize=16384)
+@lru_cache(maxsize=1024)
 def parse(title: str) -> Title:
     text = tidy(title)
     head, rest = _split(text)
@@ -314,7 +337,7 @@ def parse(title: str) -> Title:
     opus = opus_number = ""
     ends = []  # where the number of a set can no longer come
     for m in _OPUS.finditer(plain):
-        posth, number = m.group(1), (m.group(2) or "").replace(" ", "").lower()
+        posth, number = m.group(1), (m.group(2) or "").lower()
         if number or posth:
             opus = ("posth. " if posth else "") + number if number else "posth."
             opus_number = (m.group(3) or m.group(4) or "").lower()
@@ -323,7 +346,7 @@ def parse(title: str) -> Title:
     codes = []
     for m in _CATALOGUE.finditer(plain):
         prefix = m.group(1) or m.group(2) or m.group(3)
-        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), m.group(4).strip()))
+        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), m.group(4).strip().replace("-", "–")))
         ends.append(m.start())
     key, key_at = _first_key(plain)
 
@@ -361,8 +384,8 @@ def _several(subject: str) -> bool:
 
 def _describe(subject: str, after: str, numbered: bool) -> tuple[str, str, tuple[str, ...]]:
     """(genre, form, instruments) from the words before the number, key and opus."""
-    subject = _BRACKETED.sub(" ", subject).strip(" ,-–—.")
-    for pattern, word in _TWO_WORDS:
+    subject = _VOLUME.sub(" ", _BRACKETED.sub(" ", subject)).strip(" ,-–—.")
+    for pattern, word in _PHRASES:
         subject, after = pattern.sub(word, subject), pattern.sub(word, after)
     text = subject + " " + after
     forms: list[str] = []
@@ -382,13 +405,14 @@ def _describe(subject: str, after: str, numbered: bool) -> tuple[str, str, tuple
         instrument = _word(word.lower())[1]
         if instrument and instrument not in instruments:
             instruments.append(instrument)
+    players = subject + " " + (scored.group(1) if scored else "")
     form = forms[0] if forms else ""
     if "prelude" in forms and "fugue" in forms:
         form = "prelude and fugue"
     if re.search(r"\b(?:cadenza|cadenzas|kadenz|kadenzen)\b", text, re.IGNORECASE):
         return "Cadenza", "cadenza", tuple(instruments)
     if not unknown and len(set(forms)) == 1 or form == "prelude and fugue" and not unknown:
-        genre = _genre(form, instruments, _SEVERAL_PLAYERS.search(subject) is not None)
+        genre = _genre(form, instruments, _SEVERAL_PLAYERS.search(players) is not None)
     elif numbered:
         genre = subject
     else:
@@ -409,6 +433,10 @@ _SEVERAL_PLAYERS = re.compile(r"(?:\b(?:\d|two|three|four|zwei|drei|vier|deux|tr
                               r"\b(?:4|four|vier|quatre)[- ](?:hand|händ|mains))", re.IGNORECASE)
 
 
+def _label(name: str) -> str:
+    return name.title().replace(" Da ", " da ")  # viola da gamba
+
+
 def _genre(form: str, instruments: list[str], several_players: bool) -> str:
     """One name for "Sonata for Piano", "Klaviersonate" and "Piano Sonata"."""
     label = form.title() if form != "étude" else "Étude"
@@ -418,16 +446,16 @@ def _genre(form: str, instruments: list[str], several_players: bool) -> str:
         if all(i in _STRINGS for i in instruments):
             return f"String {label}"
         named = [i for i in instruments if i not in _STRINGS]
-        return f"{named[0].title()} {label}" if len(named) == 1 else label
+        return f"{_label(named[0])} {label}" if len(named) == 1 else label
     if several_players and form in ("sonata", "concerto"):
         return label  # a concerto for two violins does not count among the violin concertos
     if form == "sonata" and instruments:
         solo = [i for i in instruments if i not in ("piano", "harpsichord")] or instruments[:1]
-        return f"{' and '.join(i.title() for i in solo)} {label}"
+        return f"{' and '.join(_label(i) for i in solo)} {label}"
     if form in ("concerto", "suite", "partita"):
         solo = [i for i in instruments if i not in _ACCOMPANIMENT]
         if solo and (form == "concerto" or not {"piano", "keyboard", "harpsichord"} & set(solo)):
-            return f"{' and '.join(i.title() for i in solo)} {label}"
+            return f"{' and '.join(_label(i) for i in solo)} {label}"
     return label
 
 
@@ -436,7 +464,7 @@ _DIVISION = (r"act|akt|atto|acte|scene|szene|scena|scène|part|teil|parte|partie
              r"variation|variatio|var|contrapunctus|canon")
 _ROMAN = re.compile(r"(?:(?i:" + _DIVISION + r")\.?\s+)?"
                     r"(?=[IVXLC])((?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))(?:[.:)]|\s?[-–—]\s|$)\s*")
-_COUNTED = re.compile(r"(?:(?:" + _DIVISION + r")\.?\s+|" + _NO + r"\.?\s*)?(\d+)[a-z]?\b(?:[.:),]|\s?[-–—]\s|\s|$)\s*", re.IGNORECASE)
+_COUNTED = re.compile(r"(?:(?:" + _DIVISION + r")\.?\s+|" + _NO + r"\.?\s*)?((\d+)[a-z]?)\b(?:[.:),]|\s?[-–—]\s|\s|$)\s*", re.IGNORECASE)
 _ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 
 
@@ -459,18 +487,18 @@ def under(title: str, parents: list[str]) -> str:
     "Symphony no. 5 in C minor, op. 67: II. Andante con moto" -> "II. Andante con moto"
     """
     text = tidy(title)
-    for parent in parents:
-        whole = tidy(parent)
-        if len(text) > len(whole) and text.casefold().startswith(whole.casefold()) \
-                and not text[len(whole)].isalnum():
-            return text[len(whole):].lstrip(" :,.-–—").strip() or text
     head, rest = _split(text)
-    if not rest:
-        return text
-    for parent in parents:  # "Die Zauberflöte: Akt I. No. 2 Arie" in "Die Zauberflöte, K. 620: Akt I"
-        division = _split(tidy(parent))[1]
+    for parent in parents:  # the nearest one first
+        whole = tidy(parent)
+        if (len(whole) >= len(head) or not rest) and len(text) > len(whole) \
+                and text.casefold().startswith(whole.casefold()) and not text[len(whole)].isalnum():
+            return text[len(whole):].lstrip(" :,.-–—").strip() or text
+        # "Die Zauberflöte: Akt I. No. 2 Arie" in "Die Zauberflöte, K. 620: Akt I"
+        division = _split(whole)[1]
         if division and rest.casefold().startswith(division.casefold()) and not rest[len(division):][:1].isalnum():
             return rest[len(division):].lstrip(" :,.-–—").strip() or rest
+    if not rest:
+        return text
     words = _plain_words(head)
     for parent in parents:
         other = _plain_words(_split(tidy(parent))[0])
@@ -493,5 +521,5 @@ def movement(title: str, parents: list[str]) -> tuple[str, int, str]:
         return m.group(1), roman_value(m.group(1)), name[m.end():].strip() or name
     m = _COUNTED.match(name)
     if m:
-        return m.group(1), int(m.group(1)), name[m.end():].strip() or name
+        return m.group(1), int(m.group(2)), name[m.end():].strip() or name
     return "", 0, name

@@ -18,6 +18,10 @@ class KeyTests(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(key_of(text), "")
 
+    def test_odd_capitals(self):
+        for text in ("Sonate en ſol majeur", "Sonate in FİS-Moll"):
+            self.assertEqual(key_of(text), "")
+
     def test_the_first_key_counts(self):
         self.assertEqual(key_of("Modulating Prelude F major to E minor"), "F major")
 
@@ -43,6 +47,7 @@ class TitleTests(unittest.TestCase):
         for title in ("Piano Sonata no. 2", "Sonata for Piano no. 2", "Klaviersonate Nr. 2", "Sonate für Klavier Nr. 2",
                       "Sonate pour piano n° 2"):
             self.check(title, genre="Piano Sonata", number=2)
+        self.check("Préludes, Livre II, L. 123", genre="Prelude", several=True)
         self.check("Streichquartett Nr. 5", genre="String Quartet", number=5)
         self.check("Симфония №6 си минор, соч. 74", genre="Symphony", number=6, key="B minor", opus="74")
 
@@ -57,6 +62,32 @@ class TitleTests(unittest.TestCase):
                                ("Concerto in E major, op. 8 no. 1, RV 269 “La primavera”", "RV 269")):
             with self.subTest(title):
                 self.assertEqual([str(c) for c in parse(title).codes], [written])
+
+    def test_numbers_next_to_each_other(self):
+        self.check("Nocturne op. 9 n° 2", opus="9", opus_number="2")
+        self.check("4 Impromptus, op. 90 D. 899", opus="90", codes=(Code("D", "899"),))
+        self.check("Suite, op. 37b", opus="37b")
+
+    def test_range_of_catalogue_numbers(self):
+        for dash in "-–":
+            self.check(f"Brandenburg Concertos, BWV 1046{dash}1051", codes=(Code("BWV", "1046–1051"),))
+        self.check("Goldberg-Variationen, BWV 988 - 1. Aria", codes=(Code("BWV", "988"),))
+
+    def test_continuo_is_no_solo_instrument(self):
+        self.check("Concerto for Violin, Strings and Basso Continuo in E major, RV 269", genre="Violin Concerto",
+                   instruments=("violin", "strings"))
+        self.check("Sonata for Flute and Basso Continuo in E minor, BWV 1034", genre="Flute Sonata",
+                   instruments=("flute",))
+
+    def test_players_named_after_the_number(self):
+        self.check("Concerto no. 8 in A minor for 2 violins, op. 3 no. 8, RV 522", genre="Concerto",
+                   instruments=("violin",))
+
+    def test_instruments_of_several_words(self):
+        for title, instrument in (("Sonata for Viola da Gamba in G major", "viola da gamba"), ("Solo for English Horn", "english horn"),
+                                  ("Solo pour cor anglais", "english horn"), ("Concerto for Alto Saxophone", "saxophone"),
+                                  ("Solo for Bass Clarinet", "bass clarinet"), ("Solo for Double Bass", "double bass")):
+            self.check(title, instruments=(instrument,))
 
     def test_letters_that_are_no_catalogue(self):
         for title in ("Suite in D", "Vitamin K 2", "Prelude in C, arranged"):
@@ -110,6 +141,17 @@ class MovementTests(unittest.TestCase):
     def test_title_that_does_not_repeat_the_parent(self):
         self.assertEqual(under("Gute Nacht", ["Winterreise, D. 911"]), "Gute Nacht")
         self.assertEqual(under("Nocturne in B-flat minor: Larghetto", ["Waltzes"]), "Nocturne in B-flat minor: Larghetto")
+
+    def test_lettered_numbers(self):
+        self.assertEqual(movement("Passion: No. 4a. Recitative", ["Passion"]), ("4a", 4, "Recitative"))
+
+    def test_the_nearest_parent_counts(self):
+        title = "Die Zauberflöte: Akt II. No. 9 Marsch der Priester"
+        self.assertEqual(movement(title, ["Die Zauberflöte, K. 620: Akt II", "Die Zauberflöte"])[1], 9)
+
+    def test_parent_named_shorter(self):
+        self.assertEqual(movement("Symphony no. 5 in C minor, op. 67: II. Andante con moto", ["Symphony no. 5"]),
+                         ("II", 2, "Andante con moto"))
 
     def test_form_named_after_the_number(self):
         self.assertEqual(named_form("in D minor. Capriccio. Presto energico"), ("Capriccio", "capriccio"))
