@@ -43,6 +43,7 @@ _STATUS = (("fragment", re.compile(r"\bfragment(?:s|ary|arisch)?\b|\bincomplete\
 # In the title itself the word counts only as a description: "Fragment aus dem Aeschylus" is a whole song.
 _FRAGMENT = re.compile(r"\bfragments?\b(?! (?:aus|from|di|de|du|des)\b)", re.IGNORECASE)
 _BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
+_ACT = re.compile(r"(?:act|akt|atto|acte|scene|szene|scena|scène|tableau|part|teil|parte|partie)\b", re.IGNORECASE)
 _TEMPO = re.compile(r"\b(?:allegr\w*|andant\w*|adagi\w*|largh?\w*|lento|presto|vivace|moderato|grave|tempo|movement|satz|"
                     r"untitled|unknown|theme|thema|piece|stück|pièce|etc)\b", re.IGNORECASE)
 _KEYED = re.compile(r"^((?!op)[^\W\d_]+)(\d.*)$")
@@ -108,18 +109,16 @@ class Works:
         self._names: dict[str, tuple[str, list[str]]] = {}
         self.kind: dict[str, str] = {}
         self._originals = self._by_number()
+        for work_id in self.works:
+            if not self.parent.get(work_id):
+                self._classify(work_id)
         self.origin: dict[str, tuple[str, str]] = {}  # other versions: what kind, and of which work
-        self._earlier: dict[str, str] = {}
+        self._versions: list[tuple[str, str]] = []
         for work_id in self.works:
             found = self._derived(work_id)
             if found:
                 self.origin[work_id] = found
-        for work_id, main in self._earlier.items():
-            if main not in self.origin:
-                self.origin.setdefault(work_id, (VERSION, main))
-        for work_id in self.works:
-            if not self.parent.get(work_id):
-                self._classify(work_id)
+        self._group_versions()
         own = [w for w in self.works if not self.parent.get(w) and w not in self.origin]
         self.catalogued = 3 * sum(w in self.numbers for w in own) > len(own)  # whether most works have a number
         self.loose: set[str] = set()  # movements of something that is not clear
@@ -267,10 +266,9 @@ class Works:
             kind, source = _ORIGIN_KINDS[origin["type"]], origin["id"]
             if source not in self.works or source == work_id or self._is_above(work_id, source):
                 continue
-            if catalogued and (kind != VERSION or not self._same_number(work_id, source)):
-                continue
-            if catalogued and kind == VERSION and self._main_rank(work_id, source) > self._main_rank(source, work_id):
-                self._earlier[source] = work_id  # BWV 1046a, which BWV 1046 was made from
+            if catalogued:
+                if kind == VERSION and self._same_number(work_id, source):
+                    self._versions.append((work_id, source))
                 continue
             return kind, source
         if numbered:
@@ -284,7 +282,11 @@ class Works:
         return None
 
     def _original_of(self, work_id: str) -> str:
-        """The work without an arranger that has the same number: "BB 102" for "BB 102a"."""
+        """The work that all parts are arranged from, or the one without an arranger that has the same number."""
+        parts = [{self.parent.get(o["id"], "") for o in self.works[p].get("origins") or [] if o["type"] == "arrangement"}
+                 for p in self.parts.get(work_id, ())]
+        if parts and len(common := set.intersection(*parts) - {"", work_id}) == 1:
+            return common.pop()
         numbers = {name: {_unlettered(name, n) for n in found} for name, found in self._bases(work_id).items()}
         for name, found in numbers.items():
             for other in (o for n in found for o in self._originals.get((name, n), ())):
@@ -329,12 +331,36 @@ class Works:
                          for w in (a, b))
         return bool(first & second)
 
-    def _main_rank(self, work_id: str, other: str) -> tuple[bool, bool, int]:
-        """Of two versions, the main one is part of a collection, has the plain number, or has its parts listed."""
+    def _group_versions(self) -> None:
+        """Of all versions of a composition that are linked with each other, one is the main one.
+
+        The links can lead either way: to BWV 1046a, which BWV 1046 was made from, as well as to BWV 1080 from BWV 1080.1.
+        """
+        groups: dict[str, set[str]] = {}
+        for a, b in self._versions:
+            joined = groups.get(a, {a}) | groups.get(b, {b})
+            groups.update(dict.fromkeys(joined, joined))
+        later = {a for a, _ in self._versions}
+        for group in {id(g): g for g in groups.values()}.values():
+            # A movement of a mass is not a version of the single Kyrie, nor the other way round.
+            for movements in (False, True):
+                same = [w for w in self.works if w in group and self._is_movement(w) == movements and w not in self.origin]
+                main = max(same, key=lambda w: (w in self.parent and movements, *self._main_rank(w, group), w not in later),
+                           default="")
+                self.origin.update((w, (VERSION, main)) for w in same if w != main)
+
+    def _is_movement(self, work_id: str) -> bool:
+        """Also for one that is not linked to its piece: "Die Kunst der Fuge, BWV 1080: Contrapunctus a 4"."""
+        return self.kind[work_id] == MOVEMENT or bool(
+            self.titles[work_id].rest and work_id not in self.parent and not self.parts.get(work_id))
+
+    def _main_rank(self, work_id: str, versions: set[str]) -> tuple[bool, bool, bool, int]:
+        """The main version is a whole one, in a collection, with the plain number, or with its parts listed."""
         written = [n["number"] for n in self.numbers.get(work_id, ())] + [str(c) for c in self.titles[work_id].codes]
-        shared = {_unlettered(name, number) for name, numbers in self._bases(other).items() for number in numbers}
-        return work_id in self.parent, any((m := _PLAIN.search(n)) and m.group(1) in shared for n in written), \
-            len(self.parts.get(work_id, ()))
+        shared = {_unlettered(name, number) for other in versions if other != work_id
+                  for name, numbers in self._bases(other).items() for number in numbers}
+        return not self.status(work_id), self.kind.get(self.parent.get(work_id, "")) == COLLECTION, \
+            any((m := _PLAIN.search(n)) and m.group(1) in shared for n in written), len(self.parts.get(work_id, ()))
 
     def _finish_origins(self) -> None:
         """Parts share their parent's fate, and every origin is the first one, not a version in between."""
@@ -529,6 +555,8 @@ class Works:
         _, value, name = movement(self.works[work_id]["title"], [self.works[home]["title"]])
         if name == tidy(self.works[work_id]["title"]):  # the home is named in another language
             _, value, name = movement(title.rest, [])
+            if _ACT.match(title.rest):  # "Act II. Finale" is not the second movement
+                value = 0
         part = self._numbered_part(home, value)
         if part and not self.parts.get(part):  # "Akt I: Arie ..." is not the act
             return part
@@ -678,7 +706,8 @@ class Works:
         # Famous composers have many stray entries ("Gute Nacht", "Toccata"), but their works are
         # catalogued. Of others MusicBrainz often knows no more than the name.
         evidence = bool(self.numbers.get(work_id) or opus or title.codes or begin or fact or parent
-                        or len(self.parts.get(work_id, ())) > 1 or not self.catalogued)
+                        or sum(self.link[p]["as"] != "title" for p in self.parts.get(work_id, ())) > 1
+                        or not self.catalogued)
         return {
             "mbid": work_id, "name": work["title"], "note": work.get("note") or "", "english": work.get("english") or "",
             "kind": kind, "parent": parent, "position": self.parts[parent].index(work_id) + 1 if parent and not placed else 0, "placed": placed,

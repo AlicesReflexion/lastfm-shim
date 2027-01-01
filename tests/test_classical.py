@@ -222,13 +222,51 @@ class VersionTests(unittest.TestCase):
         self.assertEqual({i: (e["variant"], e["variantof"]) for i, e in found.items()},
                          {"early": ("version", "main"), "main": ("", ""), "first": ("version", "last"), "last": ("", "")})
 
+    def test_three_versions(self):
+        for i, origin in ((1, 0), (2, 1), (3, 2)):
+            self.c.add(f"v{i}", f"Kantate, BWV 23.{i}", numbers=[("BWV", f"BWV 23.{i}"), *([("BWV", "BWV 23")] if i == 3 else [])],
+                       origins=[{"type": "other version", "id": f"v{origin}", "title": ""}] if origin else [])
+        self.assertEqual({i: (e["variantof"], e["listed"]) for i, e in self.c.read().items()},
+                         {"v1": ("v3", False), "v2": ("v3", False), "v3": ("", True)})
+
+    def test_single_piece_that_became_a_movement(self):
+        mass = self.c.add("mass", "Messe F-Dur, BWV 233", numbers=[("BWV", "BWV 233")], type="Mass")
+        kyrie, _ = self.c.parts(mass, "Messe F-Dur, BWV 233: I. Kyrie", "Messe F-Dur, BWV 233: II. Gloria")
+        kyrie["origins"] = [{"type": "other version", "id": "single", "title": ""}]
+        self.c.add("single", "Kyrie eleison F-Dur, BWV 233a", numbers=[("BWV", "BWV 233a")])
+        found = self.c.read()
+        self.assertEqual([(found[i]["variant"], found[i]["listed"]) for i in ("mass", "single")], [("", True)] * 2)
+        self.assertEqual(found["mass.1"]["variant"], "")
+
+    def test_fragment_is_not_the_main_version(self):
+        self.c.add("late", "Choral, BWV 668.2", numbers=[("BWV", "BWV 668.2")], note="fragment")
+        self.c.add("early", "Choral, BWV 668.1", numbers=[("BWV", "BWV 668.1")],
+                   origins=[{"type": "other version", "id": "late", "title": ""}])
+        self.assertEqual((self.c.read()["early"]["listed"], self.c.read()["late"]["variantof"]), (True, "early"))
+
+    def test_act_numbers_are_not_movement_numbers(self):
+        ballet = self.c.add("b", "The Creatures of Prometheus, op. 43", type="Ballet", numbers=[("Opus", "op. 43")])
+        self.c.parts(ballet, "The Creatures of Prometheus, op. 43: I. Poco adagio", "The Creatures of Prometheus, op. 43: II. Adagio",
+                     "The Creatures of Prometheus, op. 43: III. Finale")
+        self.c.add("x", "Die Geschöpfe des Prometheus, op. 43: Act II. Pastorale")
+        self.c.add("y", "Die Geschöpfe des Prometheus, op. 43: Act II. Finale")
+        found = self.c.read()
+        self.assertEqual((found["x"]["parent"], found["x"]["placed"], found["x"]["variant"]), ("b", "title", ""))
+        self.assertEqual(found["y"]["variantof"], "b.3")
+
     def test_numbered_work_with_an_arranger(self):
         taneyev = [{"id": OTHER, "name": OTHER}]
         self.c.add("own", "Romance, TH 1", numbers=[("TH", "TH 1")])
         self.c.add("completed", "Andante, TH 241", numbers=[("TH", "TH 241")], arrangers=taneyev)
         self.c.add("sonatina", "Sonatina, BB 102", numbers=[("BB", "BB 102")])
         self.c.add("violin", "Sonatina, BB 102a", numbers=[("BB", "BB 102a")], arrangers=taneyev)
+        other = self.c.add("other", "Sonatina, BB 69", numbers=[("BB", "BB 69")])
+        first, = self.c.parts(other, "Sonatina, BB 69: I. Bagpipers", kind="movement")
+        arranged = self.c.add("arranged", "Sonatina, BB 110", numbers=[("BB", "BB 110")], arrangers=taneyev)
+        part, = self.c.parts(arranged, "Sonatina, BB 110: I. Bagpipers", kind="movement", arrangers=taneyev)
+        part["origins"] = [{"type": "arrangement", "id": first["id"], "title": ""}]
         found = self.c.read()
+        self.assertEqual((found["arranged"]["variant"], found["arranged"]["variantof"]), ("arrangement", "other"))
         self.assertEqual(found["completed"]["variant"], "")
         self.assertEqual((found["violin"]["variant"], found["violin"]["variantof"]), ("arrangement", "sonatina"))
 
@@ -238,8 +276,12 @@ class VersionTests(unittest.TestCase):
         self.c.add("stray", "Gute Nacht")
         mass = self.c.add("mass", "Mass of the Children", type="Mass")
         self.c.parts(mass, "Mass of the Children: Kyrie", "Mass of the Children: Gloria")
+        # Parts that only their titles place there say nothing about it.
+        self.c.add("valse", "Swan Lake: Valse", type="Ballet")
+        self.c.add("v1", "Swan Lake: Act I")
+        self.c.add("v2", "Swan Lake: Act II")
         found = self.c.read()
-        self.assertEqual((found["stray"]["listed"], found["mass"]["listed"]), (False, True))
+        self.assertEqual((found["stray"]["listed"], found["mass"]["listed"], found["valse"]["listed"]), (False, True, False))
         # Most of this composer's works have no number, so that one without says nothing.
         modern = Catalogue()
         modern.add("a", "Donkey Carol")
