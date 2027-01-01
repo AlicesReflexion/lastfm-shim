@@ -66,6 +66,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `chart.getTopArtists` | approximate | ListenBrainz sitewide stats (`upstream.chart_range`, default `week`). `listeners` is 0. |
 | `chart.getTopTags` | stub | No global tag ranking upstream; lists tags used locally. |
 | `chart.getTopTracks` | approximate | ListenBrainz sitewide recordings. `listeners` is 0. |
+| `composer.getWorks` | extension | Everything a classical composer wrote, as collections, pieces and movements, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `geo.getTopArtists` | approximate | No per-country data upstream: returns the global chart. `country` is still required. |
 | `geo.getTopTracks` | approximate | Same as above. |
 | `library.getArtists` | full | Local scrobbles. |
@@ -224,6 +225,86 @@ matches of artist and title only. Translations are left out.
 
 These lookups run at background priority, so asking for a whole library does not hold up other
 requests. They are cached for `upstream.cache_ttl`.
+
+## Classical music
+
+Last.fm knows songs and albums. These extensions describe compositions: what a piece is, what it
+belongs to, and what its parts are. Values that are not known are left out, in JSON and in XML.
+
+### `composer.getWorks`
+
+All works of a composer, by artist `mbid`. `page` (from 1) is optional: an answer has up to 500 works.
+
+MusicBrainz lists 100 works per request and takes one request a second, so Chopin (712 works)
+needs about 20 seconds and Bach (8,441) about 6 minutes. The first request starts that in the
+background and answers at once. Ask again until `status` is `ok`:
+
+```json
+"works": {"work": [], "@attr": {"mbid": "24f1766e-…", "status": "working", "retryafter": "84", "done": "600", "total": "8441"}}
+```
+
+| `status` | Meaning |
+| --- | --- |
+| `ok` | The works are there: `page`, `perPage`, `totalPages`, `total`, and `updated` (Unix time). |
+| `working` | Ask again after `retryafter` seconds. `done` of `total` works are loaded. |
+| `failed` | The same, after an error. The next request goes on where it stopped, also after a restart. |
+| `unknown` | MusicBrainz has no artist with this MBID. |
+
+A finished catalogue is kept for `upstream.cache_ttl`. After that the old one is still returned while
+a new one is loaded (`upstream.stale_ttl`). Compare `updated` between pages: if it changed, start
+again from page 1.
+
+```json
+"works": {
+  "composer": {"mbid": "09ff1fe8-…", "name": "Fryderyk Chopin", "born": "1810-03-01", "died": "1849-10-17",
+               "begin": "1817", "end": "1849",
+               "period": ["Romantic music"], "wikidata": "Q1268"},
+  "work": [
+    {"mbid": "7f3f7fdf-…", "name": "Sonata for Piano no. 2 in B‐flat minor, op. 35 “Funeral March”",
+     "kind": "piece", "set": "Piano Sonata", "number": "2", "key": "B-flat minor", "nickname": "Funeral March",
+     "opus": "op. 35", "catalogue": "B. 114",
+     "numbers": [{"catalogue": "Works of Fryderyk Chopin by opus number", "number": "op. 35"}, …],
+     "form": "sonata", "type": "Sonata", "scoring": ["piano"], "begin": "1839", "end": "1839",
+     "sources": {"key": "musicbrainz", "scoring": "musicbrainz", "form": "musicbrainz", "year": "musicbrainz"},
+     "listed": "1"},
+    {"mbid": "049ff4b5-…", "name": "Sonata for Piano no. 2 in B‐flat minor, op. 35: I. Grave – Doppio movimento",
+     "kind": "movement", "parent": "7f3f7fdf-…", "position": "1", "numeral": "I", "number": "1",
+     "part": "Grave – Doppio movimento", "opus": "op. 35", "begin": "1839", "end": "1839", …}
+  ],
+  "@attr": {"mbid": "09ff1fe8-…", "status": "ok", "page": "1", "perPage": "500", "totalPages": "2", "total": "715", "updated": "1798790400"}
+}
+```
+
+`composer.begin` and `end` are the first and last year of a composition, as opposed to the life dates
+`born` and `died`. `period` has the movements Wikidata names, if any: "Romantic music", "Baroque music".
+
+What MusicBrainz does not say is filled in from Wikidata, where its items have the MBID of the work.
+That is mostly the scoring, and for some composers the year. Where both have a value MusicBrainz's
+counts, and `sources` says which it was. If Wikidata does not answer, the works come without it,
+`@attr` has `"incomplete": ["wikidata"]`, and it is tried again when they are asked for after six hours.
+
+Every work is followed by its parts, in order, and the first composed comes first. Works without a
+year are last. The parts of a work can go on on the next page.
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `collection`: several pieces together ("Nocturnes, op. 9", "Brandenburg Concertos"). `piece`: a composition of its own. `movement`: part of a piece at any depth, also acts, scenes and variations. |
+| `parent`, `position` | The work it is part of, and its place in there from 1. `placed` is `title` if MusicBrainz lacks the link and only the title says so; there is no `position` then, and it can be a second entry of one of the other parts. |
+| `name`, `note`, `english` | MusicBrainz's title, its disambiguation, and the English title if it has one. |
+| `part` | The title without the parent's: "Andante con moto". `numeral` is the number as written ("II", "4a"), `number` its value. |
+| `set`, `number` | For pieces: what it is counted among, and the number: "Piano Sonata", 14. Pieces with the same `set` make up a grid. Sets can also lack a number ("Mazurka" in A minor). |
+| `key`, `nickname`, `tempo` | "C-sharp minor", "Moonlight", "Andante". |
+| `opus`, `catalogue` | "op. 27 no. 2" and the usual other number ("K. 331", "BWV 988"). `numbers` has all of them by catalogue. |
+| `form`, `type`, `scoring` | The form in lower case ("nocturne"), MusicBrainz's work type, and the instruments or ensembles it is for, as far as the title says. |
+| `begin`, `end` | Years of composing. `published` and `premiered` are years from Wikidata. |
+| `status` | Any of `fragment`, `sketch`, `lost`, `doubtful`, `spurious`. |
+| `variant`, `variantof` | For anything but the original: `arrangement`, `version` (another version by the composer, a completion, an edition), `adaptation` (new work on old material) or `duplicate` (a second entry of the same piece or movement), and the original if known. |
+| `origins`, `arrangers`, `cocomposers` | What it was made from according to MusicBrainz, and other people who wrote on it. |
+| `sources` | Where `key`, `form`, `scoring` and `year` come from: `musicbrainz`, `wikidata`, `alias` (other titles there), `parts` (the year spans those of the parts), or `collection` (the year is that of the whole opus). `opus`, `number` and `nickname` are in there only if they were worked out: from the `title`, the `position` in the opus, or an `alias`. |
+| `listed` | 1 for what belongs on a list of the composer's works: pieces and collections that are no variant, lost, doubtful or only a fragment. Of composers whose works have catalogue numbers it leaves out single works about which nothing but the name is known: those are mostly stray entries. To count compositions, count the pieces among them. |
+
+MusicBrainz has one kind of work and one kind of part, so `kind` is worked out from the links, types,
+catalogue numbers and titles together. Where MusicBrainz is inconsistent, so is the answer.
 
 ## Session compatibility for existing clients
 

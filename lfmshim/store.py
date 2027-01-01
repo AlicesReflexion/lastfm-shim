@@ -575,6 +575,14 @@ class Store:
                              (key, expires, raw))
             self._lru_put(key, expires, raw)
 
+    def cache_delete(self, keys: Iterable[str]) -> None:
+        with self.transaction():
+            for key in keys:
+                self._db.execute("DELETE FROM http_cache WHERE key=?", (key,))
+                evicted = self._cache_lru.pop(key, None)
+                if evicted is not None:
+                    self._cache_lru_bytes -= len(evicted[1])
+
     def cache_purge(self, grace: int = 0) -> int:
         cutoff = self.now() - max(0, grace)
         with self._lock:

@@ -164,6 +164,7 @@ the guards and restore bad file tags. Recheck the preview after rebuilding.
 | Genius | 1/s, and 10,000 a day (Genius's own limit). Only for `track.getRelations`, and only with `upstream.genius_token_file`. |
 | ListenBrainz | 2 requests/s, honours 429 + `X-RateLimit-Reset-In` |
 | Cover Art Archive, Wikipedia, Wikidata | 5 requests/s |
+| Wikidata, for whole catalogues (`composer.getWorks`) | 1 request/s. Set `upstream.contact`: without it Wikidata takes only about 10 a minute (observed 2027-01-01). |
 | Bandcamp (album pages, for wikis only) | 1 request/s; only the description is cached, not the page |
 
 Successful responses are cached for 30 days (`upstream.cache_ttl`, popularity for 1 day) and 404s for

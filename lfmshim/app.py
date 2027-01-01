@@ -27,6 +27,7 @@ class App:
 
     def _init_services(self) -> None:
         from . import api  # noqa: F401  (registers methods)
+        from .catalogues import Catalogues
         from .metadata import Resolver
         from .relations import Relations
         from .tags import TagSources
@@ -36,12 +37,14 @@ class App:
         from .upstream.listenbrainz import ListenBrainz
         from .upstream.musicbrainz import MusicBrainz
         from .upstream.sources import Bandcamp, CoverArtArchive, TheAudioDB, Wikipedia
+        from .upstream.wikidata import Wikidata
 
         up = self.config.upstream
         self.http = HttpClient(self)
         self.mb = MusicBrainz(self.http, up.musicbrainz_url)
         self.lb = ListenBrainz(self.http, self.config.listenbrainz)
         self.wiki = Wikipedia(self.http, up.wikipedia_lang, up.wikipedia_url, up.wikidata_url)
+        self.wikidata = Wikidata(self.http, up.wikidata_url)
         self.tadb = TheAudioDB(self.http, up.theaudiodb_url, up.theaudiodb_key, up.theaudiodb_enabled)
         self.caa = CoverArtArchive(self.http, up.coverart_url)
         self.bandcamp = Bandcamp(self.http, up.bandcamp_enabled)
@@ -50,6 +53,7 @@ class App:
         self.tag_sources = TagSources(self)
         self.resolver = Resolver(self)
         self.relations = Relations(self)
+        self.catalogues = Catalogues(self)
         from .sync import Sync
         from .webauth import WebAuth
 
@@ -77,6 +81,8 @@ class App:
 
     def close(self) -> None:
         self.sync.stop()
+        self.wikidata.closed = True
+        self.catalogues.close()
         self.discogs_pool.shutdown(wait=True, cancel_futures=True)
         self.pool.shutdown(wait=True, cancel_futures=True)
         self.http.close()
