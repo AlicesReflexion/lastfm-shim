@@ -44,8 +44,10 @@ class JudgeTests(unittest.TestCase):
         for name in ("baroque pop", "symphonic metal", "hindustani classical", "classical crossover", "neoclassical dark wave"):
             self.check(("no",), works(0), {name: 5}, {})
 
-    def test_nothing_known(self):
+    def test_little_known(self):
         self.check(("unsure",), works(0), {}, {})
+        self.check(("unsure",), works(0), {}, {"id": "Q1"})
+        self.check(("unsure",), works(6, 4), {"composer": 1}, {"occupation": ["composer"]})
 
 
 class MethodTests(unittest.TestCase):
@@ -84,6 +86,17 @@ class MethodTests(unittest.TestCase):
         asked = len(self.t.calls)
         self.ask()
         self.assertEqual(len(self.t.calls), asked)
+
+    def test_classical_tags_are_always_shown(self):
+        tags = {"id": ME, "name": "X", "tags": [{"name": f"a{i:02}", "count": 1} for i in range(15)] + [
+            {"name": n, "count": 1} for n in ("baroque", "choral", "classical")]}
+        self.t.routes.clear()
+        self.t.add_json(f"{MB}/artist/{ME}", tags)
+        self.t.add_json(f"{MB}/work", {"work-count": 0, "works": []})
+        self.t.add_json(WD, {"query": {"search": []}})
+        found = self.ask()
+        self.assertEqual((found["sign"], [t["name"] for t in found["tag"]][-4:]), (["tags"], ["a11", "baroque", "choral", "classical"]))
+        self.assertNotIn("born", found)
 
     def test_without_wikidata(self):
         self.t.add_json(WD, {}, status=500)

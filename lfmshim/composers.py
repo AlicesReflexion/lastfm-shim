@@ -41,18 +41,21 @@ def _tags(artist: dict[str, Any]) -> dict[str, int]:
 def judge(works: dict[str, int], tags: dict[str, int], about: dict[str, Any]) -> tuple[str, list[str]]:
     """(yes, no or unsure; the sources that speak for it)."""
     own, traits, songs = works["checked"], works["classical"], works["songs"]
+    said = [value for name in ("movement", "genre", "occupation") for value in about.get(name) or ()]
     signs = []
     if traits >= _MIN_WORKS and traits >= own * 0.2:
         signs.append("works")
     if sum(n for name, n in tags.items() if _is_classical(name)) >= max(1, sum(tags.values()) * _MIN_TAG_SHARE):
         signs.append("tags")
-    if any(_is_classical(value) for name in ("movement", "genre", "occupation") for value in about.get(name) or ()):
+    if any(map(_is_classical, said)):
         signs.append("wikidata")
     if len(signs) > 1 or signs == ["works"] and traits >= own * 0.5:
         return YES, signs
     if signs:
         return (NO if "works" not in signs and own >= _MIN_WORKS and songs >= own * 0.5 else UNSURE), signs
-    return (NO if own >= _MIN_WORKS or tags or about else UNSURE), signs
+    if traits and traits >= own * 0.5:  # a few sonatas
+        return UNSURE, signs
+    return (NO if own >= _MIN_WORKS or tags or said else UNSURE), signs
 
 
 class Composers:
@@ -78,7 +81,8 @@ class Composers:
         if incomplete and classical == NO:
             classical = UNSURE
         life = artist.get("life-span") or {}
+        shown = [(name, n) for i, (name, n) in enumerate(tags.items()) if i < _MAX_GENRES or _is_classical(name)]
         return {"id": artist["id"], "name": artist.get("name") or "", "sort": artist.get("sort-name") or "",
                 "type": artist.get("type") or "", "born": life.get("begin") or "", "died": life.get("end") or "",
                 "classical": classical, "signs": signs, "works": works,
-                "tags": list(tags.items())[:_MAX_GENRES], "wikidata": about, "incomplete": incomplete}
+                "tags": shown, "wikidata": about, "incomplete": incomplete}

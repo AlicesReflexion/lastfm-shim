@@ -255,13 +255,14 @@ for them. It costs two requests to MusicBrainz and two to Wikidata, so a few sec
 
 | `sign` | Meaning |
 | --- | --- |
-| `works` | At least 5 works and a fifth of them have an opus or catalogue number, a key, or a classical type such as "Sonata" or "Motet" (`works.classical`). Only the first 100 works are looked at, and of these only the artist's own compositions count (`works.checked`). |
+| `works` | At least 5 works, and at least a fifth of all, have an opus or catalogue number, a key, or a classical type such as "Sonata" or "Motet" (`works.classical`). Only the first 100 works are looked at, and of these only the artist's own compositions count (`works.checked`). |
 | `tags` | At least 15 % of the votes for tags and genres in MusicBrainz are for classical ones. |
 | `wikidata` | A classical genre, movement or occupation in Wikidata. |
 
 `classical` is `yes` with two of them, or if half of the works are like that. It is `no` without any, or with
 only `tags` or `wikidata` if at least half of the works are songs. Otherwise it is `unsure`, mostly for
-composers between classical and other music. Traditions like Hindustani classical music don't count.
+composers between classical and other music, and those of whom little is known. `tag` has the most
+frequent tags and all classical ones. Traditions like Hindustani classical music don't count.
 `status` and `retryafter` are as in `work.getInfo`. If Wikidata does not answer, `@attr` has
 `"incomplete": "wikidata"`, and `classical` is `unsure` instead of `no`.
 

@@ -36,8 +36,8 @@ def composer_get_info(req: Request):
         return {"composer": {"@attr": attr}}
     about = found["wikidata"]
     return {"composer": {
-        "mbid": found["id"], "name": found["name"], "sortname": found["sort"], "type": found["type"],
-        "born": found["born"], "died": found["died"], "classical": found["classical"], "sign": found["signs"],
+        "mbid": found["id"], "name": found["name"], "sortname": found["sort"],
+        **{k: found[k] for k in ("type", "born", "died") if found[k]}, "classical": found["classical"], "sign": found["signs"],
         "works": found["works"], "tag": [{"name": name, "count": n} for name, n in found["tags"]],
         "wikidata": {k: v for k, v in about.items() if v},
         "@attr": {**attr, "mbid": found["id"], **({"incomplete": found["incomplete"]} if found["incomplete"] else {})},
