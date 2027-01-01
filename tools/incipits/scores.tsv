@@ -2425,7 +2425,7 @@ dcml/jc_bach_sonatas	MS3/wa06op05no6a_Grave.mscx	1			88bb53c6-d5cd-46cd-8512-a20
 dcml/jc_bach_sonatas	MS3/wa06op05no6a_Grave.mscx	1			bd4ca65a-ed09-48fe-9107-d4f974e5e6d1	Sonata VI in C minor, op. 5 no. 6, W: A 6: I. Grave -
 dcml/jc_bach_sonatas	MS3/wa06op05no6b_Allegro_Moderato.mscx	1			a6cd0c31-22e5-43cf-8c3a-6fec49b9ad8f	Sonata VI in C minor, op. 5 no. 6, W: A 6: II. Allegro moderato
 dcml/jc_bach_sonatas	MS3/wa06op05no6c_Allegretto.mscx	1			b3606a40-f3ff-46cc-a81b-4fea694cb9ef	Sonata VI in C minor, op. 5 no. 6, W: A 6: III. Allegretto
-dcml/jc_bach_sonatas	MS3/wa07op17no1a_Minuetto_Con_Variatione.mscx	1			75103fe0-9bac-4977-a812-e701418d20fa	Keyboard Sonata in G major, op. 17 no. 1, W. A7
+dcml/jc_bach_sonatas	MS3/wa07op17no1a_Minuetto_Con_Variatione.mscx	1			b18b88a2-75cb-4f93-8681-d72b28621078	Keyboard Sonata in G major, op. 17 no. 1, W. A7: II. Minuetto con variatione
 dcml/jc_bach_sonatas	MS3/wa08op17no2a_Allegro.mscx	1			e8032b32-f736-4418-8eb5-3aec05dc1f5c	Keyboard Sonata in C minor, op. 17 no. 2
 dcml/jc_bach_sonatas	MS3/wa08op17no2a_Allegro.mscx	1			1469ebf9-65d8-4ea2-a735-35e98ebe5cf9	Keyboard Sonata in C minor, op. 17 no. 2: I. [Allegro]
 dcml/jc_bach_sonatas	MS3/wa08op17no2b_Andante.mscx	1			4603d18a-b17d-427f-876a-7d6cd6d3a550	Keyboard Sonata in C minor, op. 17 no. 2: II. Andante
@@ -2956,7 +2956,7 @@ openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	1
 openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	240			b7343ff0-2309-4271-889d-285d7af90244	String Quartet, op. 11 in B-flat major: II. Tempo di marcia
 openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	348			28e0c873-17ac-40ea-87cc-fae305c91fa3	String Quartet, op. 11 in B-flat major: III. Adagio ma non troppo
 openscore-quartets	scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl	498			2f384224-a30e-4007-b7a2-f4a0d96c35c1	String Quartet, op. 11 in B-flat major: IV. Allegro giocoso
-openscore-quartets	scores/Wolf,_Hugo/Italian_Serenade/sq8812200.mxl	1			6cf2d23f-e238-4fbf-b3db-9edf11855c40	String Quartet in D minor
+openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	1			6cf2d23f-e238-4fbf-b3db-9edf11855c40	String Quartet in D minor
 openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	1			2fc7477c-e36a-461e-9840-c9a7612e305b	String Quartet in D minor: I. Grave - Leidenschaftlich bewegt
 openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	407			b803929e-c4af-4055-816a-a287d75eeb12	String Quartet in D minor: II. Scherzo. Resolut
 openscore-quartets	scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl	677			ef1d8863-0a46-4c8a-b03c-16a19fa920c3	String Quartet in D minor: III. Langsam
@@ -2972,7 +2972,8 @@ asap	Liszt/Gran_Etudes_de_Paganini/2_La_campanella/xml_score.musicxml	1			b6a880
 asap	Liszt/Gran_Etudes_de_Paganini/6_Theme_and_Variations/xml_score.musicxml	1			033e587a-6cbb-3c83-a28a-33e43c012a64	Grandes études de Paganini, S. 141: No. 6. Variations in A minor
 asap	Mozart/Fantasie_475/xml_score.musicxml	1			95557a03-c668-3619-ab8f-74a141f277dc	Fantasia no. 4 in C minor, K. 475
 asap	Prokofiev/Toccata/xml_score.musicxml	1			2bbcf966-9e50-3528-8752-e3ef41ddc9fe	Toccata in D minor, op. 11
-asap	Bach/Italian_concerto/xml_score.musicxml	1			97a2c256-65d3-4da7-a633-6624261a7cf4	Italienisches Konzert F-Dur, BWV 971
+asap	Bach/Italian_concerto/xml_score.musicxml	1			ce540b99-1141-3436-9e95-6db739298497	Italienisches Konzert F-Dur, BWV 971: II. Andante
+openscore-quartets	scores/Wolf,_Hugo/Italian_Serenade/sq8812200.mxl	1			d48c1874-c8fb-4987-bfc7-0c966fbd0b0a	Italienische Serenade
 pdmx	QmNS8kvWAFoPp4gzzdAz8nMNqNA7vyQrQoSRP4RNgG4db2 6325171	1			31a50a6d-ccee-3f74-866e-8e3399668ec6	12 études, op. 8: No. 12 in D-sharp minor
 pdmx	QmcDjQjrg1tFYcDQGB8ZysNffHXaZWtwzf2TmUPe2Zc5YC 6404724	1			1209a391-4061-3e21-b10c-ef5c75c9547a	5 Preludes, op. 16: No. 3 in G‐flat major. Andante cantabile
 pdmx	QmZwDV4StECtWiuytYnbuNyftu958qcTv726nQZjbtPbLe 6352289	1			e4d0a825-6e66-3626-8af4-2f1f286c0e7f	5 Preludes, op. 16: No. 4 in E‐flat minor. Lento

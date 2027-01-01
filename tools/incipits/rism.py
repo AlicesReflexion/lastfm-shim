@@ -189,6 +189,15 @@ def _pairs(likeness: dict[tuple[int, str], tuple[int, int, bool]]) -> dict[int, 
     return out
 
 
+def _another(source: Source, numbers: set[Number]) -> bool:
+    """Whether a catalogue has the source under another number than the piece, as two publishers may have an op. 21 each.
+
+    Not for Chopin's C, where RISM has the numbers of collections and arrangements.
+    """
+    ours, theirs = ({(code, number) for code, number, _ in some if code not in ("op", "WoO", "C")} for some in (numbers, source.numbers))
+    return not ours & theirs and bool({code for code, _ in ours} & {code for code, _ in theirs})
+
+
 class Rism:
     def __init__(self, records: Path):
         self.by_number: dict[tuple[str, Number], list[Source]] = defaultdict(list)
@@ -217,7 +226,7 @@ class Rism:
                movements: list[dict[str, Any]]) -> Iterator[tuple[dict[str, Any], Source, list[dict[str, str]], int]]:
         """(piece or movement, source, voices of an opening there, how well it fits)."""
         for source in self._sources(people, numbers):
-            if source.key and piece.get("key") and source.key != piece["key"]:
+            if source.key and piece.get("key") and source.key != piece["key"] or _another(source, numbers):
                 continue
             places = dict(source.places())
             same_count = len(places) == len(movements)

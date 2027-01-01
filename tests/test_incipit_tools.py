@@ -136,6 +136,12 @@ class RismTest(unittest.TestCase):
         return [(mbid, o.notation.split("@data:")[1]) for mbid, o in
                 database.openings([BACH], piece or self.PIECE, numbers, movements)]
 
+    def test_a_source_with_the_same_opus_but_another_number_is_of_another_piece(self):
+        entry = ("1", "1", "", "g", "'A")
+        for number, found in (("8", []), ("7/2", [("p", "'A")]), ("deest", [("p", "'A")])):
+            record = source(number, entry, **{"383": [{"b": "op. 21/1"}]})
+            self.assertEqual(self.found([], record, numbers={("BWV", "7", ""), ("op", "21", "1")}), found, number)
+
     def test_matches_movements_by_tempo_and_key(self):
         movements = [{"mbid": "1", "name": "I. Adagio", "part": "Adagio", "number": 1}, {"mbid": "2", "name": "II. Fuga", "part": "Fuga", "number": 2}]
         found = self.found(movements, source("7", ("1", "1", "Adagio", "g", "'A"), ("1", "2", "Fuga. Allegro", "g", "'B")))
