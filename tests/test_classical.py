@@ -272,6 +272,13 @@ class VersionTests(unittest.TestCase):
         self.assertEqual((found["x"]["parent"], found["x"]["placed"], found["x"]["variant"]), ("b", "title", ""))
         self.assertEqual((found["y"]["variantof"], found["z"]["variantof"]), ("b.3", "b.3"))
 
+    def test_excerpt_is_not_the_whole_act(self):
+        opera = self.c.add("o", "Armida, RV 699", type="Opera", numbers=[("RV", "RV 699")])
+        self.c.parts(opera, "Armida, RV 699: Atto I", "Armida, RV 699: Atto II")
+        self.c.add("x", "Armida in Egypt, RV 699: Act II. Aria")
+        found = self.c.read()["x"]
+        self.assertEqual((found["parent"], found["placed"], found["variant"]), ("o", "title", ""))
+
     def test_numbered_work_with_an_arranger(self):
         taneyev = [{"id": OTHER, "name": OTHER}]
         self.c.add("own", "Romance, TH 1", numbers=[("TH", "TH 1")])

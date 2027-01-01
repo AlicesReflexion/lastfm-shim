@@ -570,9 +570,8 @@ class Works:
         if name == tidy(self.works[work_id]["title"]):  # the home is named in another language
             _, value, name = movement(title.rest, [])
         part = self._numbered_part(home, value)
-        if part and _ACT.match(title.rest) and not _ACT.match(self.titles[part].rest):
-            part = ""  # "Act II. Finale" is not the second movement
-        if part and not self.parts.get(part):  # "Akt I: Arie ..." is not the act
+        # "Act II. Finale" is neither the second movement nor the whole act: only the name counts.
+        if part and not self.parts.get(part) and not _ACT.match(title.rest):
             return part
         wanted, quoted = _title_key(name), [_title_key(q) for q in _QUOTED.findall(name)]
         todo, found = list(self.parts.get(home, ())), []
