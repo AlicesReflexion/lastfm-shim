@@ -27,6 +27,8 @@ import lilypond
 _GITHUB = {
     "openscore-quartets": ("OpenScore/StringQuartets", "main", "CC0 1.0"),
     "openscore-lieder": ("OpenScore/Lieder", "main", "CC0 1.0"),
+    # Orchestral. In the files used here somebody has put the leading voices of a movement together in one staff.
+    "openscore-orchestra": ("MarkGotham/Hauptstimme", "main", "CC0 1.0 (score), CC BY-SA (choice of the melody)"),
     "asap": ("fosfrancesco/asap-dataset", "master", "CC BY-NC-SA 4.0"),
     "mutopia": ("MutopiaProject/MutopiaProject", "master", ""),  # in each file
 }
@@ -101,7 +103,10 @@ class Scores:
             return self._mutopia(file)
         body, link, license_ = self._github(source, file)
         if file.endswith(".mxl"):
-            return _unpack(body), link, license_
+            text = _unpack(body)
+            if source == "openscore-orchestra":  # the names of the themes
+                text = re.sub(r"<lyric\b.*?</lyric>", "", text, flags=re.DOTALL)
+            return text, link, license_
         if file.endswith(".mscx"):
             return self._musescore(f"{source}/{file}", body), link, license_
         return body.decode("utf8"), link, license_
@@ -235,6 +240,8 @@ def _state(measures: list[ET.Element]) -> list[ET.Element]:
             break
         for sign in child if child.tag == "attributes" else ():
             now[sign.tag, sign.get("number") or "1"] = sign
+    if ("clef", "1") not in now:  # left out where it is the usual one
+        now["clef", "1"] = ET.fromstring("<clef><sign>G</sign><line>2</line></clef>")
     order = ["divisions", "key", "time", "staves", "clef", "staff-details", "transpose"]
     return [now[k] for k in sorted(now, key=lambda k: (order.index(k[0]) if k[0] in order else 9, k[1])) if k[0] in _KEEP]
 

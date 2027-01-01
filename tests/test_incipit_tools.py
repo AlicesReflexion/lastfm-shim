@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).parent.parent / "tools" / "incipits"))
 
 import collect  # noqa: E402
-from common import Opening, alike, choose, opus, verovio, work_numbers  # noqa: E402
+from common import Opening, alike, catalogue, choose, opus, verovio, work_numbers  # noqa: E402
 import lilypond  # noqa: E402
 import rism  # noqa: E402
 import scores  # noqa: E402
@@ -65,6 +65,14 @@ class NumberTest(unittest.TestCase):
         self.assertEqual(work_numbers({"opus": "op. 10 no. 3", "catalogue": "K. 300i/331", "numbers": [{"number": "BWV 988"}]}),
                          {("op", "10", "3"), ("K", "300i", ""), ("K", "331", ""), ("BWV", "988", "")})
         self.assertEqual(work_numbers({"catalogue": "K. 439b/2"}), {("K", "439b", "")})
+
+    def test_reads_catalogues_with_groups_as_both_sides_write_them(self):
+        for written, code, listed, number in (
+                ("Hob. III:79", "Hob", "III:79", ("Hob", "III:79", "")), ("TWV 55:G10", "TWV", "55:G10", ("TWV", "55:G10", "")),
+                ("Wq. 62 no. 1", "Wq", "62/1", ("Wq", "62", "1")), ("Wq 118,2", "Wq", "118.2", ("Wq", "118", "2")),
+                ("H. 542.5", "H", "542.5", ("H", "542.5", "")), ("ZT 681", "Z", "T681", ("Z", "T681", "")), ("HWV 430", "HWV", "430", ("HWV", "430", ""))):
+            self.assertEqual((work_numbers({"catalogue": written}), catalogue(code, listed)), ({number}, number), written)
+        self.assertEqual(work_numbers({"catalogue": "MH 64"}), set())  # not no. 64 of a catalogue M or H
 
 
 class ChooseTest(unittest.TestCase):
@@ -166,6 +174,21 @@ class RismTest(unittest.TestCase):
         record["031"][0]["n"] = ""
         self.assertEqual(self.found([], record), [])
 
+    def test_an_instrument_that_waits_does_not_have_the_opening_but_a_singer_may(self):
+        record = source("7", ("1", "1", "", "g", "=40/'A"), ("1", "1", "", "g", "'B"))
+        self.assertEqual(self.found([], record), [("p", "'B")])
+        record["031"].pop()
+        self.assertEqual(self.found([], record), [])
+        record["031"][0]["t"] = "Auf dem Kirchhofe"
+        self.assertEqual(self.found([], record), [("p", "=40/'A")])
+        self.assertEqual(self.found([], source("7", ("1", "1", "", "g", "=1/'A"))), [("p", "=1/'A")])
+
+    def test_the_fast_part_is_not_the_opening_of_a_movement_with_a_slow_introduction(self):
+        movements = [{"mbid": "1", "name": "I. Adagio - Allegro", "part": "Adagio - Allegro", "number": 1}, {"mbid": "2", "name": "II. Largo", "part": "Largo", "number": 2}]
+        slow, fast = (source("7", ("1", "1", tempo, "g", notes), ("1", "2", "Largo", "d", "'B")) for tempo, notes in (("Adagio", "'A"), ("Allegro", "'C")))
+        self.assertEqual(set(self.found(movements, slow)), {("1", "'A"), ("p", "'A"), ("2", "'B")})
+        self.assertEqual(self.found(movements, fast), [("2", "'B")])
+
     def test_a_line_by_hand_may_have_any_signature(self):  # Bach has canons with the flats at each note
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "records.jsonl"
@@ -200,6 +223,10 @@ class ScoreTest(unittest.TestCase):
         whole.find("part").findall("measure")[3].insert(3, ET.fromstring("<attributes><clef><sign>F</sign></clef></attributes>"))
         bar = ET.fromstring(scores.cut(ET.tostring(whole, encoding="unicode"), 4)).find(".//measure")
         self.assertEqual([c.text for c in bar.findall("attributes/clef/sign")], ["G", "F"])
+
+    def test_writes_the_treble_clef_that_a_file_leaves_out(self):
+        text = score(self.BARS).replace("<clef><sign>G</sign></clef>", "")
+        self.assertEqual(ET.fromstring(scores.cut(text, 4)).findtext(".//measure/attributes/clef/sign"), "G")
 
     def test_reads_the_license_of_a_lilypond_file(self):
         for said, license_ in (('license = "CC-BY-SA-4.0"', "CC BY-SA 4.0"), ('copyright = "Public Domain"', "public domain"),

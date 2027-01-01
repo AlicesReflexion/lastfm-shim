@@ -11,12 +11,15 @@ import re
 from typing import Any, Iterator
 import unicodedata
 
-from common import Number, Opening, catalogue, opus, tempos, words
+from common import Number, Opening, catalogue, opus, tempos, without_introduction, words
 
 LICENSE = "CC BY 3.0"
 # RISM's short names of catalogues, and what MusicBrainz writes before the number. "" has opus numbers.
 CATALOGUES = {"KV": "K", "KV 2024": "K", "BWV": "BWV", "BWV-3": "BWV", "D-2": "D", "MWV": "MWV", "RV": "RV", "RV-2": "RV",
-              "BurD": "B", "SeaL": "S", "SearleL 1966": "S", "WN": "WN", "LvBWV": "", "KinB": "", "McCS": "", "McCB": ""}
+              "BurD": "B", "SeaL": "S", "SearleL 1966": "S", "WN": "WN", "ChomTurC": "C", "Hob": "Hob", "Wq": "Wq", "HelB": "H",
+              "HWV": "HWV", "TWV": "TWV", "TVWV": "TWV", "KirS": "K", "ZimP": "Z", "LWV": "LWV", "RCT": "RCT", "J": "J",
+              "FWV": "FWV", "CFF": "CFF", "WAB": "WAB", "TrV": "TrV", "ČW": "ČW", "HolBe-1": "H", "HolBe-2": "H", "HanS": "H", "DouT": "D",
+              **dict.fromkeys(("LvBWV", "KinB", "McCS", "McCB", "MarC", "CarBo", "FeiB", "FogGr", "KochS", "KobC", "BreM"), "")}
 # Autographs first, then what was printed, then copies.
 RANKS = {"Autograph manuscript": 0, "Partial autograph": 1, "Possible autograph manuscript": 1, "Print": 1, "Manuscript copy": 2}
 # Instruments and voices that have the tune when there are several.
@@ -123,6 +126,7 @@ def code(field: dict[str, str]) -> str:
     return f"@clef:{field['g']}\n@keysig:{field.get('n', '')}\n@timesig:{field['o']}\n@data:{field['p']}"
 
 
+_WAITS = re.compile(r"\s*=(?:[2-9]|\d{2})")  # rests of several bars
 _QUOTED = re.compile(r"[\"“„«‟]\s*([^\"“”„«»‟]{4,}?)\s*[\"“”»‟]")
 _SINGERS = re.compile(r"\([^()]*\)")
 
@@ -148,6 +152,8 @@ def _likeness(field: dict[str, str], work: dict[str, Any], same_place: bool, sam
     if theirs and ours and theirs != ours:
         return None
     title, tempo, text = _SINGERS.sub("", work.get("part") or work["name"]), field.get("d", ""), field.get("t", "")
+    if without_introduction(tempo, title):
+        return None
     written = f"{tempo} {text}"
     shared = len((tempos(written) | words(written)) & (tempos(title) | words(title)))
     numbers = len(set(re.findall(r"\d+", written)) & set(re.findall(r"\d+", title)))
@@ -251,6 +257,9 @@ class Rism:
     @staticmethod
     def _voices(mbid: str, source: Source, voices: list[dict[str, str]], fit: int, by_hand: bool = False) -> Iterator[tuple[str, Opening]]:
         in_key = about(voices)["r"]  # that of the whole opening, by which it was found
+        if not by_hand:  # a singer may come in after an introduction, but an instrument that waits doesn't have the opening
+            waiting = [v for v in voices if _WAITS.match(v.get("p", ""))]
+            voices = [v for v in voices if v not in waiting] + [v for v in waiting if v.get("t")]
         for voice in voices:
             if not by_hand and voice.get("r") and voice["r"] != in_key:
                 continue

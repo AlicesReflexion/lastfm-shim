@@ -11,21 +11,26 @@ use, and all but CC0 asks for its source to be named. The file says where each o
 
 | Source | License | What for |
 | --- | --- | --- |
-| [RISM](https://rism.info), the catalogue of musical sources | CC BY 3.0 | One voice, found by catalogue number. Nearly everything by Bach, Mozart, Vivaldi, much by Schubert and others until about 1850. |
+| [RISM](https://rism.info), the catalogue of musical sources | CC BY 3.0 | One voice, found by catalogue number. Nearly everything by Bach, Mozart, Vivaldi, much by Haydn, Schubert and others until about 1850. |
 | [OpenScore](https://openscore.cc) Lieder and String Quartets | CC0 1.0 | Whole scores |
+| [Hauptstimme](https://github.com/MarkGotham/Hauptstimme) (OpenScore Orchestra) | CC0 1.0, the choice of the melody CC BY-SA | The melody of orchestral works, put together from the instruments that have it |
 | [DCML](https://github.com/DCMLab) corpora | CC BY-NC-SA 4.0 | Whole scores, mostly for piano |
 | [ASAP](https://github.com/fosfrancesco/asap-dataset) | CC BY-NC-SA 4.0 | Whole scores for piano |
 | [PDMX](https://zenodo.org/records/15571083), only `subset:no_license_conflict` | CC0 or public domain | Scores from musescore.com |
 | [Mutopia](https://www.mutopiaproject.org) | in each file | LilyPond files |
 | Wikipedia, `<score>` in a fixed version of an article | CC BY-SA 4.0 | Themes that the article says are the opening |
 
-`tools/incipits/scores.tsv` lists which file has which work, and from which bar. Each line was checked:
-catalogue number, title, key and instruments. A line there counts more than RISM, because it has both hands or
+`tools/incipits/scores.tsv` lists which file has which work, and from which bar. Lines were checked by hand for
+catalogue number, title, key and instruments, or found by rules that are as strict: scores from PDMX that have
+the work's catalogue number, and for the keyboard also its key signature, or for voices a word of its title.
+Where such a work had an opening from another source, 255 of 266 began alike. The others were mostly another
+edition, or began with another voice. A line there counts more than RISM, because it has both hands or
 all voices. Works by composers who died less than 70 years ago are left out.
 
 RISM's openings are matched by a program: same composer, same catalogue number, same key and a key signature
 that goes with it. For movements the title must fit too, for arias and recitatives the first words. Each opening
-of a source goes to one movement, and to none if several fit equally well. Arrangements are left out. If sources
+of a source goes to one movement, and to none if several fit equally well. Arrangements are left out, and so are
+instruments that begin with rests of several bars, and the fast part of a movement with a slow introduction. If sources
 disagree, the opening that most of them have is used. If equally many have each, one of them is used only if the
 difference is a few notes or the voice (the singer in one, the piano in the other), otherwise none. Where the
 program is wrong, `scores.tsv` has a line with `rism`, the number of the source and the movement in it, or with

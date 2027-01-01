@@ -24,6 +24,10 @@ Number = tuple[str, str, str]
 _OPUS = re.compile(r"(?:op(?:us)?\.?|oeuvre)?\s*(\d+[a-z]?)(?:\s*(?:[/,.:]|n[ro°]?\.?)\s*(?:n[ro°]\.?\s*)?(\d+))?", re.IGNORECASE)
 _WOO = re.compile(r"WoO\.?\s*(\d+)(?:\s*(?:[/,.]|no\.)\s*(\d+))?", re.IGNORECASE)
 _OTHER = re.compile(r"(K|BWV|D|MWV|RV|B|S|WN|TH|BB|M|L)\.?\s*((?:Anh\.?\s*)?[A-Z]{0,2}\s*\d+(?:\s?[a-z])?)(?:/(\d+))?")
+# Catalogues with groups ("Hob. III:79", "TWV 55:G10"), letters or other signs before the last number ("Wq. 62 no. 1", "Wq 118,2").
+_MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J", "FWV", "CFF", "WAB", "TrV", "ČW", "C")
+_IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
+_CODE = re.compile(rf"({'|'.join(sorted(_MORE, key=len, reverse=True))}|BWV|MWV|RV|WN|TH|BB|[KDBSML])(?![A-Za-z])\.?\s*(.+)")
 
 
 def opus(text: str) -> Number | None:
@@ -38,6 +42,14 @@ def opus(text: str) -> Number | None:
 
 def catalogue(code: str, text: str) -> Number | None:
     """The number in one of the catalogues, where MusicBrainz has the same code before it."""
+    if code in _MORE:
+        text = re.sub(r"\s+", "", re.sub(r"(?<=\w)\s*(?:,|\bno\.)\s*(?=\d)", "/", text or ""))
+        if code in ("ZT", "ZD", "ZN"):  # the appendices of Purcell's
+            code, text = "Z", code[1] + text
+        if code == "H" and re.fullmatch(r"\d+\.\d+", text):  # C. P. E. Bach's "H. 542.5" is between 542 and 543
+            return code, text, ""
+        m = _IN_MORE.fullmatch(re.sub(r"(?<=\d)\.(?=\d)", "/", text))
+        return (code, m[1], m[2] or "") if m else None
     m = _OTHER.fullmatch(f"{code} {(text or '').strip()}")
     return (code, re.sub(r"(?<=\d)\s+", "", re.sub(r"\s+", " ", m[2])), m[3] or "") if m else None
 
@@ -51,8 +63,8 @@ def work_numbers(work: dict[str, Any]) -> set[Number]:
             text = re.sub(r"(?<=\d)([a-z]?)/\d{1,2}(?![\da-z])", r"\1", text)
         for one in (text or "").split("/") if code == "K." else [text or ""]:
             one = one if one.startswith(code) else f"{code} {one}"
-            m = _OTHER.fullmatch(one.strip())
-            if number := catalogue(m[1], one.strip()[len(m[1]):].lstrip(". ")) if m else opus(one):
+            m = _CODE.fullmatch(one.strip())
+            if number := catalogue(m[1], m[2]) if m else opus(one):
                 out.add(number)
     return out
 
@@ -67,6 +79,16 @@ _TEMPO = re.compile(
 def tempos(text: str) -> set[str]:
     """The words of a movement's title that say which one it is, whatever the spelling."""
     return {m.lower() for m in _TEMPO.findall(text or "")}
+
+
+_SLOW = ("adagi", "lent", "larg", "grave", "andant", "maest", "langs")
+_FAST = ("alleg", "prest", "vivac", "schne", "lebha")
+
+
+def without_introduction(written: str, title: str) -> bool:
+    """Whether a source has only the fast part of "Adagio - Allegro"."""
+    ours, theirs = ([m.lower() for m in _TEMPO.findall(text)] for text in (title, written))
+    return bool(ours and theirs) and ours[0] in _SLOW and theirs[0] in _FAST and any(t in _FAST for t in ours)
 
 
 def words(text: str) -> set[str]:
