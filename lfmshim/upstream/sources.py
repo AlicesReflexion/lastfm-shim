@@ -31,7 +31,7 @@ _QID_RE = re.compile(r"^Q[1-9][0-9]*$")
 _DISAMBIGUATOR_RE = re.compile(r"\s*\([^)]*\)$")
 
 # Wikidata properties holding MusicBrainz IDs, by MB entity kind.
-_MBID_PROPERTIES = {"artist": "P434", "release-group": "P436"}
+_MBID_PROPERTIES = {"artist": "P434", "release-group": "P436", "work": "P435"}
 # Sitelink badges "sitelink to redirect" and "intentional sitelink to redirect":
 # an album item's page that redirects to its artist's article, typically.
 _REDIRECT_BADGES = frozenset({"Q70893996", "Q70894304"})
@@ -62,7 +62,7 @@ class Wikipedia:
         self.wp_base = (wikipedia_url or f"https://{lang}.wikipedia.org").rstrip("/")
         self.wd_base = wikidata_url.rstrip("/")
 
-    def _sitelinks(self, qids: list[str]) -> dict[str, tuple[str, str]]:
+    def _sitelinks(self, qids: list[str], optional: bool = True) -> dict[str, tuple[str, str]]:
         """{requested QID: (page title, item's QID)} for the QIDs with an article on this wiki.
 
         The item's QID differs from the requested one when Wikidata merged it.
@@ -72,7 +72,7 @@ class Wikipedia:
         # full Special:EntityData dump can be megabytes for famous artists.
         data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
                                   {"action": "wbgetentities", "ids": "|".join(qids), "props": "sitelinks",
-                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=True)
+                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=optional)
         entities = (data or {}).get("entities") or {}
         out = {}
         for key, ent in entities.items():
@@ -87,23 +87,23 @@ class Wikipedia:
             out = {qids[0]: next(iter(out.values()))}
         return out
 
-    def _qids_by_mbid(self, prop: str, mbid: str) -> list[str]:
+    def _qids_by_mbid(self, prop: str, mbid: str, optional: bool = True) -> list[str]:
         """Wikidata items whose MusicBrainz ID property names this MBID, best match first."""
         data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
                                   {"action": "query", "list": "search", "srsearch": f"haswbstatement:{prop}={mbid}",
-                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=True)
+                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=optional)
         hits = ((data or {}).get("query") or {}).get("search") or []
         return [h["title"] for h in hits if isinstance(h, dict) and _QID_RE.match(str(h.get("title") or ""))]
 
-    def _unlinked_page(self, entity: dict[str, Any], kind: str) -> tuple[str, str] | None:
+    def _unlinked_page(self, entity: dict[str, Any], kind: str, optional: bool = True) -> tuple[str, str] | None:
         """(page title, QID) found from Wikidata's side when MusicBrainz has no Wikidata link."""
         prop, mbid = _MBID_PROPERTIES.get(kind), entity.get("id")
         if not prop or not mbid:
             return None
-        qids = self._qids_by_mbid(prop, mbid)
+        qids = self._qids_by_mbid(prop, mbid, optional)
         if not qids:
             return None
-        links = self._sitelinks(qids)
+        links = self._sitelinks(qids, optional)
         pages = [links[q] for q in qids if q in links]
         if len(qids) == 1:
             return pages[0] if pages else None
@@ -112,7 +112,7 @@ class Wikipedia:
         # like the entity, else nothing rather than a guess.
         return next((page for page in pages if _named_like(page[0], entity)), None)
 
-    def _page_for(self, entity: dict[str, Any] | None, kind: str) -> tuple[str, str] | None:
+    def _page_for(self, entity: dict[str, Any] | None, kind: str, optional: bool = True) -> tuple[str, str] | None:
         """(page title, QID or "" when MusicBrainz links the page itself)."""
         host = urlsplit(self.wp_base).hostname
         for url in _rels(entity, "wikipedia"):
@@ -124,13 +124,13 @@ class Wikipedia:
             qid = url.rstrip("/").rsplit("/", 1)[-1]
             if not _QID_RE.match(qid):
                 continue
-            page = self._sitelinks([qid]).get(qid)
+            page = self._sitelinks([qid], optional).get(qid)
             if page:
                 return page
         # A linked Wikidata item is the item that would carry the MBID, so a
         # reverse search is only worth it when MusicBrainz links none.
         if not wikidata_rels and entity and kind:
-            return self._unlinked_page(entity, kind)
+            return self._unlinked_page(entity, kind, optional)
         return None
 
     @staticmethod
@@ -157,20 +157,23 @@ class Wikipedia:
         artists += [{"name": (c.get("artist") or {}).get("name")} for c in credits if isinstance(c, dict)]
         return _named_like(landed, entity) and not any(_named_like(landed, a) for a in artists)
 
-    def summary(self, entity: dict[str, Any] | None, kind: str = "") -> dict[str, Any] | None:
+    def summary(self, entity: dict[str, Any] | None, kind: str = "", optional: bool = True) -> dict[str, Any] | None:
         """Returns {"title", "extract", "url", "timestamp"} or None.
 
-        ``kind`` ("artist" or "release-group") also allows finding a page that
-        MusicBrainz does not link, through the MBID stored on Wikidata.
+        ``kind`` ("artist", "release-group" or "work") also allows finding a page
+        that MusicBrainz does not link, through the MBID stored on Wikidata.
+        With ``optional=False`` a failed lookup raises instead of passing for no page.
         """
         try:
-            page = self._page_for(entity, kind)
+            page = self._page_for(entity, kind, optional)
             if not page:
                 return None
             title, qid = page
             data = self.http.get_json("wikipedia", f"{self.wp_base}/api/rest_v1/page/summary/"
-                                      + quote(title.replace(" ", "_"), safe=""), optional=True)
+                                      + quote(title.replace(" ", "_"), safe=""), optional=optional)
         except UpstreamError as exc:
+            if not optional:
+                raise
             log.info("wikipedia lookup failed: %s", exc)
             return None
         if not data or data.get("type") == "disambiguation" or not data.get("extract"):

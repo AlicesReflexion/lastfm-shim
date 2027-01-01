@@ -66,6 +66,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `chart.getTopArtists` | approximate | ListenBrainz sitewide stats (`upstream.chart_range`, default `week`). `listeners` is 0. |
 | `chart.getTopTags` | stub | No global tag ranking upstream; lists tags used locally. |
 | `chart.getTopTracks` | approximate | ListenBrainz sitewide recordings. `listeners` is 0. |
+| `album.getPerformers` | extension | Who plays on each recording of a release, with instrument or voice, and when it was recorded, from MusicBrainz. See [Classical music](#classical-music). |
 | `composer.getWorks` | extension | Everything a classical composer wrote, as collections, pieces and movements, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `geo.getTopArtists` | approximate | No per-country data upstream: returns the global chart. `country` is still required. |
 | `geo.getTopTracks` | approximate | Same as above. |
@@ -305,6 +306,78 @@ year are last. The parts of a work can go on on the next page.
 
 MusicBrainz has one kind of work and one kind of part, so `kind` is worked out from the links, types,
 catalogue numbers and titles together. Where MusicBrainz is inconsistent, so is the answer.
+
+### `work.getInfo`
+
+One work by its `mbid`, for works that the composer's catalogue does not have: new ones, arrangements
+by others, works without a composer. The answer is like that of `composer.getWorks`, at once and
+without values from Wikidata. `work` starts with the outermost thing the work is part of, and ends with
+the work itself:
+
+```json
+"works": {
+  "composer": {"mbid": "09ff1fe8-…", "name": "Fryderyk Chopin"},
+  "work": [
+    {"mbid": "7f3f7fdf-…", "name": "Sonata for Piano no. 2 in B‐flat minor, op. 35 “Funeral March”", "kind": "piece", …},
+    {"mbid": "4c44b1e9-…", "name": "Sonata for Piano no. 2 …: III. Marche funèbre. Lento", "kind": "movement",
+     "parent": "7f3f7fdf-…", "position": "3", "numeral": "III", "part": "Marche funèbre. Lento", …}
+  ],
+  "@attr": {"mbid": "4c44b1e9-…", "status": "ok"}
+}
+```
+
+This and the following methods take up to a few seconds the first time. `status` is `ok`, `unknown`
+(MusicBrainz has nothing with this MBID) or `failed`, with the seconds to wait in `retryafter`.
+`@attr.mbid` is the one MusicBrainz has now, which is another one if it merged two entries.
+
+### `work.getDescription`
+
+The introduction of the Wikipedia article on a work, by its `mbid`. If a work has none, it is that of the
+nearest work it is part of: for a movement its piece, for a nocturne of op. 9 the article on op. 9.
+`work` says which one it is about.
+
+```json
+"description": {
+  "text": "The Nocturnes, Op. 9 are a set of three nocturnes for solo piano written by Frédéric Chopin …",
+  "title": "Nocturnes, Op. 9 (Chopin)", "url": "https://en.wikipedia.org/wiki/Nocturnes%2C_Op._9_(Chopin)",
+  "source": "wikipedia", "license": "CC BY-SA 4.0",
+  "work": {"mbid": "660d0d25-…", "name": "Nocturnes, op. 9"},
+  "@attr": {"mbid": "1e14127f-…", "status": "ok"}
+}
+```
+
+If there is no article, `status` is `ok` and `text` is missing. The language is `upstream.wikipedia_lang`.
+
+### `album.getPerformers`
+
+Who plays on every recording of a release, by release `mbid`, with one request to MusicBrainz.
+
+```json
+"performers": {
+  "recording": [
+    {"mbid": "…", "name": "Requiem in D minor, K. 626: III. Sequenz: Tuba mirum",
+     "performer": [
+       {"mbid": "…", "name": "José van Dam", "sortname": "van Dam, José", "role": "voice", "plays": ["bass"]},
+       {"mbid": "…", "name": "Wiener Singverein", "sortname": "Wiener Singverein", "role": "choir"},
+       {"mbid": "…", "name": "Berliner Philharmoniker", "sortname": "Berliner Philharmoniker", "role": "orchestra"},
+       {"mbid": "…", "name": "Herbert von Karajan", "sortname": "Karajan, Herbert von", "role": "conductor"}],
+     "composer": [{"mbid": "b972f589-…", "name": "Wolfgang Amadeus Mozart", "sortname": "Mozart, Wolfgang Amadeus"}],
+     "work": [{"mbid": "…", "name": "Requiem in D minor, K. 626: III. Sequenz: Tuba mirum"}],
+     "begin": "1975-09-27", "end": "1975-09-28", "place": "Berliner Philharmonie", "source": "relations"}
+  ],
+  "@attr": {"mbid": "ba82a302-…", "status": "ok"}
+}
+```
+
+- `role` is `voice`, `instrument`, `choir`, `chorusmaster`, `ensemble`, `orchestra`, `concertmaster`,
+  `conductor`, or `performer` if no more is known. They come in this order, soloists first. Someone who
+  conducts from the harpsichord is listed twice.
+- `plays` has the instruments or the voice: "violin II", "transverse flute", "soprano". `solo` is 1 if
+  MusicBrainz says so. `credited` is the name on the release, if it is another one.
+- `begin`, `end` and `place` are those of the recording sessions. They are missing if nobody entered them;
+  the year of the release says little, as it is often a reissue.
+- `source` is `relations` (entered for this recording), `release` (for the whole release), or `credit`:
+  nothing but the artist credit of the track, without the composer. Producers and engineers are left out.
 
 ## Session compatibility for existing clients
 

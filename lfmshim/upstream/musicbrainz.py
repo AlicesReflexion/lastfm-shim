@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from ..errors import UpstreamError
+from ..performers import performances
 
 MBID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -108,6 +109,13 @@ def composition(work: dict[str, Any]) -> dict[str, Any]:
             out.setdefault("origins", []).append({"type": kind, "id": rel["work"]["id"],
                                                   "title": rel["work"].get("title") or ""})
     return out
+
+
+def _single_composition(body: bytes) -> dict[str, Any]:
+    work = json.loads(body)
+    pages = [{"type": r["type"], "url": {"resource": r["url"]["resource"]}} for r in work.get("relations") or []
+             if r.get("target-type") == "url" and r.get("type") in ("wikidata", "wikipedia") and not r.get("ended")]
+    return {**composition(work), **({"relations": pages} if pages else {})}
 
 
 def _about(work: dict[str, Any]) -> dict[str, Any]:
@@ -250,3 +258,12 @@ class MusicBrainz:
         if page is None:  # no works is a list without works, not an empty answer
             raise UpstreamError("musicbrainz", "empty answer")
         return page
+
+    def release_performers(self, mbid: str) -> dict[str, dict[str, Any]] | None:
+        """Who plays on every recording of a release, by recording MBID (one request)."""
+        return self._get(f"release/{mbid}", {"inc": "recordings+artist-credits+recording-level-rels+work-level-rels+"
+                                                    "artist-rels+work-rels+place-rels"}, parse=performances, retries=1)
+
+    def composition(self, mbid: str) -> dict[str, Any] | None:
+        """One work like those of ``works_page``, with its Wikipedia and Wikidata links as ``relations``."""
+        return self._get(f"work/{mbid}", {"inc": self._WORK_RELS + "+url-rels"}, parse=_single_composition, retries=1)

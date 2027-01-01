@@ -28,6 +28,7 @@ class App:
     def _init_services(self) -> None:
         from . import api  # noqa: F401  (registers methods)
         from .catalogues import Catalogues
+        from .compositions import Compositions
         from .metadata import Resolver
         from .relations import Relations
         from .tags import TagSources
@@ -54,6 +55,7 @@ class App:
         self.resolver = Resolver(self)
         self.relations = Relations(self)
         self.catalogues = Catalogues(self)
+        self.compositions = Compositions(self)
         from .sync import Sync
         from .webauth import WebAuth
 

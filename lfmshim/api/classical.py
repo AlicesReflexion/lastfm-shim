@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from ..catalogues import OK, UNKNOWN
-from ..errors import INVALID_PARAMS, LastFmError
+from typing import Any, Callable
+
+from ..catalogues import FAILED, OK, RETRY_AFTER, UNKNOWN
+from ..errors import INVALID_PARAMS, LastFmError, UpstreamError
 from ..upstream.musicbrainz import is_mbid
 from .registry import Request, method
 
@@ -13,6 +15,17 @@ def _mbid(req: Request) -> str:
     if not is_mbid(mbid):
         raise LastFmError(INVALID_PARAMS, "Invalid parameters - mbid must be a MusicBrainz ID")
     return mbid
+
+
+def _look_up(req: Request, lookup: Callable[[str], Any]) -> tuple[Any, dict[str, Any]]:
+    """(what was found, the "@attr" that says how it went), without holding up requests someone waits for."""
+    mbid = _mbid(req)
+    try:
+        with req.app.http.background():
+            found = lookup(mbid)
+    except UpstreamError as exc:
+        return None, {"mbid": mbid, "status": FAILED, "retryafter": max(1, int(exc.retry_after or RETRY_AFTER))}
+    return found, {"mbid": mbid, "status": UNKNOWN if found is None else OK}
 
 
 @method("composer.getWorks", support="extension",
@@ -31,4 +44,52 @@ def composer_get_works(req: Request):
         "@attr": {"mbid": mbid, "status": OK, "page": page, "perPage": catalogues.PER_PAGE,
                   "totalPages": found["pages"], "total": found["total"], "updated": found["updated"],
                   **({"incomplete": found["incomplete"]} if "incomplete" in found else {})},
+    }}
+
+
+@method("album.getPerformers", support="extension",
+        notes="not a Last.fm method: who plays on each recording of a release, from MusicBrainz")
+def album_get_performers(req: Request):
+    found, attr = _look_up(req, req.app.mb.release_performers)
+    return {"performers": {
+        "recording": [{
+            "mbid": mbid, "name": r.get("name") or "",
+            "performer": [_person(p, role=p["role"], plays=p.get("plays"), solo=p.get("solo"))
+                          for p in r.get("performers") or []],
+            "composer": [_person(c) for c in r.get("composers") or []],
+            "work": [{"mbid": w["id"], "name": w["name"]} for w in r.get("works") or []],
+            **{k: r[k] for k in ("begin", "end", "place", "source") if r.get(k)},
+        } for mbid, r in (found or {}).items()],
+        "@attr": attr,
+    }}
+
+
+def _person(artist: dict[str, Any], **more: Any) -> dict[str, Any]:
+    return {"mbid": artist["id"], "name": artist["name"], "sortname": artist["sort"],
+            **{k: v for k, v in {"credited": artist.get("credited"), **more}.items() if v}}
+
+
+@method("work.getInfo", support="extension",
+        notes="not a Last.fm method: a composition and what it is part of, from MusicBrainz")
+def work_get_info(req: Request):
+    found, attr = _look_up(req, req.app.compositions.info)
+    if not found:
+        return {"works": {"work": [], "@attr": attr}}
+    return {"works": {
+        "composer": {"mbid": found["composer"]["id"], "name": found["composer"]["name"]},
+        "work": [{k: v for k, v in work.items() if v} for work in found["works"]],
+        "@attr": {**attr, "mbid": found["id"]},
+    }}
+
+
+@method("work.getDescription", support="extension",
+        notes="not a Last.fm method: the first paragraph on a composition in Wikipedia")
+def work_get_description(req: Request):
+    found, attr = _look_up(req, req.app.compositions.description)
+    if not found or "extract" not in found:
+        return {"description": {"@attr": attr}}
+    return {"description": {
+        "text": found["extract"], "title": found["title"], "url": found["url"], "source": "wikipedia",
+        "license": "CC BY-SA 4.0", "work": {"mbid": found["of"], "name": found["name"]},
+        "@attr": {**attr, "mbid": found["id"]},
     }}
