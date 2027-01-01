@@ -158,6 +158,15 @@ class DescriptionTests(Case):
         self.t.add(WD, lambda *_: (200, answers.pop(0)))
         self.assertEqual([self.ask("work.getDescription", 1)["@attr"]["status"] for _ in "ab"], ["failed", "ok"])
 
+    def test_a_busy_wikidata_does_not_hold_up_others(self):
+        self.work(1, "Étude")
+        asked = []
+        self.t.add(WD, lambda *_: (asked.append(1), (429, {}, {"Retry-After": "30"}))[1])
+        self.assertEqual(self.ask("work.getDescription", 1)["@attr"]["status"], "failed")
+        start = self.app.clock()
+        self.assertIsNone(self.app.wiki.summary({"id": mbid(2)}, "artist"))
+        self.assertEqual((len(asked), self.app.clock() - start < 1), (2, True))
+
     def test_a_failure_is_not_taken_for_no_article(self):
         self.work(1, "Étude")
         self.t.add_json(WD, {}, status=503)

@@ -575,7 +575,7 @@ class HttpClient:
     # Bandcamp: album pages, no API; one page a second is plenty for descriptions.
     DEFAULT_RATES = {"musicbrainz": 1.0, "theaudiodb": 0.5, "listenbrainz": 2.0, "labs": 1.0,
                      "coverart": 5.0, "wikipedia": 5.0, "wikidata": 5.0, "discogs": 24 / 60, "bandcamp": 1.0,
-                     "genius": 1.0, "wikidata-bulk": 1.0}
+                     "genius": 1.0, "wikidata-bulk": 1.0, "wikipedia-bulk": 1.0}
     DEFAULT_BURSTS = {"musicbrainz": 1, "theaudiodb": 3, "listenbrainz": 5, "labs": 2,
                       "coverart": 5, "wikipedia": 5, "wikidata": 5, "discogs": 4, "bandcamp": 2}
     DEFAULT_WINDOWS: dict[str, tuple[int, float]] = {"theaudiodb": (29, 60.0), "discogs": (24, 60.0)}

@@ -63,6 +63,10 @@ class Wikipedia:
         self.wp_base = (wikipedia_url or f"https://{lang}.wikipedia.org").rstrip("/")
         self.wd_base = wikidata_url.rstrip("/")
 
+    def _get(self, service: str, url: str, params: dict[str, Any] | None = None, *, optional: bool, parse: Any = None) -> Any:
+        """What must not fail silently is for lists of works, which mustn't hold up the lookups someone waits for."""
+        return self.http.get_json(service if optional else f"{service}-bulk", url, params, optional=optional, retries=0, parse=parse)
+
     def _sitelinks(self, qids: list[str], optional: bool = True) -> dict[str, tuple[str, str]]:
         """{requested QID: (page title, item's QID)} for the QIDs with an article on this wiki.
 
@@ -71,9 +75,9 @@ class Wikipedia:
         """
         # wbgetentities with a sitelink filter is a few hundred bytes; the
         # full Special:EntityData dump can be megabytes for famous artists.
-        data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
-                                  {"action": "wbgetentities", "ids": "|".join(qids), "props": "sitelinks",
-                                   "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=optional, parse=decode)
+        data = self._get("wikidata", f"{self.wd_base}/w/api.php",
+                         {"action": "wbgetentities", "ids": "|".join(qids), "props": "sitelinks",
+                          "sitefilter": f"{self.lang}wiki", "format": "json"}, optional=optional, parse=decode)
         entities = (data or {}).get("entities") or {}
         out = {}
         for key, ent in entities.items():
@@ -90,9 +94,9 @@ class Wikipedia:
 
     def _qids_by_mbid(self, prop: str, mbid: str, optional: bool = True) -> list[str]:
         """Wikidata items whose MusicBrainz ID property names this MBID, best match first."""
-        data = self.http.get_json("wikidata", f"{self.wd_base}/w/api.php",
-                                  {"action": "query", "list": "search", "srsearch": f"haswbstatement:{prop}={mbid}",
-                                   "srlimit": 3, "srprop": "", "format": "json"}, optional=optional, parse=decode)
+        data = self._get("wikidata", f"{self.wd_base}/w/api.php",
+                         {"action": "query", "list": "search", "srsearch": f"haswbstatement:{prop}={mbid}",
+                          "srlimit": 3, "srprop": "", "format": "json"}, optional=optional, parse=decode)
         hits = ((data or {}).get("query") or {}).get("search") or []
         return [h["title"] for h in hits if isinstance(h, dict) and _QID_RE.match(str(h.get("title") or ""))]
 
@@ -170,8 +174,8 @@ class Wikipedia:
             if not page:
                 return None
             title, qid = page
-            data = self.http.get_json("wikipedia", f"{self.wp_base}/api/rest_v1/page/summary/"
-                                      + quote(title.replace(" ", "_"), safe=""), optional=optional)
+            data = self._get("wikipedia", f"{self.wp_base}/api/rest_v1/page/summary/"
+                             + quote(title.replace(" ", "_"), safe=""), optional=optional)
         except UpstreamError as exc:
             if not optional:
                 raise
