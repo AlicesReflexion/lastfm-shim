@@ -222,7 +222,7 @@ class Rism:
                 shared, _, same_place = likeness[place, mbid]
                 movement, before = by_id[mbid], by_id.get(pairs.get(place - 1, ""))
                 # As many as we have are the same ones, but not if "Allegro vivace" comes after our "Andante - Allegro vivace" and before "Allegretto".
-                settled = same_place and same_count and likeness.get((place, pairs.get(place - 1, "")), (0,))[0] <= shared
+                settled = shared and same_place and same_count and likeness.get((place, pairs.get(place - 1, "")), (0,))[0] <= shared
                 if before and not settled and without_introduction(about(places[place])["d"], before.get("part") or before["name"]):
                     continue  # this source has Adagio and Allegro of one movement as two
                 movement_key = movement.get("key")

@@ -213,6 +213,8 @@ class RismTest(unittest.TestCase):
         for tempo, notes in (("Allegro ma non troppo", {"'A"}), ("Allegro vivace", {"'A", "'C"})):  # as many as we have, but not the same ones
             both = source("7", ("1", "1", "Adagio cantabile", "g", "'A"), ("1", "2", tempo, "g", "'C"))
             self.assertEqual({found for _, found in self.found(two, both)}, notes)
+        two[1] |= {"name": "Arioso", "part": "Arioso"}
+        self.assertEqual({found for _, found in self.found(two, both)}, {"'A"})
         alone = {"mbid": "p", "name": "Partita, BWV 7/2: Adagio - Allegro", "key": "G minor"}
         group = source("7", ("1", "1", "", "g", "'A"), ("1", "2", "Allegro", "g", "'C"))
         self.assertEqual(self.found([], group, piece=alone, numbers={("BWV", "7", "2")}), [])
