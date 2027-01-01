@@ -82,7 +82,8 @@ class NumberTest(unittest.TestCase):
                 ("R. 1.78/06", ("RobP", "1.78/06"), ("R", "1.78", "6")), ("W. C36a", ("WarB", "C36a"), ("W", "C36a", "")),
                 ("WKO 19", ("KnaA", "19"), ("WKO", "19", "")), ("Ch. 174", ("C", "174"), ("Ch", "174", "")),
                 ("Wq 30", ("WotG", "1A.30/77"), ("Wq", "30", "")), ("H-U 157", ("HelH", "157"), ("H-U", "157", "")),
-                ("BV 294a", ("KinBu", "294a"), ("BV", "294a", "")), ("op. 9 no. 3", ("SteRe", "9/3"), ("op", "9", "3"))):
+                ("BV 294a", ("KinBu", "294a"), ("BV", "294a", "")),
+                ("MWV F 20", ("MWV", "F 20"), ("MWV", "F 20", "")), ("W. H12", ("WarB", "H 12"), ("W", "H12", "")), ("SC 74", ("SchPu", "no. 74"), ("SC", "74", "")), ("op. 9 no. 3", ("SteRe", "9/3"), ("op", "9", "3"))):
             self.assertEqual(work_numbers({"catalogue": written}), {number}, written)
             self.assertEqual(rism.Source({"id": "1", "690": [dict(zip("an", listed))]}).numbers, {number}, listed)
 

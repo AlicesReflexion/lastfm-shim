@@ -401,6 +401,7 @@ pdmx	Qmf6YsqaFEok1WZYZv3X1QbdniGHcttres9yUeRLy1qxdA 5881010	1			d8b2ddaa-2f49-3d
 pdmx	Qmf6YsqaFEok1WZYZv3X1QbdniGHcttres9yUeRLy1qxdA 5881010	43			4d1f112c-1826-3872-a97e-447b47f665cd	Le Fils des étoiles: Préludes - II. L’Initiation (avec calme)
 rism	452004326	1			5be083cf-a9e1-4680-a35e-d8cc148483d0	Invention in G minor, op. 10 no. 4: I. Largo
 rism	452004326	1			76f3bbe1-019c-46a3-ae62-ba9a20dc20c1	Invention in G minor, op. 10 no. 4
+rism	854003657	2			a08c55d2-b0ce-4395-97f9-16eea27f33d9	Trio Sonata in A major, HWV 396: IV. Allegro
 dcml/beethoven_piano_sonatas	MS3/01-1.mscx	1			d99b54dc-9a4c-4b34-ba9c-1223d7e0b1c5	Sonata for Piano no. 1 in F minor, op. 2 no. 1
 dcml/beethoven_piano_sonatas	MS3/01-1.mscx	1			a78520e0-0211-3b5a-a65d-2dbc22714fff	Sonata for Piano no. 1 in F minor, op. 2 no. 1: I. Allegro
 dcml/beethoven_piano_sonatas	MS3/01-2.mscx	1			bea1b893-2732-33ad-bc47-84eac5c58f00	Sonata for Piano no. 1 in F minor, op. 2 no. 1: II. Adagio
@@ -3020,7 +3021,6 @@ pdmx	QmYabfdUM8Lsp5UYzUaznfApPGC7uA2vShMR6xTFXtMGJ2 5641947	1			236d0d86-2e8d-31
 pdmx	QmcnhDBRLzkicxEzGSYYpeg4wpDiWWDzkosP1z6KaBiDk9 5748787 pd	1			993c768a-45f7-47a9-94f6-c533d5c79ccc	Salve Regina in B-flat major, D. 386
 pdmx	QmSMm5WyHYsFSTENomSkpyrjCAtkqhSuuzbzv3e8s7jzwa 5770707 pd	1			c53125c1-e4ad-4e0a-94ca-1d43068d73ca	Sehnsucht, D. 656
 pdmx	Qmf5D3f34C7Lj8mvguAp8c2CNeW7jNBrt3rLbE2Fsy3oUN 3201791	1			b4dac391-be7d-466a-9967-feca790d20a5	Fugue in A minor, B. 144 (KK IVc no. 2)
-pdmx	QmUnKz5z8g7DMZZT9uf1U64B3PomN5qJ1DbrboqxXPjAm8 5783339 pd	1			38025091-ecfa-4015-b062-4a86b0f07364	Cantique de Jean Racine, op. 11
 pdmx	Qmbz6kVmDr7nhoAQZ7MwvLxpA2q7nYudHVyZ9djKFPwFSW 5743758 pd	1			3568ce42-9fdd-4cf1-98f3-5fb95e1cf178	Ecce fidelis servus, op. 54
 pdmx	QmeFKCLdnoaJoCSqk2x9fMLYpCa9THG5Q8rSjTU362A6w4 5994603	1			1454140e-b57b-3e32-b021-4630cf8cf4f3	Nocturne no. 6 en Ré bémol majeur, op. 63
 pdmx	QmSbKbuio5DRFGnSeCjm86HLe1Redf5bTKedBVFEusf3QU 5785675 pd	1			8acfbbf0-5dbf-3138-bddd-5dfdd15bb41b	Pavane, op. 50
@@ -3193,7 +3193,6 @@ pdmx	QmeNNGiF8sBixLyJP7HJnuatEpRwykJ3cC1TpEnxtqJySs 5760866 pd	1			cfcc3589-ddbe
 pdmx	Qmb5NuVgSQPhVrei5UwHRAY8DQPHTuWETkqoN9WDyooPyi 6098445	1			014264c9-3430-4b6d-bd57-2bb07ffae37a	Suite española no. 1, op. 47: V. Asturias (Leyenda)
 pdmx	QmWc2dbQg5M9bfSGYxvgUPz75UpbxgM58LGjVL3GDUA2ff 5139000 pd	1			6af2b00e-ac22-3093-bf4e-f4275c91905a	9 kleine Präludien: Präludium A-Moll, BWV 931
 pdmx	QmSyo5fp53iiJfgLrssdgR7U671H5abR8AawaQxGCQTj6w 5721727	1			13f0b8bc-02cf-414d-bd53-15bcd8a11b1d	Die Lieder aus dem Notenbuch der Anna Magdalena Bach: VI , Gedenke doch mein Geist, BWV 509
-pdmx	QmauHtmCjb7S63xjhrcGYYxTdbuj2LbW2CgHui8v7mjniE 5855291	1			39cfd535-d746-3a16-b364-d0d1f3c87984	Durch Adams Fall ist ganz verderbt, BWV 705
 pdmx	QmSCiwAKoRY8r6EsmBqzJhvdyYTP5EqQnN3gdNAMfELbzw 29850	1			d3adba23-2850-4d73-983d-ac1a9da61378	Menuet 2 in G, BWV 842
 pdmx	QmVc1Nv2oPBZYf3ob4RvPMCTgWFzxhSgqLSJMvRgZ5HYZ1 5118733	1			9f184323-25c4-3163-855f-464d3faf4c8b	Pedal-Exercitium, BWV 598
 pdmx	QmeDoXZNneuM5tn1Qvv8oVYRWWStjZ2tuodvctXRsBppN8 4526	1			d53cc638-6f32-3356-a5e2-7923f2529716	Prelude in C minor, BWV 999

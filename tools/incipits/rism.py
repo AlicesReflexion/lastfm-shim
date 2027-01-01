@@ -98,7 +98,8 @@ class Source:
         self.numbers: set[Number] = set()
         for field in record.get("690") or []:
             code = CATALOGUES.get(field.get("a", ""))
-            text = re.sub(r"^(?:Z|H|F|no\.) ?(?=\d)", "", field.get("n", ""))  # the catalogue's letter once more
+            # The catalogue's letter once more, "Z 55" for ZWV 55, but "MWV F 20" is in group F.
+            text = re.sub(rf"^(?:{code[0]}|no\.) ?(?=\d)" if code in ("ZWV", "Z", "F", "H") else r"^no\. ?(?=\d)", "", field.get("n", ""))
             if field.get("a") == "WotG":  # "1A.30/77" is Orfeo ed Euridice, Wq. 30
                 text = re.sub(r"^1A\.(\d+)(?:/\d+)?$", r"\1", text)
             number = None if code is None else catalogue(code, text) if code else opus(text)
