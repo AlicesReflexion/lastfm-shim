@@ -31,9 +31,12 @@ _GITHUB = {
     "mutopia": ("MutopiaProject/MutopiaProject", "master", ""),  # in each file
 }
 _DCML = "CC BY-NC-SA 4.0"
-_LICENSES = [(f"{name} {version}", f"{short} {version}") for version in ("4.0", "3.0", "2.5", "2.0")
-             for name, short in (("attribution sharealike", "CC BY-SA"), ("cc by sa", "CC BY-SA"), ("attribution", "CC BY"), ("cc by", "CC BY"))]
-_LICENSES += [("cc0", "CC0 1.0"), ("public domain", "public domain")]
+# What LilyPond files write, without hyphens and capitals. Anything else is refused, to be looked at.
+_LICENSES = {"cc0 1.0": "CC0 1.0", "public domain": "public domain"}
+for _version in ("4.0", "3.0", "2.5", "2.0"):
+    for _name, _short in (("cc by sa", "CC BY-SA"), ("creative commons attribution sharealike", "CC BY-SA"),
+                          ("cc by", "CC BY"), ("creative commons attribution", "CC BY")):
+        _LICENSES[f"{_name} {_version}"] = f"{_short} {_version}"
 _LINE = 10        # quarter notes: about a line
 _MOST_BARS = 8
 
@@ -159,8 +162,8 @@ def _save(path: Path, body: bytes) -> None:
 def _license(lilypond_text: str) -> str:
     """What the header says. Fails if that is nothing known, or two things."""
     text = re.sub(r"%\{.*?%\}|%[^\n]*", "", lilypond_text, flags=re.DOTALL)
-    said = re.findall(r'\b(?:mutopia)?license\s*=\s*"([^"]+)"', text) or re.findall(r'\bcopyright\s*=\s*"([^"]+)"', text)
-    known = {next((short for long, short in _LICENSES if long in re.sub(r"[\s-]+", " ", one).lower()), "") for one in said}
+    said = re.findall(r'\b(?:mutopia)?license\s*=\s*("[^"]*"|\S*)', text) or re.findall(r'\bcopyright\s*=\s*("[^"]*"|\S*)', text)
+    known = {_LICENSES.get(re.sub(r"[\s-]+", " ", one.strip('"')).strip().lower(), "") for one in said}
     if len(known) != 1 or "" in known:
         raise ValueError(f"license: {said}")
     return known.pop()

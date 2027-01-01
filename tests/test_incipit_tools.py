@@ -93,13 +93,13 @@ class ChooseTest(unittest.TestCase):
 class RismTest(unittest.TestCase):
     PIECE = {"mbid": "p", "name": "Partita, BWV 7", "key": "G minor"}
 
-    def found(self, movements, *records, piece=None):
+    def found(self, movements, *records, piece=None, numbers={("BWV", "7", "")}):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "records.jsonl"
             path.write_text("".join(json.dumps(r) + "\n" for r in records), "utf8")
             database = rism.Rism(path)
         return [(mbid, o.notation.split("@data:")[1]) for mbid, o in
-                database.openings([BACH], piece or self.PIECE, {("BWV", "7", "")}, movements)]
+                database.openings([BACH], piece or self.PIECE, numbers, movements)]
 
     def test_matches_movements_by_tempo_and_key(self):
         movements = [{"mbid": "1", "name": "I. Adagio", "part": "Adagio", "number": 1}, {"mbid": "2", "name": "II. Fuga", "part": "Fuga", "number": 2}]
@@ -149,6 +149,23 @@ class RismTest(unittest.TestCase):
         record["031"][1]["n"] = "xFC"  # the trumpet in D has none
         self.assertEqual(self.found([], record, piece={"mbid": "p", "name": "Chorus"}), [("p", "'B")])
 
+    def test_a_source_of_the_whole_or_of_one_movement_is_as_strict(self):
+        excerpt = {"240": [{"a": "Partitas", "k": "Excerpts"}]}
+        entries = ("1", "1", "", "g", "'A"), ("1", "2", "", "g", "'B")
+        first = {"mbid": "p", "name": "No. 1", "key": "G minor"}
+        for more, found in ({}, [("p", "'A")]), (excerpt, []):  # of BWV 7 as a whole, for BWV 7/1
+            self.assertEqual(self.found([], source("7", *entries, **more), piece=first, numbers={("BWV", "7", "1")}), found)
+        movements = [{"mbid": "1", "name": "I. Allegro", "part": "Allegro", "number": 1}]
+        one = source("7/1", ("1", "2", "Largo", "d", "'B"), ("1", "1", "Allegro", "d", "'A"))
+        self.assertEqual(self.found(movements, one), [("1", "'A")])  # the piece is in G minor
+        alone = source("7/1", ("1", "1", "Allegro", "g", "'A"), **excerpt)  # all of 7/1, and an excerpt of 7
+        self.assertEqual(self.found(movements, alone), [("1", "'A"), ("p", "'A")])
+
+    def test_does_not_take_a_voice_in_another_key_than_the_one_it_went_by(self):
+        record = source("7", ("1", "1", "", "g", "'A"), ("1", "1", "", "d", "'B"))
+        record["031"][0]["n"] = ""
+        self.assertEqual(self.found([], record), [])
+
     def test_a_line_by_hand_may_have_any_signature(self):  # Bach has canons with the flats at each note
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "records.jsonl"
@@ -190,7 +207,8 @@ class ScoreTest(unittest.TestCase):
                                ('license = "Creative Commons Attribution-ShareAlike 3.0"\n copyright = "(c) me"', "CC BY-SA 3.0"),
                                ('% license = "Public Domain"\n %{ license = "CC0" %}\n license="CC0-1.0"', "CC0 1.0")):
             self.assertEqual(scores._license(f"\\header {{\n {said}\n}}"), license_)
-        for said in ("", 'license = "CC-BY-NC-4.0"', 'license = "CC0-1.0"\n license = "CC-BY-SA-4.0"', '% license = "CC0-1.0"'):
+        for said in ("", 'license = "CC BY 4.0 / CC BY-SA 3.0"', 'license = "CC0-2.0"',
+                     'license = \\markup { "All rights reserved" }\n copyright = "Public Domain"', 'license = "CC-BY-NC-4.0"', 'license = "CC0-1.0"\n license = "CC-BY-SA-4.0"', '% license = "CC0-1.0"'):
             with self.assertRaises(ValueError, msg=said):
                 scores._license(said)
 

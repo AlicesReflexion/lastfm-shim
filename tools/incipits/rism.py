@@ -224,7 +224,7 @@ class Rism:
         for kind, number, part in sorted(numbers):
             if part:
                 for source in self._sources(people, {(kind, number, "")}):
-                    for place, voices in source.places():
+                    for place, voices in [] if source.excerpt else source.places():
                         theirs = key(about(voices)["r"])
                         if place == int(part) and len(source.openings) > 1 and theirs and theirs == piece.get("key"):
                             yield from self._voices(piece["mbid"], source, voices, 2)
@@ -234,11 +234,12 @@ class Rism:
                     n = movement.get("number")
                     if n and count[n] == 1:  # an opera's scenes, arias and recitatives are all counted from 1
                         for source in self._sources(people, {(kind, number, str(n))}):
-                            voices = next(iter(source.openings.values()), [])
-                            if like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"])):
-                                fit = 2 + 3 * bool(like[0]) + 2 * bool(movement.get("key") and key(about(voices)["r"]))
+                            voices = dict(source.places()).get(1)
+                            if voices and (like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
+                                theirs, ours = key(about(voices)["r"]), movement.get("key") or piece.get("key")
+                                fit = 2 + 3 * bool(like[0]) + 2 * bool(movement.get("key") and theirs)
                                 yield from self._voices(movement["mbid"], source, voices, fit)
-                                if movement is movements[0]:
+                                if movement is movements[0] and not (theirs and ours and theirs != ours):
                                     yield from self._voices(piece["mbid"], source, voices, fit)
 
     def at(self, source_id: str, place: int) -> Opening | None:
@@ -249,7 +250,10 @@ class Rism:
 
     @staticmethod
     def _voices(mbid: str, source: Source, voices: list[dict[str, str]], fit: int, by_hand: bool = False) -> Iterator[tuple[str, Opening]]:
+        in_key = about(voices)["r"]  # that of the whole opening, by which it was found
         for voice in voices:
+            if not by_hand and voice.get("r") and voice["r"] != in_key:
+                continue
             if (notation := code(voice)) and (by_hand or not clashes(voice.get("n", ""), key(voice.get("r")))):
                 name = voice.get("m", "")
                 yield mbid, Opening(source.id, f"https://rism.online/{source.id}", LICENSE, "pae", notation, voice=name,
