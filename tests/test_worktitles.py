@@ -108,6 +108,22 @@ class TitleTests(unittest.TestCase):
                       "Goldberg-Variationen", "16 Waltzes, op. 39", "Die Kunst der Fuge"):
             self.check(title, several=False)
 
+    def test_only_instruments_count_as_players(self):
+        self.assertEqual(parse("Sonata No. 1 for Piano in Two Movements").genre, "Piano Sonata")
+        self.assertEqual(parse("Concerto for Two Solo Violins").genre, "Concerto")
+
+    def test_unknown_forms_are_named_as_written(self):
+        self.assertEqual(parse("Concertino for English Horn no. 1").genre, "Concertino for English Horn")
+        self.assertEqual(parse("Trio Sonata for Two Violins and Basso Continuo No. 1").genre,
+                         "Trio Sonata for Two Violins and Basso Continuo")
+
+    def test_violas_da_gamba(self):
+        self.assertEqual(parse("Concerto for Two Violas da Gamba and Strings").instruments, ("viola da gamba", "strings"))
+
+    def test_movement_number_after_a_catalogue_number(self):
+        self.assertEqual(str(parse("Goldberg Variations, BWV 988-10. Fughetta").codes[0]), "BWV 988")
+        self.assertEqual(str(parse("Brandenburg Concertos, BWV 1046-51").codes[0]), "BWV 1046–51")
+
     def test_colon_inside_quotes_or_brackets_starts_nothing(self):
         self.check('Aria "Komm: bleib", K. 5', rest="", head='Aria "Komm: bleib", K. 5')
 
@@ -152,6 +168,13 @@ class MovementTests(unittest.TestCase):
     def test_parent_named_shorter(self):
         self.assertEqual(movement("Symphony no. 5 in C minor, op. 67: II. Andante con moto", ["Symphony no. 5"]),
                          ("II", 2, "Andante con moto"))
+
+    def test_number_between_the_parents_name_and_the_colon(self):
+        self.assertEqual(movement("Winterreise, D. 911, No. 1: Gute Nacht", ["Winterreise, D. 911"]), ("1", 1, "Gute Nacht"))
+        self.assertEqual(movement("Goldberg-Variationen, BWV 988, Variatio 24: Canone", ["Goldberg-Variationen, BWV 988"]),
+                         ("24", 24, "Canone"))
+        # Here it belongs to the sonata, which the nearest parent names differently.
+        self.assertEqual(movement("Sonata, op. 2 no. 1: I. Allegro", ["Klaviersonate Nr. 1", "Sonata, op. 2"]), ("I", 1, "Allegro"))
 
     def test_form_named_after_the_number(self):
         self.assertEqual(named_form("in D minor. Capriccio. Presto energico"), ("Capriccio", "capriccio"))

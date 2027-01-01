@@ -102,6 +102,13 @@ _CATALOGUE = re.compile(
     r"((?:Anh\.?\s?)?(?:[IVXL]+[a-d]?[:/ ]\s?)?(?:[A-Z]\s?)?\d+[a-z]?\b(?:[:.,/][A-Z]?\d+[a-z]?\b)*(?:[-–]\d{2,}[a-z]?\b)?"
     r"(?:\s?/\s?(?:(?:K[V\d]?|Anh)\.? ?)+\d+[a-z]?\b|\s/\s\d+[a-z]?\b)*|deest\b)")
 _MAIN_PREFIX = {"KV": "K"}
+_CODE_RANGE = re.compile(r"(\d+)([a-z]?)[-–](\d+)([a-z]?)")
+
+
+def _code_range(m: re.Match[str]) -> str:
+    """"1046-1051" and "1046-51" are ranges; the "-10" of "988-10. Fughetta" is a movement's number."""
+    first, last = m.group(1), m.group(3)
+    return f"{first}{m.group(2)}–{last}{m.group(4)}" if int(last) > int(first[-len(last):]) else first + m.group(2)
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +230,7 @@ _FILLERS = re.compile(
 _PHRASES = ((re.compile(r"double bass(?:es)?", re.IGNORECASE), "contrabass"),
             (re.compile(r"basset horns?", re.IGNORECASE), "bassetthorn"),
             (re.compile(r"french horn", re.IGNORECASE), "horn"),
-            (re.compile(r"viol(?:a|e|es) da gamba", re.IGNORECASE), "gamba"),
+            (re.compile(r"viol(?:as?|e[ns]?) da gamba", re.IGNORECASE), "gamba"),
             (re.compile(r"english horns?|cors? anglais|englischhorn|corno inglese", re.IGNORECASE), "englischhorn"),
             (re.compile(r"(?:(?:soprano|alto|tenor|baritone|bass)[- ])?saxophones?", re.IGNORECASE), "saxophone"),
             (re.compile(r"bass clarinets?|bassklarinette", re.IGNORECASE), "bassklarinette"),
@@ -346,7 +353,7 @@ def parse(title: str) -> Title:
     codes = []
     for m in _CATALOGUE.finditer(plain):
         prefix = m.group(1) or m.group(2) or m.group(3)
-        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), m.group(4).strip().replace("-", "–")))
+        codes.append(Code(_MAIN_PREFIX.get(prefix, prefix), _CODE_RANGE.sub(_code_range, m.group(4).strip())))
         ends.append(m.start())
     key, key_at = _first_key(plain)
 
@@ -385,6 +392,7 @@ def _several(subject: str) -> bool:
 def _describe(subject: str, after: str, numbered: bool) -> tuple[str, str, tuple[str, ...]]:
     """(genre, form, instruments) from the words before the number, key and opus."""
     subject = _VOLUME.sub(" ", _BRACKETED.sub(" ", subject)).strip(" ,-–—.")
+    written = subject
     for pattern, word in _PHRASES:
         subject, after = pattern.sub(word, subject), pattern.sub(word, after)
     text = subject + " " + after
@@ -412,9 +420,9 @@ def _describe(subject: str, after: str, numbered: bool) -> tuple[str, str, tuple
     if re.search(r"\b(?:cadenza|cadenzas|kadenz|kadenzen)\b", text, re.IGNORECASE):
         return "Cadenza", "cadenza", tuple(instruments)
     if not unknown and len(set(forms)) == 1 or form == "prelude and fugue" and not unknown:
-        genre = _genre(form, instruments, _SEVERAL_PLAYERS.search(players) is not None)
+        genre = _genre(form, instruments, _several_players(players))
     elif numbered:
-        genre = subject
+        genre = written
     else:
         genre = ""
     return genre, form, tuple(instruments)
@@ -429,8 +437,12 @@ def named_form(text: str) -> tuple[str, str]:
     return "", ""
 
 
-_SEVERAL_PLAYERS = re.compile(r"(?:\b(?:\d|two|three|four|zwei|drei|vier|deux|trois|due)\s+(?!hands|hand|händ)\w|"
-                              r"\b(?:4|four|vier|quatre)[- ](?:hand|händ|mains))", re.IGNORECASE)
+_COUNTED_WORD = re.compile(r"\b(?:\d|two|three|four|zwei|drei|vier|deux|trois|due)\s+(?:solo\s+)?([^\W\d_]+)", re.IGNORECASE)
+_FOUR_HANDS = re.compile(r"\b(?:4|four|vier|quatre)[- ](?:hand|händ|mains)", re.IGNORECASE)
+
+
+def _several_players(text: str) -> bool:
+    return _FOUR_HANDS.search(text) is not None or any(_word(w.lower())[1] for w in _COUNTED_WORD.findall(text))
 
 
 def _label(name: str) -> str:
@@ -490,7 +502,7 @@ def under(title: str, parents: list[str]) -> str:
     head, rest = _split(text)
     for parent in parents:  # the nearest one first
         whole = tidy(parent)
-        if (len(whole) >= len(head) or not rest) and len(text) > len(whole) \
+        if (len(whole) >= len(head) or not rest or _only_numbered(head[len(whole):], rest)) and len(text) > len(whole) \
                 and text.casefold().startswith(whole.casefold()) and not text[len(whole)].isalnum():
             return text[len(whole):].lstrip(" :,.-–—").strip() or text
         # "Die Zauberflöte: Akt I. No. 2 Arie" in "Die Zauberflöte, K. 620: Akt I"
@@ -507,6 +519,17 @@ def under(title: str, parents: list[str]) -> str:
         if words and (words[:2] == other[:2] or _contains(other, words) or _contains(words, other)):
             return rest
     return text
+
+
+def _only_numbered(more: str, rest: str) -> bool:
+    """Whether a number is all that the head has after the parent's name: ", No. 1" and "Gute Nacht"."""
+    more = more.strip(" :,.-–—")
+    return any(p.fullmatch(more) for p in (_ROMAN, _COUNTED)) and not _designation(rest) if more else False
+
+
+def _designation(name: str) -> re.Match[str] | None:
+    m = _ROMAN.match(name)
+    return m if m and m.group(1) else _COUNTED.match(name)
 
 
 def _contains(words: list[str], part: list[str]) -> bool:
