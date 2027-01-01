@@ -29,9 +29,11 @@ _MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J
 _IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
 _CODE = re.compile(rf"({'|'.join(sorted(_MORE, key=len, reverse=True))}|BWV|MWV|RV|WN|TH|BB|[KDBSML])(?![A-Za-z])\.?\s*(.+)")
 
-# In a title, where the shim may have read only "Wq. 65" of "Wq. 65 no. 7". Not one letter, which can be a key, and not "HWV 312–317".
+# In a title, where the shim may have read only "Wq. 65" of "Wq. 65 no. 7": code, number, and what may be a part of it.
+# Not codes of one letter, which can be a key, and not "HWV 312–317".
 _NAMED = re.compile(rf"(?<![\w-])({'|'.join(sorted((c for c in _MORE if len(c) > 1), key=len, reverse=True))})\.? ?"
-                    r"((?:Anh\. ?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?(?:[/.]\d+|,? no\. ?\d+)?)(?!\w|\s?[-–]\s?\d)")
+                    r"((?:Anh\. ?)?(?:[IVXL]+[a-z]?:|\d+:|\d+ ?(?=[A-Za-z]{1,3} ?\d))?(?:[A-Za-z]{1,3} ?)?\d+(?:bis|[A-Za-z])?)"
+                    r"(?:(?:[/.]|,? ?[Nn][or]\. ?)(\d\w*))?(?!\w|\s?[-–]\s?\d)")
 
 
 def opus(text: str) -> Number | None:
@@ -47,7 +49,9 @@ def opus(text: str) -> Number | None:
 def catalogue(code: str, text: str) -> Number | None:
     """The number in one of the catalogues, where MusicBrainz has the same code before it."""
     if code in _MORE:
-        text = re.sub(r"\s+", "", re.sub(r"(?<=\w)\s*(?:,|\bno\.)\s*(?=\d)", "/", text or ""))
+        text = re.sub(r"\s+", "", re.sub(r"(?i)(?<=\w)(?:\s*,|,?\s*\bn[or]\.)\s*(?=\d)", "/", text or ""))
+        if code == "TWV":  # "55 G10"
+            text = re.sub(r"^(\d+)(?=[A-Za-z]+\d)", r"\1:", text)
         if code in ("ZT", "ZD", "ZN"):  # the appendices of Purcell's
             code, text = "Z", code[1] + text
         if code == "H" and re.fullmatch(r"\d+\.\d+", text):  # C. P. E. Bach's "H. 542.5" is between 542 and 543
@@ -70,7 +74,13 @@ def work_numbers(work: dict[str, Any]) -> set[Number]:
             m = _CODE.fullmatch(one.strip())
             if number := catalogue(m[1], m[2]) if m else opus(one):
                 out.add(number)
-    out |= {number for code, text in _NAMED.findall(work.get("name") or "") if (number := catalogue(code, text))}
+    for code, text, part in _NAMED.findall(work.get("name") or ""):
+        if whole := catalogue(code, text):
+            if part and len(part) < 3:  # also one that can't be read, "56/2a", is not all of Wq 56
+                out.discard(whole)
+                out.add(catalogue(code, f"{text}/{part}") or whole[:2] + (part,))
+            else:  # "HWV 331/316" has two numbers
+                out |= {whole, catalogue(code, part) or whole}
     # "Wq 65" and "TWV 55" are whole groups if there is a "Wq 65 no. 7" or "TWV 55:G10" too
     return {(c, n, p) for c, n, p in out if p or not any(c == d and (n == m and q or m.startswith(f"{n}:")) for d, m, q in out)}
 

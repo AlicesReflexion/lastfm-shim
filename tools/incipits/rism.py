@@ -200,6 +200,14 @@ class Rism:
     def openings(self, people: list[str], piece: dict[str, Any], numbers: set[Number],
                  movements: list[dict[str, Any]]) -> Iterator[tuple[str, Opening]]:
         """(work MBID, opening) for a piece and its movements."""
+        for work, source, voices, fit in self._found(people, piece, numbers, movements):
+            first = movements[0] if work is piece and movements else work
+            if not without_introduction(about(voices)["d"], first.get("part") or first["name"]):
+                yield from self._voices(work["mbid"], source, voices, fit)
+
+    def _found(self, people: list[str], piece: dict[str, Any], numbers: set[Number],
+               movements: list[dict[str, Any]]) -> Iterator[tuple[dict[str, Any], Source, list[dict[str, str]], int]]:
+        """(piece or movement, source, voices of an opening there, how well it fits)."""
         for source in self._sources(people, numbers):
             if source.key and piece.get("key") and source.key != piece["key"]:
                 continue
@@ -209,48 +217,46 @@ class Rism:
             likeness = {(place, m["mbid"]): like for place, voices in places.items() for i, m in enumerate(movements, 1)
                         if (like := _likeness(about(voices), m, counted and place == (m.get("number") or i), counted and same_count))}
             pairs = _pairs(likeness)
+            by_id = {m["mbid"]: m for m in movements}
             for place, mbid in pairs.items():
                 shared, _, same_place = likeness[place, mbid]
-                movement = next(m for m in movements if m["mbid"] == mbid)
-                if without_introduction(about(places[place])["d"], movement.get("part") or movement["name"]):
-                    continue
+                movement, before = by_id[mbid], by_id.get(pairs.get(place - 1, ""))
+                if before and not (same_place and same_count) and without_introduction(about(places[place])["d"], before.get("part") or before["name"]):
+                    continue  # this source has Adagio and Allegro of one movement as two
                 movement_key = movement.get("key")
                 fit = 1 + 3 * bool(shared) + 2 * bool(movement_key and key(about(places[place])["r"])) + (same_place and same_count)
-                yield from self._voices(mbid, source, places[place], fit)
+                yield movement, source, places[place], fit
             if not source.excerpt and 1 in places:
                 title = about(places[1])
                 if movements:  # the piece opens with its first movement, whatever a copy of the slow one or of an aria says
                     clash = title["t"] or tempos(title["d"]) and tempos(movements[0].get("part") or "")
                     if pairs.get(1, "" if clash else movements[0]["mbid"]) != movements[0]["mbid"]:
                         continue
-                    if without_introduction(title["d"], movements[0].get("part") or movements[0]["name"]):
-                        continue
                 theirs, ours = key(title["r"]), movements and movements[0].get("key") or piece.get("key")
                 if theirs and ours and theirs != ours:
                     continue
-                yield from self._voices(piece["mbid"], source, places[1], 1 + 2 * bool(source.key and piece.get("key")))
+                yield piece, source, places[1], 1 + 2 * bool(source.key and piece.get("key"))
         # "BWV 1001/2", or "op. 89,13" in a catalogue that has op. 89 as one piece; and op. 28 as a whole for its no. 4.
         for kind, number, part in sorted(numbers):
-            if part:
+            if part.isdigit():
                 for source in self._sources(people, {(kind, number, "")}):
                     for place, voices in [] if source.excerpt else source.places():
                         theirs = key(about(voices)["r"])
                         if place == int(part) and len(source.openings) > 1 and theirs and theirs == piece.get("key"):
-                            yield from self._voices(piece["mbid"], source, voices, 2)
-            else:
+                            yield piece, source, voices, 2
+            elif not part:
                 count = Counter(m.get("number") for m in movements)
                 for movement in movements:
                     n = movement.get("number")
                     if n and count[n] == 1:  # an opera's scenes, arias and recitatives are all counted from 1
                         for source in self._sources(people, {(kind, number, str(n))}):
                             voices = dict(source.places()).get(1)
-                            if voices and not without_introduction(about(voices)["d"], movement.get("part") or movement["name"]) and (
-                                    like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
+                            if voices and (like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
                                 theirs, ours = key(about(voices)["r"]), movement.get("key") or piece.get("key")
                                 fit = 2 + 3 * bool(like[0]) + 2 * bool(movement.get("key") and theirs)
-                                yield from self._voices(movement["mbid"], source, voices, fit)
+                                yield movement, source, voices, fit
                                 if movement is movements[0] and not (theirs and ours and theirs != ours):
-                                    yield from self._voices(piece["mbid"], source, voices, fit)
+                                    yield piece, source, voices, fit
 
     def at(self, source_id: str, place: int) -> Opening | None:
         """What a source has at a place, 1 for its first movement."""

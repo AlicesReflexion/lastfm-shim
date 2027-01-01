@@ -78,11 +78,14 @@ class NumberTest(unittest.TestCase):
     def test_reads_the_whole_number_from_the_title_where_the_shim_has_only_a_part(self):
         for title, number in (("Sonata in A major, Wq. 55 no. 4, H. 186", ("Wq", "55", "4")), ("Ouverture, TWV 55:g10", ("TWV", "55:g10", "")),
                               ("Ouverture, TWV 55:Es2", ("TWV", "55:Es2", "")), ("Hornpipe, ZT 681", ("Z", "T681", "")), ("Trio, CFF 124", ("CFF", "124", "")),
-                              ("Suite, RCT 2", ("RCT", "2", "")), ("Symphony in D major, Wq 165.2", ("Wq", "165", "2"))):
+                              ("Suite, RCT 2", ("RCT", "2", "")), ("Symphony in D major, Wq 165.2", ("Wq", "165", "2")),
+                              ("Sonata, Wq. 56, no. 2", ("Wq", "56", "2")), ("Sonata, Wq. 56 No. 2", ("Wq", "56", "2")), ("March, Wq. 185 no.1", ("Wq", "185", "1")),
+                              ("Sonata, Wq. 56/2a", ("Wq", "56", "2a")), ("Ouverture, TWV 55 C6", ("TWV", "55:C6", "")), ("Quixotte, TWV 55G10", ("TWV", "55:G10", ""))):
             codes = [{"number": f"{c.prefix} {c.number}"} for c in worktitles.parse(title).codes]
             work = {"name": title, "numbers": codes}
             self.assertEqual({n for n in work_numbers(work) if n[0] == number[0]}, {number}, title)
         self.assertEqual(work_numbers({"name": "Concerti grossi, HWV 312–317"}), set())
+        self.assertEqual(work_numbers({"name": "Concerto in F major, HWV 331/316"}), {("HWV", "331", ""), ("HWV", "316", "")})
 
 
 class ChooseTest(unittest.TestCase):
@@ -202,6 +205,13 @@ class RismTest(unittest.TestCase):
         for incipits in ([("1", "1", "Allegro", "g", "'C")], [("1", "1", "Allegro", "g", "'C"), ("1", "2", "Largo", "d", "'B")]):
             found = self.found(later, source("7", *incipits, **{"240": [{"a": "Partitas", "k": "Excerpts"}]}))
             self.assertNotIn("'C", [notes for _, notes in found])  # nor is it the opening of the other Allegro
+        parted = source("7", ("1", "1", "Adagio", "g", "'A"), ("1", "2", "Allegro", "g", "'C"))  # two openings of one movement
+        self.assertEqual(set(self.found([movements[0], later[1], later[2]], parted)), {("1", "'A"), ("p", "'A")})
+        alone = {"mbid": "p", "name": "Partita, BWV 7/2: Adagio - Allegro", "key": "G minor"}
+        group = source("7", ("1", "1", "", "g", "'A"), ("1", "2", "Allegro", "g", "'C"))
+        self.assertEqual(self.found([], group, piece=alone, numbers={("BWV", "7", "2")}), [])
+        self.assertEqual(self.found([], source("7", ("1", "1", "Allegro", "g", "'C")), piece=alone), [])
+        self.assertEqual(self.found([], group, numbers={("BWV", "7", "2a")}), [])  # which one that is nobody knows
         finale = [{"mbid": "1", "name": "I. Finale: Lento - Presto", "part": "Finale: Lento - Presto", "number": 1}]
         self.assertEqual(self.found(finale, source("7", ("1", "1", "Finale. Presto", "g", "'C"))), [])
 
