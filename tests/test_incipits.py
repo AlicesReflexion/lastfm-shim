@@ -65,11 +65,11 @@ class IncipitTest(unittest.TestCase):
         self.assertEqual(first["@attr"], {"mbid": mbid(900), "status": "ok", "page": "1", "perPage": "2",
                                           "totalPages": "2", "total": "3", "updated": "1000"})
         self.assertEqual(self.ask("composer.getIncipits", mbid=mbid(901)),
-                         {"incipit": [], "@attr": {"mbid": mbid(901), "status": "unknown"}})
+                         {"incipit": [], "@attr": {"mbid": mbid(901), "status": "unknown", "updated": "1000"}})
 
     def test_works_without_the_file_and_sees_a_new_one(self):
         self.assertEqual(self.ask("work.getIncipits", mbid=mbid(5))["incipit"], [{"mbid": mbid(5), "status": "unknown"}])
-        self.assertEqual(self.ask("composer.getIncipits", mbid=mbid(900))["@attr"]["status"], "unknown")
+        self.assertEqual(self.ask("composer.getIncipits", mbid=mbid(900))["@attr"], {"mbid": mbid(900), "status": "unknown", "updated": "0"})
         for updated in (1000, 2000):
             self.file([(5, 1, 0)], updated)
             got = self.ask("work.getIncipits", mbid=mbid(5))

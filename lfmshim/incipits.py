@@ -40,14 +40,14 @@ class Incipits:
             return {"updated": _updated(db), "incipits": [
                 _incipit(found[m]) if m in found else {"mbid": m, "status": UNKNOWN} for m in mbids]}
 
-    def of_composer(self, mbid: str, page: int) -> dict[str, Any] | None:
-        """A page of the works that have an opening. None: this composer was never looked at."""
+    def of_composer(self, mbid: str, page: int) -> dict[str, Any]:
+        """A page of the works that have an opening. Only ``updated``: this composer was never looked at."""
         db = self._open()
         if not db:
-            return None
+            return {"updated": 0}
         with closing(db):
             if not db.execute("SELECT 1 FROM composer WHERE mbid=?", (mbid,)).fetchone():
-                return None
+                return {"updated": _updated(db)}
             total = db.execute("SELECT count(*) FROM work WHERE composer=? AND incipit IS NOT NULL", (mbid,)).fetchone()[0]
             rows = db.execute(f"SELECT {_COLUMNS} FROM work w JOIN incipit i ON i.id=w.incipit "
                               "WHERE w.composer=? AND w.incipit IS NOT NULL ORDER BY w.place LIMIT ? OFFSET ?",

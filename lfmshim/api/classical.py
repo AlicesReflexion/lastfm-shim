@@ -133,8 +133,8 @@ def work_get_incipits(req: Request):
 def composer_get_incipits(req: Request):
     mbid, page = _mbid(req), req.int("page", 1, minimum=1)
     found = req.app.incipits.of_composer(mbid, page)
-    if not found:
-        return {"incipits": {"incipit": [], "@attr": {"mbid": mbid, "status": UNKNOWN}}}
+    if "incipits" not in found:
+        return {"incipits": {"incipit": [], "@attr": {"mbid": mbid, "status": UNKNOWN, "updated": found["updated"]}}}
     return {"incipits": {"incipit": found["incipits"], "@attr": {
         "mbid": mbid, "status": OK, "page": page, "perPage": req.app.incipits.PER_PAGE,
         "totalPages": found["pages"], "total": found["total"], "updated": found["updated"]}}}

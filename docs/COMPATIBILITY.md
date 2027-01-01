@@ -420,8 +420,8 @@ from the internet. Without the file every work is `unknown`. A new file counts f
 - `updated` says when the file was made, in Unix time (0: there is no file). Ask again when it changes.
 
 `composer.getIncipits` gives all works of a composer that have an opening, by artist `mbid` and `page`, in
-the order of `composer.getWorks`. `@attr` has `status` (`ok` or `unknown`), `page`, `perPage` (100),
-`totalPages`, `total` and `updated`.
+the order of `composer.getWorks`. `@attr` has `status` and `updated`, and if `status` is `ok` and not
+`unknown`, also `page`, `perPage` (100), `totalPages` and `total`.
 
 ### `album.getPerformers`
 
