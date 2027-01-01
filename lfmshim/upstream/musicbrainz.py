@@ -59,6 +59,67 @@ def _release_song_links(body: bytes) -> dict[str, Any]:
             for m in json.loads(body).get("media") or [] for t in m.get("tracks") or [] if t.get("recording")}
 
 
+# Artists who made another version of a composition.
+_ARRANGERS = frozenset({"arranger", "instrument arranger", "vocal arranger", "orchestrator", "reconstructed by",
+                        "revised by"})
+# Links that lead from a work back to what it was made from.
+_ORIGINS = frozenset({"arrangement", "orchestration", "based on", "other version", "revision of"})
+_MAX_ALIASES = 12
+
+
+def composition(work: dict[str, Any]) -> dict[str, Any]:
+    """The parts of a work that say what it is, by whom, and how it hangs together with others.
+
+    A composer's list is hundreds of kilobytes per 100 works, mostly the same
+    artists, series and aliases spelled out again, so only this much is cached.
+    """
+    out: dict[str, Any] = {"id": work["id"], **_about(work)}
+    aliases = [a for a in work.get("aliases") or [] if a.get("name") and a.get("type") != "Search hint"]
+    names = list(dict.fromkeys(a["name"] for a in aliases if a["name"] != work.get("title")))
+    if names:
+        out["aliases"] = names[:_MAX_ALIASES]
+    english = [a["name"] for a in aliases if a.get("locale") == "en" and a.get("primary")]
+    if english:
+        out["english"] = english[0]
+    for rel in work.get("relations") or []:
+        kind, target = rel.get("type"), rel.get("target-type")
+        backward = rel.get("direction") == "backward"
+        if target == "artist":
+            artist = {"id": rel["artist"]["id"], "name": rel["artist"].get("name") or ""}
+            if kind == "composer":
+                begin, end = rel.get("begin") or "", rel.get("end") or ""
+                out.setdefault("composers", []).append(
+                    {**artist, **({"begin": begin, "end": end} if begin or end else {})})
+            elif kind in _ARRANGERS:
+                out.setdefault("arrangers", []).append(artist)
+            elif kind == "previous attribution":
+                out.setdefault("formerly", []).append(artist)
+        elif target == "series" and kind == "part of" and rel["series"].get("type") == "Catalogue":
+            number = (rel.get("attribute-values") or {}).get("number") or ""
+            out.setdefault("catalogues", []).append({"name": rel["series"].get("name") or "", "number": number})
+        elif target == "work" and kind == "parts":
+            part = {"id": rel["work"]["id"], "title": rel["work"].get("title") or "",
+                    "order": rel.get("ordering-key"), "as": (rel.get("attributes") or [""])[0]}
+            out.setdefault("parents" if backward else "parts", []).append(
+                part if backward else {**part, **_about(rel["work"])})
+        elif target == "work" and backward and kind in _ORIGINS:
+            out.setdefault("origins", []).append({"type": kind, "id": rel["work"]["id"],
+                                                  "title": rel["work"].get("title") or ""})
+    return out
+
+
+def _about(work: dict[str, Any]) -> dict[str, Any]:
+    keys = [a["value"] for a in work.get("attributes") or [] if a.get("type") == "Key" and a.get("value")]
+    about = {"title": work.get("title") or "", "type": work.get("type") or "", "note": work.get("disambiguation") or "",
+             "keys": keys}
+    return {k: v for k, v in about.items() if v or k == "title"}
+
+
+def _composition_page(body: bytes) -> dict[str, Any]:
+    data = json.loads(body)
+    return {"total": data.get("work-count") or 0, "works": [composition(w) for w in data.get("works") or []]}
+
+
 def _original_recording(body: bytes) -> dict[str, str]:
     """A recording by the work's original artist, or {} when that is uncertain.
 
@@ -171,3 +232,16 @@ class MusicBrainz:
     def original_recording(self, work_mbid: str) -> dict[str, str]:
         return self._get(f"work/{work_mbid}", {"inc": "recording-rels+artist-credits"},
                          parse=_original_recording, retries=1) or {}
+
+    # ---- classical works ---------------------------------------------------
+    _WORK_RELS = "artist-rels+work-rels+series-rels+aliases"
+    WORKS_PER_PAGE = 100
+    # MusicBrainz answers 503 while everyone together asks too much, often
+    # several times in a row, and clears within a second or two ("Retry-After: 1").
+    _BUSY_RETRIES = 8
+
+    def works_page(self, artist_mbid: str, offset: int, **kw) -> dict[str, Any]:
+        """{"total", "works"}: up to 100 of the works an artist has any part in."""
+        return self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "offset": offset,
+                                  "inc": self._WORK_RELS},
+                         parse=_composition_page, retries=self._BUSY_RETRIES, **kw) or {"total": 0, "works": []}
