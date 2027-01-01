@@ -141,6 +141,12 @@ class RismTest(unittest.TestCase):
         for number, found in (("8", []), ("7/2", [("p", "'A")]), ("deest", [("p", "'A")])):
             record = source(number, entry, **{"383": [{"b": "op. 21/1"}]})
             self.assertEqual(self.found([], record, numbers={("BWV", "7", ""), ("op", "21", "1")}), found, number)
+        first = {"mbid": "1", "name": "I. Allegro", "part": "Allegro", "number": 1, "key": "G minor"}
+        entries = ("1", "1", "Allegro", "g", "'A"), ("1", "2", "", "d", "'B")
+        for number, found in (("8", []), ("7", ["'A"])):  # nor if one of them has all of op. 21
+            whole, part = (source(number, *entries, **{"383": [{"b": opus}]}) for opus in ("op. 21", "op. 21/1"))
+            self.assertEqual([x for _, x in self.found([], whole, numbers={("BWV", "7", "2"), ("op", "21", "1")})], found, number)
+            self.assertEqual({x for _, x in self.found([first], part, numbers={("BWV", "7", "2"), ("op", "21", "")})}, set(found), number)
 
     def test_matches_movements_by_tempo_and_key(self):
         movements = [{"mbid": "1", "name": "I. Adagio", "part": "Adagio", "number": 1}, {"mbid": "2", "name": "II. Fuga", "part": "Fuga", "number": 2}]

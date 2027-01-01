@@ -211,8 +211,10 @@ class Rism:
                     for number in source.numbers:
                         self.by_number[record["by"], number].append(source)
 
-    def _sources(self, people: list[str], numbers: set[Number]) -> list[Source]:
-        return list({s.id: s for person in people for n in sorted(numbers) for s in self.by_number.get((person, n), ())}.values())
+    def _sources(self, people: list[str], wanted: set[Number], numbers: set[Number]) -> list[Source]:
+        """Those with one of the wanted numbers, for a piece that has these numbers."""
+        found = {s.id: s for person in people for n in sorted(wanted) for s in self.by_number.get((person, n), ())}
+        return [s for s in found.values() if not _another(s, numbers)]
 
     def openings(self, people: list[str], piece: dict[str, Any], numbers: set[Number],
                  movements: list[dict[str, Any]]) -> Iterator[tuple[str, Opening]]:
@@ -225,8 +227,8 @@ class Rism:
     def _found(self, people: list[str], piece: dict[str, Any], numbers: set[Number],
                movements: list[dict[str, Any]]) -> Iterator[tuple[dict[str, Any], Source, list[dict[str, str]], int]]:
         """(piece or movement, source, voices of an opening there, how well it fits)."""
-        for source in self._sources(people, numbers):
-            if source.key and piece.get("key") and source.key != piece["key"] or _another(source, numbers):
+        for source in self._sources(people, numbers, numbers):
+            if source.key and piece.get("key") and source.key != piece["key"]:
                 continue
             places = dict(source.places())
             same_count = len(places) == len(movements)
@@ -258,7 +260,7 @@ class Rism:
         # "BWV 1001/2", or "op. 89,13" in a catalogue that has op. 89 as one piece; and op. 28 as a whole for its no. 4.
         for kind, number, part in sorted(numbers):
             if part.isdigit():
-                for source in self._sources(people, {(kind, number, "")}):
+                for source in self._sources(people, {(kind, number, "")}, numbers):
                     for place, voices in [] if source.excerpt else source.places():
                         theirs = key(about(voices)["r"])
                         if place == int(part) and len(source.openings) > 1 and theirs and theirs == piece.get("key"):
@@ -268,7 +270,7 @@ class Rism:
                 for movement in movements:
                     n = movement.get("number")
                     if n and count[n] == 1:  # an opera's scenes, arias and recitatives are all counted from 1
-                        for source in self._sources(people, {(kind, number, str(n))}):
+                        for source in self._sources(people, {(kind, number, str(n))}, numbers):
                             voices = dict(source.places()).get(1)
                             if voices and (like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
                                 theirs, ours = key(about(voices)["r"]), movement.get("key") or piece.get("key")
