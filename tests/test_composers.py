@@ -102,6 +102,14 @@ class MethodTests(unittest.TestCase):
         self.t.add_json(WD, {}, status=500)
         found = self.ask()
         self.assertEqual((found["classical"], found["sign"], found["@attr"]["incomplete"]), ("unsure", ["tags"], "wikidata"))
+        # Nor does the next artist wait for it, until a minute later.
+        asked = len([c for c in self.t.calls if WD in c[1]])
+        self.ask()
+        self.assertEqual(len([c for c in self.t.calls if WD in c[1]]), asked)
+        self.t.routes = [r for r in self.t.routes if r[1] != WD]
+        self.t.add(WD, self.wikidata)
+        self.app.clock.sleep(61)
+        self.assertEqual(self.ask()["classical"], "yes")
 
     def test_unknown_and_failed(self):
         self.t.add_json(f"{MB}/artist/{OTHER}", {"error": "Not Found"}, status=404)

@@ -280,7 +280,7 @@ class MusicBrainz:
 
     def work_traits(self, artist_mbid: str) -> dict[str, int]:
         """{"total", "checked", "classical", "songs"}: how the first works by an artist look (one request)."""
-        traits = self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "inc": self._WORK_RELS},
+        traits = self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "inc": "artist-rels+series-rels"},
                            parse=lambda body: _work_traits(json.loads(body), artist_mbid), retries=1)
         if traits is None:
             raise UpstreamError("musicbrainz", "empty answer")
