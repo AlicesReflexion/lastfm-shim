@@ -8,10 +8,11 @@ stored as it comes, so a job goes on where it was after an error or a restart.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import itertools
 import logging
 import math
+import queue
 import threading
 from typing import Any
 
@@ -44,12 +45,18 @@ class Catalogues:
         self._lock = threading.Lock()
         self._jobs: dict[str, Job] = {}
         self._closed = False
-        # One composer after the other: MusicBrainz is the bottleneck.
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lfmshim-wk")
+        # One composer after the other: MusicBrainz is the bottleneck. Those without any works yet
+        # come before the ones that are only refreshed.
+        self._queue: queue.PriorityQueue[tuple[bool, int, str, Job]] = queue.PriorityQueue()
+        self._order = itertools.count()
+        self._worker: threading.Thread | None = None
 
     def close(self) -> None:
         self._closed = True
-        self._pool.shutdown(wait=True, cancel_futures=True)
+        # Not for longer: it may be waiting a minute for a busy service, and every page is stored already.
+        if self._worker:
+            self._queue.put((False, -1, "", Job()))  # wakes it up
+            self._worker.join(timeout=2)
 
     def works(self, composer: str, page: int = 1) -> dict[str, Any]:
         """A page of the works, or how far fetching them is."""
@@ -58,7 +65,7 @@ class Catalogues:
         about, stale = store.cache_get_with_stale(self._key(composer, "about"), min(up.stale_ttl, up.cache_ttl))
         if about is not None:
             if stale and not up.offline:
-                self._start(composer)
+                self._start(composer, refresh=True)
             works = []
             if 1 <= page <= about["pages"]:
                 works, _ = store.cache_get_with_stale(self._key(composer, page), up.stale_ttl + up.cache_ttl)
@@ -81,7 +88,7 @@ class Catalogues:
         left = math.ceil((job.total - job.done) / per_page) if job.total else 10
         return min(max(5, left + 5), 120)
 
-    def _start(self, composer: str) -> Job:
+    def _start(self, composer: str, refresh: bool = False) -> Job:
         """The running job of a composer; a new one if there is none, unless it just failed."""
         with self._lock:
             job = self._jobs.get(composer)
@@ -90,8 +97,19 @@ class Catalogues:
             job = self._jobs[composer] = Job()
             if self._closed:
                 raise UpstreamError("musicbrainz", "shutting down")
-            self._pool.submit(self._run, composer, job)
+            self._queue.put((refresh, next(self._order), composer, job))
+            if self._worker is None:
+                self._worker = threading.Thread(target=self._work, name="lfmshim-works", daemon=True)
+                self._worker.start()
             return job
+
+    def _work(self) -> None:
+        while True:
+            _, _, composer, job = self._queue.get()
+            if self._closed:
+                return
+            self._run(composer, job)
+            self._queue.task_done()
 
     def _run(self, composer: str, job: Job) -> None:
         wait: float = RETRY_AFTER
@@ -106,6 +124,8 @@ class Catalogues:
             log.info("works of %s failed: %s", composer, exc)
             wait = exc.retry_after or RETRY_AFTER
         except Exception:
+            if self._closed:  # the database may be closed by now
+                return
             log.exception("works of %s failed", composer)
         job.retry_at = self.app.clock() + wait
         job.running = False

@@ -1,6 +1,7 @@
 """composer.getWorks: a whole catalogue, fetched in the background."""
 
 import threading
+import time
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
@@ -43,7 +44,7 @@ class CatalogueTests(unittest.TestCase):
 
     def finish(self):
         """Wait until no job is running any more."""
-        self.app.catalogues._pool.submit(lambda: None).result(timeout=10)
+        self.app.catalogues._queue.join()
 
     def test_first_answer_is_working_then_the_works(self):
         gate = threading.Event()
@@ -187,6 +188,34 @@ class CatalogueTests(unittest.TestCase):
         closing.join(5)
         self.assertFalse(closing.is_alive())
         self.assertLess(len(self.t.urls("/work")), 3)
+
+    def test_closing_does_not_wait_for_a_busy_service(self):
+        reached, gate = threading.Event(), threading.Event()
+        self.addCleanup(gate.set)
+        self.t.add(f"{MB}/work", lambda *a: reached.set() or gate.wait(30) and self.page(*a))
+        self.ask()
+        self.assertTrue(reached.wait(5))
+        started = time.monotonic()
+        self.app.catalogues.close()
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_new_composers_come_before_old_ones(self):
+        old, new, other = (COMPOSER[:-1] + c for c in "0ab")
+        for mbid in (old, new, other):
+            self.t.add_json(f"{MB}/artist/{mbid}", {"id": mbid, "name": mbid})
+        self.ask(mbid=old)
+        self.finish()
+        self.app.clock.sleep(31 * 86400)
+        reached, gate = threading.Event(), threading.Event()
+        self.t.add(f"{MB}/work", lambda *a: reached.set() or gate.wait(5) and self.page(*a))
+        self.ask(mbid=other)  # keeps the worker busy
+        self.assertTrue(reached.wait(5))
+        before = len(self.t.urls("/artist"))
+        self.ask(mbid=old)
+        self.ask(mbid=new)
+        gate.set()
+        self.finish()
+        self.assertEqual([u.split("/artist/")[1][:36] for u in self.t.urls("/artist")[before:]], [new, old])
 
     def test_runs_in_the_background(self):
         seen = []
