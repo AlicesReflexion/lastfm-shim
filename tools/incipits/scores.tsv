@@ -391,7 +391,6 @@ asap	Beethoven/Piano_Sonatas/28-1/xml_score.musicxml	1			e7d0b300-9708-333f-86d6
 asap	Beethoven/Piano_Sonatas/28-2/xml_score.musicxml	1			02af76d5-d154-3324-adb0-f0c33601dccd	Sonata for Piano no. 28 in A major, op. 101: II. Lebhaft, marschmäßig. Vivace alla marcia
 none		1			f26d0532-3e21-4fe8-b91d-c8febb1e360b	Prelude in B minor, BWV 855a
 none		1			c12df51b-104e-497d-adda-4add957299db	Prelude in B minor, BWV 855a
-none		1			dd717f5b-f80b-48f3-9a67-e9940ec9b2fb	Zwölf vierhändige Klavierstücke für kleine und große Kinder, op. 85: Nr. 12. Abendlied
 none		1			db2d434f-7b2c-49f2-804d-09d5453e1e02	Zwölf vierhändige Klavierstücke für kleine und große Kinder, op. 85: Nr. 12. Abendlied
 rism	550504371	3			8ec70796-43ab-4d77-9d16-6785df87fbdf	Adagio in E‐flat major, K. 516
 rism	450106267	1			1fb47eeb-8045-3506-9465-c07ba10a22e5	Musikalisches Opfer, BWV 1079: VIII. Trio: a. Largo
@@ -3245,3 +3244,224 @@ pdmx	Qme2pf1mMBVctZeKNn1VJzYiUDcgszD3WhTnAC53D9uFRs 2201606	1			bc5ea881-5f8b-3c
 pdmx	QmTRPZhYJzrAhjguwW93X9djKmqXbW4je5uv15yoRf7GBu 6058350	1			2afb0719-5599-45a4-a808-a57c3c83df1e	6 moments musicaux, op. 16: No. 4. Presto in E minor
 pdmx	Qmdc75HV6tGZcYsrPFw87yngDPvCWSFwF3CXXnj9yySiXJ 6249454	1			24693797-d043-357a-9949-d9693ae3dfeb	Études-tableaux, op. 39: No. 1 in C minor: Allegro agitato
 pdmx	QmZVy7EZ7nTDjKrLFPsawgpGD9vbZzSPUVy9mwovEiu4iz 5923006	1			66f59083-0d1e-48fd-99d8-dfa226cbd616	Études-tableaux, op. 39: No. 2 in A minor: Lento assai
+hand	embryons1				c36ac6a3-092c-373a-9f70-0d8be7437bdb	Embryons desséchés
+hand	embryons1				401af7f6-f65e-3c43-ad53-3496ce8394c6	Embryons desséchés : I. d’Holothurie
+hand	embryons2				b1f98c6f-6873-31e5-91bd-fde8428d30c2	Embryons desséchés : II. d’Edriopthalma
+hand	embryons3				e8057d24-6fe6-354e-902a-af521764b42b	Embryons desséchés : III. de Podophthalma
+hand	descr1				e8a623e6-2179-4a56-821b-9cfae6efc056	Descriptions automatiques
+hand	descr1				a3c295af-afdc-427c-b40b-85aa2d1dff6a	Descriptions automatiques : I. Sur un vaisseau
+hand	descr2				fa774b3d-46b1-4fa0-8d29-19e30adcaf25	Descriptions automatiques : II. Sur une lanterne
+hand	descr3				9418d319-659c-4125-a075-a27cf1716387	Descriptions automatiques : III. Sur un casque
+hand	froides1a				6afa05d1-4e89-3693-add1-833061ce9e09	Pièces froides : no. 1, Airs à faire fuir : I. D’une manière très particulière
+hand	froides1b				437320e0-c715-3bec-83c3-f0d1d6e33081	Pièces froides : no. 1, Airs à faire fuir : II. Modestemente
+hand	froides1c				fca9d5c5-bffb-3a7e-890a-aec129869792	Pièces froides : no. 1, Airs à faire fuir : III. S’inviter
+hand	froides2a				4dff33c3-8f06-3e6a-bcd0-7f9d286a7cbc	Pièces froides: no. 2, Danses de travers: I. En y regardant à deux fois
+hand	froides2b				3c08d649-6d7a-311b-889e-0c824df8eac6	Pièces froides: no. 2, Danses de travers: II. Passer
+hand	froides2c				f38d06da-7d1b-3cd2-a0ff-fbc213aa0a70	Pièces froides: no. 2, Danses de travers: III. Encore
+hand	poire0				ce576ab1-8415-4bdd-9859-266467201876	Trois morceaux en forme de poire
+hand	poire0				8186cea3-be16-33f4-bcf1-9e2b0d0325b0	Trois morceaux en forme de poire : Manière de commencement
+hand	poire0b				fb0d2c3e-3125-4939-94d3-125d63a223eb	Trois morceaux en forme de poire : Prolongation du même
+hand	poire1				25bbd24d-85c6-44fc-b5ed-bae2bcff5f2f	Trois morceaux en forme de poire : I. Lentement
+hand	poire2				dfaaaa39-6981-379f-9614-5e85bf92326e	Trois morceaux en forme de poire : II. Enlevé — De moitié — Premier temps
+hand	poire3				47278f8c-33ea-3ad1-9a1b-a4a43b5c2670	Trois morceaux en forme de poire : III. Brutal — Modéré — Au temps
+hand	poire4				53d4e2a8-23fe-3a71-a35a-28fbfa2ac82a	Trois morceaux en forme de poire : En plus
+hand	poire5				81227229-097e-3566-b993-475c146d4d62	Trois morceaux en forme de poire : Redite
+hand	sonnerie1				52cec92a-231a-4bff-b457-05263589a47f	Trois Sonneries de la Rose+Croix
+hand	sonnerie1				b942cfd8-7f52-3f13-b19b-93924a7ad7b0	Trois Sonneries de la Rose+Croix : I. Air de l’Ordre
+hand	sonnerie2				6a19eb32-d507-326b-99d4-90cd062e0d64	Trois Sonneries de la Rose+Croix : II. Air du Grand Maître (Le Sâr Joséphin Péladan)
+hand	sonnerie3				b85fb10e-43e3-3ca8-972f-0a4fc5a47c58	Trois Sonneries de la Rose+Croix : III. Air du Grand Prieur (Le Comte Antoine de la Rochefoucauld)
+hand	habit1				9acb0265-a690-4aed-8e5f-414e9ad38a8a	En habit de cheval
+hand	habit1				d7d609e7-9040-3bcb-aa10-a79b411181d2	En habit de cheval: I. Chorale
+hand	habit2				af0a76ad-ac2c-3e0b-b31c-258ce276420e	En habit de cheval: II. Fugue litanique
+hand	habit3				4970387d-7312-31ea-9b68-ca9810ba439d	En habit de cheval: III. Autre chorale
+hand	habit4				21ef57e5-c901-3563-aea6-87b2708ca8fa	En habit de cheval: IV. Fugue de papier
+hand	peccad1				56b893d2-c7d7-4c7a-9284-9c29287f95aa	Peccadilles importunes
+hand	peccad1				1e9c65c0-8682-4b56-9b39-ea698fa1bdee	Peccadilles importunes : I. Être jaloux de son camarade qui a une grosse tête
+hand	peccad2				e492bbb9-0b47-4296-ba0e-f73497a4cd3a	Peccadilles importunes : II. Lui manger sa tartine
+hand	peccad3				651ea598-fe81-400b-974a-53f2a2fe61a4	Peccadilles importunes : III. Profiter de ce qu'il a des cors aux pieds lui prendre son cerceau
+hand	nocturne1				1379f89c-31a2-3000-bf1c-ea1d43b259d9	Cinq Nocturnes : No. 1. Doux et calme
+hand	nocturne2				3f5bac10-3131-31a1-a26b-4decee33bc40	Cinq Nocturnes : No. 2. Simplement
+hand	nocturne3				c376cb91-937e-3281-bc03-d721e40a8c33	Cinq Nocturnes : No. 3. Un peu mouvementé
+hand	sarab1				9f2bc158-38b2-3c77-9561-5e73b72c1324	Première Sarabande
+hand	sarab2				d3d04831-2154-325d-81aa-421d66385555	Deuxième Sarabande
+hand	sarab3				272e00ce-1aae-40a0-86bd-5141bbaca7d5	Troisième Sarabande
+hand	heures1				11c9dc95-1f90-463f-a7d4-8de7f7d6cae6	Heures séculaires et Instantanées
+hand	heures1				9da34a9c-69da-3fe3-84a7-8a5458f2b81e	Heures séculaires et instantanées : No. 1. Obstacles venimeux
+hand	heures2				2a30e1ca-3244-3194-b492-06836ffd3b5d	Heures séculaires et instantanées : No. 2. Crépuscule matinal (de midi)
+hand	heures3				943b31d1-e921-36b1-bbf1-2c890bbf4e34	Heures séculaires et instantanées : No. 3. Affolements grantiques
+hand	pantins				7ce248a4-c967-4cf0-a4c6-b863655c763c	Les pantins dansent
+hand	tapisserie				d03b68c4-da71-3e92-b560-32133b8fc333	Prélude en tapisserie
+hand	belle1			piano arrangement	4138c361-4f19-4228-866f-0ab0b72c199f	La Belle Excentrique (Fantasie sérieuse)
+hand	belle1			piano arrangement	732e9340-117f-32b2-a92a-9bc66e3473bb	La Belle Excentrique (Fantasie sérieuse) : I. Grande ritournelle. Pas trop vite
+hand	belle2			piano arrangement	14a8ee2d-55d0-398e-8832-da3215119b2e	La Belle Excentrique (Fantasie sérieuse): II. Marche franco‐lunaire
+hand	belle2			piano arrangement	cf4688df-1087-4d01-b00c-c90099c9a96a	La belle excentrique : Marche Franco-Lunaire
+hand	belle3			piano arrangement	d5b3e5c0-7ae4-330a-8e11-59e0bcb75b8e	La Belle Excentrique (Fantasie sérieuse): III. Valse du “Mystérieux baiser dans l’œil”. Mouvement de valse
+hand	belle3			piano arrangement	5415f7f7-49f1-4f1c-b034-3161e267089b	La belle excentrique : Valse du « Mystérieux baiser dans l’oeil »
+hand	belle4			piano arrangement	3ac7c373-a008-3b68-8a2b-ba509ed12ebd	La Belle Excentrique (Fantasie sérieuse): IV. Cancan grand-mondain. Galop
+hand	porte				73c458a6-81ba-30fd-aa88-ba118b924d81	Prélude de la porte héroïque du ciel
+hand	gnos4				501f308d-0e5f-3e8d-8e17-9858ea3f0a5a	Gnossienne no. 4
+hand	gnos5				64c35cb8-428b-34a7-9376-3333b27ae9bf	Gnossienne no. 5
+hand	gnos6				1a085f20-121d-3426-bb88-868569783f9b	Gnossienne no. 6
+hand	prel1				eb394457-bab6-3734-9c0d-51162e149113	Quatre Préludes : Fête donnée par des chevaliers normands en l’honneur d’une jeune demoiselle
+hand	prel2				4efaa284-79e1-3fbf-bae1-b5c92100a3ab	Quatre Préludes : Prélude d’Eginhard
+hand	prel3				74f5cac7-1704-3d3f-9a26-08ca745f8eff	Quatre Préludes : 1er Prélude du Nazaréen
+hand	prel4				7eface57-f282-314c-828c-76fbac1050d1	Quatre Préludes : 2ème Prélude du Nazaréen
+hand	relache			piano arrangement	caaf03ed-e6f1-4cb9-849c-8448c8ca6ddd	Relâche
+hand	relache			piano arrangement	53fc86c9-8541-4edb-81d2-6573d82e0900	Relâche, premier acte : Ouverturette
+hand	br761				7553bce7-2e67-341c-9533-59053fd7d935	8 Klavierstücke, op. 76: Nr. 1. Capriccio in F-sharp minor: Un poco agitato
+hand	br762				17124083-d61c-3bb4-ab8e-e810e170c5b3	8 Klavierstücke, op. 76: Nr. 2. Capriccio in B minor: Allegretto non troppo
+hand	br1161				f8bb7908-3089-3fc1-a11b-abd70097bce8	7 Fantasias, op. 116: No. 1 in D minor. Capriccio. Presto energico
+hand	br1163				d35a150d-1eb3-3ff8-aa31-04c3b85e11ce	7 Fantasias, op. 116: No. 3 in G minor. Capriccio. Allegro passionato
+hand	br1165				3990664f-64b8-3ff5-817b-3350470a7cfe	7 Fantasias, op. 116: No. 5 in E minor. Intermezzo. Andante con grazia ed intimissimo sentimento
+hand	br1166				732fd2a0-9428-3f40-af74-8eaf5725fe03	7 Fantasias, op. 116: No. 6 in E major. Intermezzo. Andanti teneramente
+hand	br1167				ae92ba1c-f4f9-39b7-88e9-654fd936836f	7 Fantasias, op. 116: No. 7 in D minor. Capriccio. Allegro agitato
+hand	ravvn				96b050d7-9778-4c98-821e-3f0a3eaac34e	Valses nobles et sentimentales
+hand	kaddisch			voice	5c5f051e-61cf-3274-ac65-b15b58607c0c	Deux mélodies hébraïques: No. 1. Kaddisch
+hand	d915				e9e90c8a-224d-3ab8-93cb-4bfdd0072f0c	Allegretto in C minor, D. 915
+hand	preludes			piano arrangement	5e852053-64ba-3013-a86b-daf146791dda	Les Préludes, S. 97
+hand	tasso			piano arrangement	bcf56829-d97c-3b4e-89a9-f2309ef4c872	Tasso: Lamento e Trionfo, S. 96
+hand	dukas			piano arrangement	39c69a8c-9279-320e-b90e-c3ff4217c293	L’Apprenti sorcier
+hand	poule				604f1ac6-fefd-4b0a-a24f-44eb0feaa3b8	Nouvelles Suites de Pièces de Clavecin: La Poule
+hand	sauvages				6b3f32c1-f787-432b-b5e7-2cc9a6da9543	Nouvelles Suites de Pièces de Clavecin: Les Sauvages
+hand	enharm				a72fe8cd-c4d2-48d5-a4fe-6f6f790d98e9	Nouvelles Suites de Pièces de Clavecin: L'Enharmonique. Gracieusement.
+hand	egypt				2ff370b6-e5c8-43ec-8881-33880eff4eec	Nouvelles Suites de Pièces de Clavecin: L'Égyptienne
+hand	indisc				fefeed07-42e8-4531-893d-92e6b621a47c	Pieces de Clavecin en Concerts, Quatrième Concert, RCT 10 : L'indiscrète
+hand	larameau				8841d442-2cf9-4ce4-b063-3f1534cc5230	Pieces de Clavecin en Concerts, Quatrième Concert, RCT 10 : La Rameau
+hand	lacupis				3d5f1257-23aa-4f38-8696-177b9c4fbb70	Pieces de Clavecin en Concerts, Cinquième Concert, RCT 11 : La Cupis
+hand	rammen				f9e1711c-5cb8-4a7f-bbc7-640a2d3e7f16	Nouvelles Suites de Pièces de Clavecin: Menuet I — Menuet II
+hand	dvreq			melody	13a54c2c-4075-47a4-aba8-ed399e1c2578	Requiem v B-moll, op. 89, B. 165
+hand	dvreq			melody	31b00f45-214b-45c7-9729-f16dc60cf793	Requiem v B-moll, op. 89, B. 165: I. oddíl: I. Introitus: Requiem aeternam
+hand	dvwater			piano arrangement	74f6cbcf-553f-31a4-80c0-8edc0173b41f	Vodník, op. 107, B. 195
+hand	dvnature			piano arrangement	242e1428-78b7-3ca4-b928-970832a6c70e	In Nature's Realm Overture, op. 91, B. 168 "V přírodě"
+hand	dvhus			piano arrangement	dfda8d48-a9e5-4af1-8b84-e16820fd0c7b	Husitská, dramatická ouvertura, op. 67, B. 132
+hand	dvser1			oboe, bassoon	f347b545-dd80-4d28-b634-e326649d0abc	Serenáda pro dechové nástroje, op. 44, B. 77
+hand	dvser1			oboe, bassoon	57d930b2-3681-3d92-8862-bb663abb69d8	Serenade for Winds and Strings in D minor, op. 44, B. 77: I. Moderato quasi marcia
+hand	dvser2			clarinets in B flat, bassoons	2eaad24b-0b32-3ee6-a9c5-bf4d950cf852	Serenade for Winds and Strings in D minor, op. 44, B. 77: II. Menuetto e Trio
+hand	dvser3			clarinet in A, bass	56081182-ac0a-31d6-adb9-08988cfbcd29	Serenade for Winds and Strings in D minor, op. 44, B. 77: III. Andante con moto
+hand	dvser4			melody	d89dc371-e0e3-37cf-8a38-b601ee542553	Serenade for Winds and Strings in D minor, op. 44, B. 77: IV. Finale. Allegro molto
+hand	mai1			violin	ac88ee8a-b654-4696-a9ec-cc3d1063f4aa	Schwedische Weisen und Tänze für Violine und Clavier, op. 6
+hand	mai1			violin	682bb041-63bc-4478-820b-6e7ee325cb5d	Schwedische Weisen und Tänze, op. 6: I. Moderato ed espressivo
+hand	mai2			violin	90e209d3-8b2e-4bae-a328-9961828bdb3e	Schwedische Weisen und Tänze, op. 6: II. Allegro non troppo
+hand	mai3			violin	d868d311-9766-4ac5-8d5e-2b9c55db669a	Schwedische Weisen und Tänze, op. 6: III. Andante
+hand	mai4			violin	04e1f2dc-7413-4649-a746-57c86e0179c4	Schwedische Weisen und Tänze, op. 6: IV. Allegro non troppo
+hand	mai5			violin	6decc792-a4a0-495c-a20a-282cd176055b	Schwedische Weisen und Tänze, op. 6: V. Andante
+hand	mai6			violin	76f8c851-a74c-4144-95dd-c608d9ef3273	Schwedische Weisen und Tänze, op. 6: VI. Allegro
+hand	haensel			piano arrangement	fc89d2b2-bcde-4569-a8cc-c504871c5bd1	Hänsel und Gretel
+hand	haensel			piano arrangement	0f2c6bb0-6a63-3ddf-b023-6d4483b497d2	Hänsel und Gretel: Vorspiel (Overture)
+hand	ruslan			piano arrangement	d1b335d1-fda6-4ede-87f0-3756432827a7	Руслан и Людмила
+hand	ruslan			piano arrangement	48479c0d-e4d3-301c-b682-00ab73a9cc9d	Руслан и Людмила: Увертюра
+hand	abend			melody	dd717f5b-f80b-48f3-9a67-e9940ec9b2fb	Zwölf vierhändige Klavierstücke für kleine und große Kinder, op. 85: Nr. 12. Abendlied
+hand	dvq1			violin I	e8b8fd8a-b631-4233-8ac5-4bba1125017d	String Quartet no. 13 in G major, op. 106, B. 192
+hand	dvq1			violin I	e4c02c5b-8fc3-39e5-a67c-d8cab7c70c86	String Quartet no. 13 in G major, op. 106, B. 192: I. Allegro moderato
+hand	dvq2				5dd0513f-b409-3bd7-8e96-c30f5a580971	String Quartet no. 13 in G major, op. 106, B. 192: II. Adagio ma non troppo
+hand	dvq3			violin I	486ac32e-854f-313c-ba65-33e290773cab	String Quartet no. 13 in G major, op. 106, B. 192: III. Molto vivace
+hand	dvq4			violin I	94e91ad0-ae9a-3b54-9546-6227dbe43018	String Quartet no. 13 in G major, op. 106, B. 192: IV. Finale: Andante sostenuto - Allegro con fuoco
+hand	dv41			violin I	f2c9ff21-f234-43af-9f1a-9ded1b808098	Symfonie č. 4 d moll, op. 13
+hand	dv41			violin I	88d4d150-99bd-47af-9a55-0bf510ba9aaf	Symfonie č. 4 d moll, op. 13: I. Allegro
+hand	dv42			clarinet in B flat	1b55ae68-42ad-4d66-82f0-eade4b29644a	Symfonie č. 4 d moll, op. 13: II. Andante sostenuto e molto cantabile
+hand	dv43			violin I	0bda52fa-c9e0-4c6c-ad4c-2c5828e0297d	Symfonie č. 4 d moll, op. 13: III. Scherzo (Allegro feroce)
+hand	dv44			violin I	43551681-9e94-4dc5-add0-5ee9063b1b49	Symfonie č. 4 d moll, op. 13: IV. Finale: Allegro con brio
+hand	dvcarn			violin I	6fd403fe-6720-3c7f-8aae-e51216c06b51	Carnival Overture, op. 92, B. 169
+hand	dvwheel			cellos	c2198af4-b8e3-41e1-98e9-1038acece212	Zlatý kolovrat, op. 109, B. 197
+hand	dv71			violas, cellos	dc7764f9-1d1a-409c-b261-7fa41ff6da81	Symphony no. 7 in D minor, op. 70
+hand	dv71			violas, cellos	c2ced375-cafe-3c6d-9b90-043a6f3fd731	Symphony no. 7 in D minor, op. 70: I. Allegro maestoso
+hand	dv72			clarinet in B flat	ba587e7f-4d66-307a-8b6a-25c5c7a9d449	Symphony no. 7 in D minor, op. 70: II. Poco adagio
+hand	dv73			violin I	7f326c46-2a84-3a8f-92a1-a2d016d80dd2	Symphony no. 7 in D minor, op. 70: III. Scherzo: Vivace - Poco meno mosso
+hand	dv74			cellos	3dbfc50a-53d0-3eb5-ae82-616fdfa1edfe	Symphony no. 7 in D minor, op. 70: IV. Finale: Allegro
+hand	dvsl1			violin arrangement	a8e4b15d-f051-4cfa-a8e5-2929bd877ac8	Slavonic Dances, op. 46, B. 83
+hand	dvsl1			violin arrangement	782fc932-3c6b-4dea-b47d-93494bb3c680	Slavonic Dances, op. 46, B. 83: No. 1 in C major (Furiant)
+hand	dvsl2			violin arrangement	4b417d1e-c295-49d7-b184-b88422aea50f	Slavonic Dances, op. 46, B. 83: No. 2 in E minor (Dumka)
+hand	dvscherzo			horn in low B flat	2ecaad04-87f6-3e97-926e-5230c4b47972	Scherzo capriccioso, op. 66, B. 131
+hand	capit			piano arrangement	854f7f28-f202-3d7a-a424-abc659e7f70e	Capriccio italien, op. 45
+hand	man1			piano arrangement	1ea0c6a0-b96c-3d87-ad8f-ec8e50b9ec87	Manfred Symphony in B minor, op. 58
+hand	man1			piano arrangement	0290284f-09aa-3756-9417-4e8057eca93b	Manfred Symphony in B minor, op. 58: I. Lento lugubre - Moderato con moto - Andante
+hand	man2			piano arrangement	5c10f47d-c12b-3d7a-8dc1-0d2d90cd7217	Manfred Symphony in B minor, op. 58: II. Vivace con spirito
+hand	man3			piano arrangement	f71b29c5-2b04-36e0-81fc-754612568ffc	Manfred Symphony in B minor, op. 58: III. Pastorale. Andante con moto
+hand	man4			piano arrangement	65e1328b-0672-3a40-98a0-89b2a607e921	Manfred Symphony in B minor, op. 58: IV. Allegro con fuoco
+hand	marc1			melody	529756c0-6a22-496e-a3b3-dc0c195bb538	Concerto per oboe, archi e continuo in re minore, S D935
+hand	marc1			melody	10774ea9-51de-33e7-b840-f36a9273f154	Concerto in D minor after Alessandro Marcello, BWV 974: I.
+hand	dv51			clarinets in B flat, horns	b26ec6f1-c573-4f76-b53e-03c5a2d222b7	Symphony no. 5 in F major, op. 76
+hand	dv51			clarinets in B flat, horns	f5e79871-2a1e-39be-ab5a-18c85cef186b	Symphony no. 5 in F major, op. 76: I. Allegro ma non troppo
+hand	dv52			cellos, basses	27c359c2-2c52-3e73-8725-33fd436d05c3	Symphony no. 5 in F major, op. 76: II. Andante con moto
+hand	dv53			winds, cellos	b71ce6d5-5cd4-3994-b343-0df9624aaabc	Symphony no. 5 in F major, op. 76: III. Andante con moto, quasi l'istesso tempo - Allegro scherzando
+hand	dv54			cellos	4c749f03-e02c-37e1-9275-be0fe1a1475b	Symphony no. 5 in F major, op. 76: IV. Finale: Allegro molto
+hand	akad			melody, bass	21b72b56-e6eb-474e-a0cb-2a8debe25c6c	Akademische Fest‐Ouvertüre, op. 80
+hand	hv0			oboes, bassoons	d6565eab-6dae-353e-864e-f6c82c952d22	Variations on a Theme by Joseph Haydn, op. 56a
+hand	hv0			oboes, bassoons	6fa6c0e7-0007-369b-929c-10eabb105f9a	Variations on a Theme by Joseph Haydn, op. 56a: Thema. Chorale St. Antoni. Andante
+hand	hv1			violins, cellos	8f1da441-8a9b-3d2f-bdd1-ee0b5091315a	Variations on a Theme by Joseph Haydn, op. 56a: Variation I. Poco più animato
+hand	hv2			clarinets in B flat, cellos	2a74d6be-0a2e-361c-8d9b-f438bd500e82	Variations on a Theme by Joseph Haydn, op. 56a: Variation II. Più vivace
+hand	hv3			oboes, cellos	64fd348a-cbc2-3abf-bfca-ec277fa41b64	Variations on a Theme by Joseph Haydn, op. 56a: Variation III. Con moto
+hand	hv4			oboe, violas	b3c85657-68e1-3406-84c4-4e34b878d25c	Variations on a Theme by Joseph Haydn, op. 56a: Variation IV. Andante con moto
+hand	hv5			oboes, cellos	4b1c3a0f-207f-319d-acb5-490907a5a8e2	Variations on a Theme by Joseph Haydn, op. 56a: Variation V. Vivace
+hand	hv6			horns in low B flat, double bassoon	2dbfcb93-aa1c-3f74-8cc7-f52e4f0ad81e	Variations on a Theme by Joseph Haydn, op. 56a: Variation VI. Vivace
+hand	hv7			flute, cellos	e9d30756-5fdf-338e-8893-8509d24fb087	Variations on a Theme by Joseph Haydn, op. 56a: Variation VII. Grazioso
+hand	hv8			violins, cellos	93e88832-89a7-3b35-951a-aecad61f7eca	Variations on a Theme by Joseph Haydn, op. 56a: Variation VIII. Presto non troppo
+hand	hv9			basses	c99ac577-953b-32e0-923c-72f3c240c017	Variations on a Theme by Joseph Haydn, op. 56a: Finale. Andante
+hand	tragic			piano arrangement	b276bb79-d8e4-3e2d-9400-417760322f9a	Tragische Ouvertüre, op. 81
+hand	pavane				7158bf7a-df0f-325d-8157-d15ff15bb771	Pavane pour une infante défunte
+hand	raps1			piano arrangement	47889055-6fb8-4534-ae93-0047976de763	Rapsodie espagnole
+hand	raps1			piano arrangement	115ca3b9-e2dc-37f8-ad4b-13546e5c02e7	Rapsodie espagnole: I. Prélude à la nuit. Très modéré
+hand	raps2			piano arrangement	d38881fd-f115-3fbb-bb89-c8d5f142be22	Rapsodie espagnole: II. Malagueña. Assez vif
+hand	raps3			piano arrangement	29dcb25b-eed0-381d-ba5b-1fdadb30b65b	Rapsodie espagnole: III. Habanera. Assez lent et d'un rythme las
+hand	raps4			piano arrangement	e1d22d8c-91be-3a78-b918-ae2987178c0f	Rapsodie espagnole: IV. Feria. Assez animé
+hand	mer1			violas, cellos, basses	6b73c1be-7e55-48f2-bfdf-16f88e0a1d25	La Mer, trois esquisses symphoniques pour orchestre, L. 109
+hand	mer1			violas, cellos, basses	79701d0b-2e23-364b-ac7b-56a67f9b4425	La Mer, trois esquisses symphoniques pour orchestre, L. 109: I. “De l’aube à midi sur la mer”
+hand	mer2			winds, violins, violas and cellos	2841c050-ac4c-3b7f-b361-b37ebf727917	La Mer, trois esquisses symphoniques pour orchestre, L. 109: II. “Jeux de vagues”
+hand	mer3			cellos, basses	9b9acf70-f80e-377b-8448-38f8b3158be0	La Mer, trois esquisses symphoniques pour orchestre, L. 109: III. “Dialogue du vent et de la mer”
+hand	fuego			piano arrangement	34e12e21-81fc-4d49-a031-adbb3c707c1a	Fire Dance
+hand	fuego			piano arrangement	8925f9e5-4c3d-3bc3-a12d-780c00d588d1	El amor brujo: VIII. Danza ritual del fuego
+hand	fatuo			piano arrangement	b0c2ff9e-f39e-354f-aec2-26286c8348d3	El amor brujo: X. Canción del fuego fatuo
+hand	dolido			piano arrangement	b7f9c823-f8d8-4ad0-8bd2-8812ec6d61c6	Song of Injured Love
+hand	vida			piano arrangement	fa153509-a585-48c9-a788-161074af790b	La vida breve: Acto II. Interludio orquestal
+hand	prmarch			piano arrangement	0caf9512-7f6a-3edd-abb1-7386b3f186ee	Suite from “Love for Three Oranges”, op. 33A: III. Marche
+hand	prscherzo			piano arrangement	6b96907a-12c9-33e6-b6b7-5cfec26c28c4	Suite from "Love for Three Oranges", op. 33A: IV. Scherzo
+hand	prc1			clarinets	7598a5f7-825a-42ee-8641-3ed34fcf08fc	Piano Concerto no. 3 in C major, op. 26
+hand	prc1			clarinets	582f07ea-9dd9-3e74-8dc0-b45c55994b6e	Piano Concerto no. 3 in C major, op. 26: I. Andante – Allegro
+hand	prc2			piano arrangement	cdfbf7ed-2387-3d5f-809c-13bf42287af6	Piano Concerto no. 3 in C major, op. 26: II. Tema con variazioni (Andantino)
+hand	prc3			piano arrangement	f1f9dd88-facb-3a82-b119-a86b05621efd	Piano Concerto no. 3 in C major, op. 26: III. Allegro ma non troppo
+hand	vc1			piano arrangement	f7136e19-4a8a-42ae-be40-01e9d78b45d5	Concerto for Violin and Orchestra in D major, op. 35
+hand	vc1			piano arrangement	de172280-45e0-359d-9221-2189643b664f	Concerto for Violin and Orchestra in D major, op. 35: I. Allegro moderato
+hand	vc2			piano arrangement	e270e79d-160f-356c-9c17-ba027d972521	Concerto for Violin and Orchestra in D major, op. 35: II. Canzonetta. Andante
+hand	vc3			piano arrangement	c6cefd27-a6c3-3fad-b8d7-a0c37d96569e	Concerto for Violin and Orchestra in D major, op. 35: III. Finale. Allegro vivacissimo
+hand	insouth			violas, cellos	e83e0d9d-9bca-3ea7-96e2-3f7c092706f4	In the South (Alassio), op. 50
+hand	op257				5b2ad9b8-a992-393f-856a-a06d8b987d17	Étude in C‐sharp minor, op. 25 no. 7: Lento
+hand	maz13				c05baf42-a65f-3def-a0ad-a44935e1d686	20 mazurków, op. 50, M56: No. 13. Moderato
+hand	maz14				0eabae57-21a4-3c2c-ae9e-0cf80bfaf201	20 mazurków, op. 50, M56: No. 14. Animato
+hand	maz15				87830696-d110-3ef5-9c1a-11f1f15523bc	20 mazurków, op. 50, M56: No. 15. Allegretto dolce
+hand	maz16				14f8c598-e7b5-305d-8b68-81ca261db593	20 mazurków, op. 50, M56: No. 16. Allegramente – Vigoroso
+hand	galc				d46f9f73-09e8-41a6-b5de-f636006723ea	Harpsichord Sonata no. 2 in C minor
+hand	galc				8a41def6-a271-496f-a17f-f0682bd1e250	Harpsichord Sonata no. 2 in C minor: I. Larghetto
+hand	galf				f0c1dbc4-3f72-458c-b775-f3e647fe1ea7	Keyboard Sonata in F minor, Illy 9
+hand	galf				c0e1d735-0c74-4c75-ba84-44e9ff5c14e7	Keyboard Sonata in F minor, Illy 9: I. Andante spiritoso
+hand	damoiselle			piano arrangement	40ce7425-f0f1-42e6-92e6-9d7af59acd74	La Damoiselle élue, L. 62, CD 69
+hand	moncoeur			piano arrangement	460c7f4f-9193-34eb-b3e4-096d751c89d9	Samson et Dalila : Acte II, scène 3. « Mon cœur s’ouvre à ta voix » (Dalila)
+hand	moncoeur			piano arrangement	7d8ab0fb-8af2-3b8d-b9c0-01aa756712a2	I Belong to You / Mon cœur s’ouvre à ta voix
+hand	enescu			melody	a13860f7-1613-3ca6-9bfc-4ef098e860a6	Rapsodia nr. 1 în La major, op. 11/1 „Rapsodia română”
+hand	stjohn			winds, strings	4cf054c4-bc24-312b-81de-9636f2f0b356	St. John’s Night on the Bare Mountain
+hand	lanotte			winds and strings, timpani	0309a1aa-2b5f-471f-9442-afceda2ab4a0	La notte, S. 516a
+hand	flasq1				177a4588-dbb5-31d4-9b0f-bd843cab24df	3 véritables préludes flasques : No. 1. Sévère réprimande
+hand	flasq2				25270269-22ce-3fa2-b190-5d972efd6275	3 véritables préludes flasques : No. 2. Seul à la maison
+hand	flasq3				e0273acd-e131-3987-bd92-80c50a3766ee	3 véritables préludes flasques : No. 3. On joue
+hand	masq1				705828f8-cfbf-4e95-8a80-75b1dce8b5b8	Masques, op. 34, M35
+hand	masq1				3a226b35-2d51-4129-80f2-2af08abf17f9	Masques, op. 34, M35: I. Shéhérazade
+hand	masq2				03e95dcb-b657-48b9-821d-ac9923fc06aa	Masques, op. 34, M35: II. Tantris le bouffon
+hand	masq3				d69ab09b-e57b-4f6e-9546-eca1027541a1	Masques, op. 34, M35: III. Sérénade de Don Juan
+hand	hun1			second player	3b9b3faf-536a-4145-affe-04ce4d30389f	Hungarian Dances for piano, 4 hands, WoO 1, Book 1, no. 1 in G minor: Allegro molto
+hand	hun3				a5cde12c-b884-41fe-b95d-48feeb4f7499	Hungarian Dances for piano, 4 hands, WoO 1, Book 1, No. 3 in F major: Allegretto
+hand	hun5				b62d098c-7dca-4ca8-b919-34431df961e7	Hungarian Dances for piano, 4 hands, WoO 1, Book 1, No. 5 in F-sharp minor: Allegro – Vivace
+hand	hun6				647fe212-1462-42b2-a2ff-557c1cdc93c9	Hungarian Dances for piano, 4 hands, WoO 1, Book 2, No. 6 in D-flat major: Vivace
+hand	hun10				4c595d57-e220-44e3-9177-b86d94a0c04e	Hungarian Dances for piano, 4 hands, WoO 1, Book 2, no. 10 in E major: Presto
+hand	stille			melody	884dcd59-eea5-3ea6-9ef5-83ba7087de6c	Stille Nacht, heilige Nacht
+hand	lw1			accompaniment	3f4b2d6c-45ed-34db-84da-9f09a5f10bdc	Liebeslieder-Walzer, op. 52: Nr. 1. Rede, Mädchen, allzu liebes
+hand	lw2			accompaniment	b7d666f9-1ac8-363c-b0a4-e9c473a4cf3b	Liebeslieder-Walzer, op. 52: Nr. 2. Am Gesteine rauscht die Flut
+hand	lw4			accompaniment	eae7554f-4758-37a0-ab4d-7b8fd886f101	Liebeslieder-Walzer, op. 52: Nr. 4. Wie des Abends schöne Röte
+hand	lw5			accompaniment	dde24802-8d21-35a3-995a-8b8111085f5c	Liebeslieder-Walzer, op. 52: Nr. 5. Die grüne Hopfenranke
+hand	lw6			accompaniment	728594f0-c613-346f-957e-a7398cd5652e	Liebeslieder-Walzer, op. 52: Nr. 6. Ein kleiner, hübscher Vogel
+hand	lw8			accompaniment	64937320-8ca2-3006-bf19-548c3b79c891	Liebeslieder-Walzer, op. 52: Nr. 8. Wenn so lind dein Auge mir
+hand	lw11			accompaniment	5cd5bcb8-ce2c-32c1-8816-621380f3f3f7	Liebeslieder-Walzer, op. 52: Nr. 11. Nein, es ist nicht auszukommen
+hand	nlw9			accompaniment	7a0b35d9-c3f0-3cd8-b87a-1022367bbc11	Neue Liebeslieder, op. 65: Nr. 9. Nagen am Herzen fühl ich
+hand	mvc2			piano arrangement	9241f25f-c16d-38e2-b18c-18e2d7004ed5	Violinkonzert in e-Moll, op. 64: II. Andante
+hand	mvc3			piano arrangement	6e6efb69-17ea-3687-af9c-3ba6d06f8446	Violinkonzert in e-Moll, op. 64: III. Allegretto non troppo – Allegro molto vivace
+hand	igor			piano arrangement	11f0e611-5cf9-3792-b436-a7fc79ebdf18	Prince Igor: Overture
+hand	polov			piano arrangement	9a81051a-cd0d-387c-8c71-fbf6788f90e0	Polovtsian Dances
+hand	enf3				0ea78179-3f59-4b91-9d11-e07e08314656	Enfantillages pittoresques : III. Marche du grand escalier

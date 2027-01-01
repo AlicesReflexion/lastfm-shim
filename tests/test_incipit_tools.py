@@ -314,6 +314,16 @@ class ScoreTest(unittest.TestCase):
             self.assertTrue(row.source and (row.file or row.source == "none") and row.bar > 0 and len(row.mbid) == 36 and row.title, row)
 
 
+    def test_openings_made_by_hand_have_a_source_and_are_all_in_the_table(self):
+        named = {r.file for r in scores.rows() if r.source == "hand"}
+        self.assertEqual(named, {f.stem for f in (scores.HERE / "hand").iterdir()})
+        library = scores.Scores(scores.Tools(Path(), Path(), Path(), Path()))
+        for name in named:
+            text, url, license_ = library.load("hand", name)
+            self.assertRegex(url, r"^https://archive\.org/details/[\w.-]+$", name)
+            self.assertEqual((license_, ET.fromstring(text).find(".//pitch") is not None), ("CC0 1.0", True), name)
+
+
 class LilyPondTest(unittest.TestCase):
     def bars(self, notes, fifths=0, beats=4, unit=4, pickup=0):
         """notes: (name, log of the length, sharps, tied, moment in units)"""

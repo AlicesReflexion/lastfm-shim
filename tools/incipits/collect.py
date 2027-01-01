@@ -28,7 +28,7 @@ CREATE TABLE incipit(id INTEGER PRIMARY KEY, format TEXT NOT NULL, notation TEXT
 CREATE TABLE work(mbid TEXT PRIMARY KEY, composer TEXT NOT NULL, place INTEGER NOT NULL, incipit INTEGER, of TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX work_composer ON work(composer, place) WHERE incipit IS NOT NULL;
 """
-NAMES = {"rism": "RISM", "pdmx": "PDMX", "mutopia": "Mutopia Project", "asap": "ASAP", "wikipedia": "Wikipedia"}
+NAMES = {"rism": "RISM", "pdmx": "PDMX", "mutopia": "Mutopia Project", "asap": "ASAP", "wikipedia": "Wikipedia", "hand": "Internet Archive"}
 
 
 def _json(url: str, **params: Any) -> Any:
@@ -160,7 +160,8 @@ def from_scores(rows: list[scores.Row], tools: scores.Tools, script_dir: Path) -
     def cut(key: tuple[str, str]) -> list[tuple[str, str, str]]:
         try:
             text, url, license_ = library.load(*key)
-            return [(scores.cut(text, row.bar, row.parts), url, license_) for row in by_file[key]]
+            # Those made by hand are already the line that is wanted.
+            return [(text if row.source == "hand" else scores.cut(text, row.bar, row.parts), url, license_) for row in by_file[key]]
         except Exception as exc:  # whatever is wrong with a file from outside, the others are fine
             print(f"!! {' '.join(key)}: {exc!r}"[:300])
             return [("", "", "")] * len(by_file[key])

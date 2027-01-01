@@ -4,8 +4,9 @@
 directory. No service has them by MusicBrainz ID, so `tools/incipits` collects them, run by hand on a
 computer, not on the server. The server only gets the finished file, of some megabytes.
 
-The notation itself is not in this repository and must not be added to it: some of it is not for commercial
-use, and all but CC0 asks for its source to be named. The file says where each opening comes from.
+The notation from other collections is not in this repository and must not be added to it: some of it is not for
+commercial use, and all but CC0 asks for its source to be named. The file says where each opening comes from.
+Only what was transcribed for the shim is here, in `tools/incipits/hand`.
 
 ## Sources
 
@@ -19,6 +20,7 @@ use, and all but CC0 asks for its source to be named. The file says where each o
 | [PDMX](https://zenodo.org/records/15571083), only `subset:no_license_conflict` | CC0 or public domain | Scores from musescore.com |
 | [Mutopia](https://www.mutopiaproject.org) | in each file | LilyPond files |
 | Wikipedia, `<score>` in a fixed version of an article | CC BY-SA 4.0 | Themes that the article says are the opening |
+| `tools/incipits/hand`, transcribed from printed scores in the [Internet Archive](https://archive.org) | CC0 1.0 | Openings that none of the others has. Each file names its score, and has just the bars that are shown. |
 
 `tools/incipits/scores.tsv` lists which file has which work, and from which bar. Lines were checked by hand for
 catalogue number, title, key and instruments, or found by rules that are as strict: scores from PDMX that have

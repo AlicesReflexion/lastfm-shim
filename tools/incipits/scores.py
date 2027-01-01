@@ -97,6 +97,10 @@ class Scores:
             name, number, *marked = file.split()
             return (_unpack((self.tools.pdmx / f"{name}.mxl").read_bytes()), f"https://musescore.com/score/{number}",
                     "public domain" if marked else "CC0 1.0")
+        if source == "hand":  # says itself which scan it is from
+            text = (HERE / "hand" / f"{file}.musicxml").read_text("utf8")
+            about = ET.fromstring(text).find("identification")
+            return text, about.findtext("source"), about.findtext("rights")
         if source == "wikipedia":
             return self._wikipedia(file)
         if source == "mutopia":
