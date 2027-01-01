@@ -1,0 +1,149 @@
+"""What the sources of opening bars have in common: reading numbers, keys and tempos, and comparing notes."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from typing import Any, Iterable
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent.parent))
+
+# A number within a catalogue, without its spelling: ("op", "27", "2"), ("K", "331", "").
+Number = tuple[str, str, str]
+
+_OPUS = re.compile(r"(?:op(?:us)?\.?|oeuvre)?\s*(\d+[a-z]?)(?:\s*(?:[/,.:]|n[ro°]?\.?)\s*(?:n[ro°]\.?\s*)?(\d+))?", re.IGNORECASE)
+_WOO = re.compile(r"WoO\.?\s*(\d+)(?:\s*(?:[/,.]|no\.)\s*(\d+))?", re.IGNORECASE)
+_OTHER = re.compile(r"(K|BWV|D|MWV|RV|B|S|WN|TH|BB|M|L)\.?\s*((?:Anh\.?\s*)?[A-Z]{0,2}\s*\d+(?:\s?[a-z])?)(?:/(\d+))?")
+
+
+def opus(text: str) -> Number | None:
+    """"op. 27 no. 2", "27/2", "[op.27,2]", "WoO 59"."""
+    text = re.sub(r"[\[\]]", "", text or "").strip()
+    if m := _WOO.fullmatch(text):
+        return "WoO", m[1], m[2] or ""
+    if m := _OPUS.fullmatch(text):
+        return "op", m[1].lower(), m[2] or ""
+    return None
+
+
+def catalogue(code: str, text: str) -> Number | None:
+    """The number in one of the catalogues, where MusicBrainz has the same code before it."""
+    m = _OTHER.fullmatch(f"{code} {(text or '').strip()}")
+    return (code, re.sub(r"(?<=\d)\s+", "", re.sub(r"\s+", " ", m[2])), m[3] or "") if m else None
+
+
+def work_numbers(work: dict[str, Any]) -> set[Number]:
+    """All numbers of an entry of composer.getWorks."""
+    out: set[Number] = set()
+    for text in [work.get("opus"), work.get("catalogue")] + [n["number"] for n in work.get("numbers") or []]:
+        code = (text or "").split(" ")[0]
+        if code == "K.":  # "K. 300i/331" has two numbers, "K. 439b/2/KV Anh 229/2" is no. 2 of something
+            text = re.sub(r"(?<=\d)([a-z]?)/\d{1,2}(?![\da-z])", r"\1", text)
+        for one in (text or "").split("/") if code == "K." else [text or ""]:
+            one = one if one.startswith(code) else f"{code} {one}"
+            m = _OTHER.fullmatch(one.strip())
+            if number := catalogue(m[1], one.strip()[len(m[1]):].lstrip(". ")) if m else opus(one):
+                out.add(number)
+    return out
+
+
+_MAJOR_MINOR = {True: " major", False: " minor"}
+_TEMPO = re.compile(
+    r"(?i)\b(adagi|alleg|andant|lent|larg|prest|vivac|moder|maest|grave|menue|minue|scher|rondo|finale|tempo|langs|schne|lebha"
+    r"|mäßig|massig|bewegt|ruhig|zart|rasch|frisch|innig|kräft|krafti|gavot|bourr|sarab|gigue|giga|allem|coura|corre|prael|prelu"
+    r"|präl|fug|aria|recit|choral|theme|tema|marci|march|alla|poloc|polon|sicil|canta)")
+
+
+def tempos(text: str) -> set[str]:
+    """The words of a movement's title that say which one it is, whatever the spelling."""
+    return {m.lower() for m in _TEMPO.findall(text or "")}
+
+
+def words(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[^\W\d_]{4,}", (text or "").lower())}
+
+
+@dataclass
+class Opening:
+    """The opening bars in one source."""
+
+    source: str             # of what it is from, to tell whether two agree independently
+    url: str
+    license: str
+    format: str             # "pae" or "mei"
+    notation: str
+    notes: list[str] = field(default_factory=list)  # pitch and octave, as "c4"
+    bars: int = 0
+    voice: str = ""
+    rank: int = 0           # 0 is closest to the composer
+    fits: int = 0           # how well tempo and key say that it is this movement
+    signature: str = ""     # key and time signature
+
+
+def start(opening: Opening) -> tuple[str, ...]:
+    """What two sources of the same music have in common: the first notes, without octaves."""
+    return tuple(n[0] for n in opening.notes[:6])
+
+
+def alike(one: Opening, other: Opening) -> bool:
+    """Whether the first notes of one are in the other in this order, maybe with chords and grace notes between."""
+    def inside(few: Opening, many: Opening) -> bool:
+        rest = iter(n[0] for n in many.notes[:30])
+        return all(n in rest for n in start(few))
+    return inside(one, other) or inside(other, one)
+
+
+def choose(openings: Iterable[Opening], least: int = 1) -> tuple[Opening, int] | None:
+    """(the best one of the largest group that begins alike, how many sources are in it).
+
+    Cataloguers and users make mistakes, so what most sources have is right more often
+    than what the best-looking one has. Nothing if two equally large groups clearly disagree.
+    """
+    found = [o for o in openings if len(o.notes) >= 6]
+    if not found:
+        return None
+    best_fit = max(o.fits for o in found)
+    groups: dict[tuple[str, ...], list[Opening]] = defaultdict(list)
+    for o in found:
+        if o.fits == best_fit:
+            groups[start(o)].append(o)
+    size = {k: len({o.source for o in g}) for k, g in groups.items()}
+    order = sorted(groups, key=lambda k: -size[k])
+    if size[order[0]] < least:
+        return None
+    tied = [k for k in order if size[k] == size[order[0]]]
+    if len(tied) > 1:
+        # Often the two hands of a piano piece. The same bars at least have the same key and meter.
+        if len({o.signature for k in tied for o in groups[k]}) > 1:
+            return None
+        tied.sort(key=lambda k: min((o.rank, o.source) for o in groups[k]))
+    group = groups[tied[0]]
+    # Close to the composer, and about a line long.
+    return min(group, key=lambda o: (not 2 <= o.bars <= 8, o.rank, abs(o.bars - 4), o.source)), size[tied[0]]
+
+
+def verovio(script_dir: Path, command: str, inputs: list[Any], jobs: int = 4) -> list[Any]:
+    """Run verovio.mjs over a list, in a few processes at once. ``script_dir`` has node_modules/verovio."""
+    parts = [inputs[i::jobs] for i in range(jobs)]
+    running = []
+    for part in parts:
+        p = subprocess.Popen(["node", str(script_dir / "verovio.mjs"), command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             encoding="utf8", cwd=script_dir)
+        running.append(p)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(jobs) as pool:
+        done = list(pool.map(lambda pair: pair[0].communicate("".join(json.dumps(x) + "\n" for x in pair[1]))[0], zip(running, parts)))
+    out: list[Any] = [None] * len(inputs)
+    for i, text in enumerate(done):
+        lines = text.splitlines()
+        if len(lines) != len(parts[i]):
+            raise RuntimeError(f"verovio.mjs stopped after {len(lines)} of {len(parts[i])}")
+        for k, line in enumerate(lines):
+            out[i + k * jobs] = json.loads(line)
+    return out

@@ -1,0 +1,62 @@
+# Opening bars
+
+`work.getIncipits` and `composer.getIncipits` read the opening bars of works from `incipits.db` in the data
+directory. No service has them by MusicBrainz ID, so `tools/incipits` collects them, run by hand on a
+computer, not on the server. The server only gets the finished file, of some megabytes.
+
+The notation itself is not in this repository and must not be added to it: some of it is not for commercial
+use, and all but CC0 asks for its source to be named. The file says where each opening comes from.
+
+## Sources
+
+| Source | License | What for |
+| --- | --- | --- |
+| [RISM](https://rism.info), the catalogue of musical sources | CC BY 3.0 | One voice, found by catalogue number. Nearly everything by Bach, Mozart, Vivaldi, much by Schubert and others until about 1850. |
+| [OpenScore](https://openscore.cc) Lieder and String Quartets | CC0 1.0 | Whole scores |
+| [DCML](https://github.com/DCMLab) corpora | CC BY-NC-SA 4.0 | Whole scores, mostly for piano |
+| [ASAP](https://github.com/fosfrancesco/asap-dataset) | CC BY-NC-SA 4.0 | Whole scores for piano |
+| [PDMX](https://zenodo.org/records/15571083), only `subset:no_license_conflict` | CC0 or public domain | Scores from musescore.com |
+| [Mutopia](https://www.mutopiaproject.org) | in each file | LilyPond files |
+| Wikipedia, `<score>` in a fixed version of an article | CC BY-SA 4.0 | Themes that the article says are the opening |
+
+`tools/incipits/scores.tsv` lists which file has which work, and from which bar. Each line was checked:
+catalogue number, title, key and instruments. A line there counts more than RISM, because it has both hands or
+all voices. Works by composers who died less than 70 years ago are left out.
+
+RISM's openings are matched by a program: same composer, same catalogue number, same key and a key signature
+that goes with it. For movements the title must fit too, for arias and recitatives the first words. Each opening
+of a source goes to one movement, and to none if several fit equally well. Arrangements are left out. If sources
+disagree, the opening that most of them have is used; if that is not clear, none. Where the program is wrong,
+`scores.tsv` has a line with `rism`, the number of the source and the place in it, or with `none`. An arrangement or second entry of a work on MusicBrainz gets the
+opening of the original, and says so (`of`).
+
+## Making the file
+
+It needs Python 3.11, [Node.js](https://nodejs.org) with the package `verovio`, MuseScore 4, LilyPond 2.24 and
+a running shim with the composers' catalogues.
+
+```sh
+mkdir work && cp tools/incipits/verovio.mjs work/ && (cd work && npm install verovio)
+# RISM's export, about 560 MB: https://rism.digital/exports/source-latest.xml.gz
+# PDMX: only the .mxl files named in scores.tsv, all in one folder
+python tools/incipits/collect.py --shim http://127.0.0.1:9549 --rism source-latest.xml.gz --pdmx pdmx \
+  --musescore mscore --lilypond lilypond --verovio work --cache cache --out incipits.db --verbose \
+  e1d521ea-5b97-4981-987c-ba988b2a87d7 09ff1fe8-d61c-4b98-bb82-18487c74d7b7
+```
+
+The arguments at the end are the composers' MusicBrainz IDs. Name all of them each time: the file is made
+anew, from what is in `cache` where possible. The first run takes about half an hour for 50 composers, later ones
+a few minutes. Delete `cache/works` to get new catalogues. `--verbose` prints what to check by hand, above all
+where a score and RISM begin differently.
+
+LilyPond files can contain programs. The tool refuses those that use commands for files or other programs,
+but read a new one from Mutopia or Wikipedia anyway before adding it to `scores.tsv`.
+
+Then copy it next to `lfmshim.sqlite3` on the server, in one step, so that no request sees half a file:
+
+```sh
+scp incipits.db server:~/.local/share/lfmshim/incipits.new
+ssh server mv ~/.local/share/lfmshim/incipits.new ~/.local/share/lfmshim/incipits.db
+```
+
+No restart is needed.
