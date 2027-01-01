@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import tempfile
 from typing import Any
+import xml.etree.ElementTree as ET
 
 from common import HERE
 
@@ -22,6 +23,7 @@ _CLEFS = {"clefs.G": "G", "clefs.F": "F", "clefs.C": "C"}
 # A file is a program that can do anything. Nothing of this is in an honest score.
 _UNSAFE = re.compile(r"(?<![\w-])(?:system\*?|open-[\w-]+|call-with-[\w-]+|with-output-to[\w-]*|delete-file|rename-file|primitive-[\w-]+"
                      r"|eval(?:-string)?|getenv|popen|use-modules|load|resolve-module|ly:gulp-file|dynamic-link|socket)(?![\w-])")
+_SIGNS = {-2: "flat-flat", -1: "flat", 0: "natural", 1: "sharp", 2: "double-sharp"}
 _LONG = 10  # quarter notes: enough of a piece without bar lines
 
 
@@ -155,7 +157,44 @@ def _part(events: list[list[str]], measures: list[_Measure], signs: list[tuple[F
         if not written:
             content.append(f'<note><rest measure="yes"/><duration>{length}</duration><voice>1</voice></note>')
         out.append(f'<measure number="{number}"{" implicit=" + chr(34) + "yes" + chr(34) if m.pickup else ""}>{here}{"".join(content)}</measure>')
-    return "".join(out)
+    return _accidentals("".join(out))
+
+
+def _accidentals(part: str) -> str:
+    """With the signs in front of the notes, which MusicXML wants besides the pitch."""
+    root = ET.fromstring(f"<part>{part}</part>")
+    fifths = 0
+    for measure in root:
+        at = last = 0
+        notes, keys = [], [(0, fifths)]  # in the order of time: a voice comes after the others in the file
+        for place, child in enumerate(measure):
+            length = int(child.findtext("duration") or 0)
+            if child.tag == "attributes" and child.find("key") is not None:
+                fifths = int(child.findtext("key/fifths"))
+                keys.append((at, fifths))
+            elif child.tag in ("backup", "forward"):
+                at += -length if child.tag == "backup" else length
+            elif child.tag == "note":
+                if child.find("chord") is None:
+                    last, at = at, at + length
+                if child.find("pitch") is not None:
+                    notes.append((last, child.find("grace") is None, place, child))
+        now, heard = None, {}
+        for when, _, _, note in sorted(notes, key=lambda n: n[:3]):
+            key = [k for start, k in keys if start <= when][-1]
+            if key != now:
+                now, heard = key, {}
+            step, octave = note.findtext("pitch/step"), note.findtext("pitch/octave")
+            alter = Fraction(note.findtext("pitch/alter") or 0)
+            usual = ("FCGDAEB".index(step) < key) - ("BEADGCF".index(step) < -key)
+            if (step, octave) not in heard and note.find("notations/tied[@type='stop']") is not None:
+                continue  # held over the bar line
+            if alter != heard.get((step, octave), usual) and alter in _SIGNS:
+                sign = ET.Element("accidental")
+                sign.text = _SIGNS[int(alter)]
+                note.insert(next((i for i, c in enumerate(note) if c.tag in ("time-modification", "beam", "notations")), len(note)), sign)
+            heard[step, octave] = alter
+    return "".join(ET.tostring(measure, encoding="unicode") for measure in root)
 
 
 def _voice(events: list[list[str]], number: int, m: _Measure, changes: list[tuple[Fraction, list[str]]], signs: list[str] | None,
@@ -166,7 +205,7 @@ def _voice(events: list[list[str]], number: int, m: _Measure, changes: list[tupl
             chords[-1].append(e)
         else:
             chords.append([e])
-    beams, tuplets = _beams(chords, m), _tuplets(chords)
+    beams, tuplets = _beams(chords, m, signs), _tuplets(chords)
     out, at = [], m.start
     for i, chord in enumerate(chords):
         now, grace = Fraction(chord[0][6]), chord[0][7] == "1"
@@ -221,16 +260,16 @@ def _tuplets(chords: list[list[list[str]]]) -> dict[int, str]:
     return out
 
 
-def _beams(chords: list[list[list[str]]], m: _Measure) -> dict[int, str]:
-    """Eighths and shorter within a beat."""
-    length = (m.end - m.start) * 4
-    beat = Fraction(3, 2) if length.denominator <= 2 and length % Fraction(3, 2) == 0 and length != 3 else Fraction(1)
+def _beams(chords: list[list[list[str]]], m: _Measure, signs: list[str] | None) -> dict[int, str]:
+    """Eighths and shorter within a beat: three eighths in 6/8, a quarter in 3/4."""
+    beats, unit = (int(signs[4]), int(signs[5])) if signs else (4, 4)
+    beat = Fraction(12, unit) if unit >= 8 and beats % 3 == 0 else Fraction(1)
     groups: list[list[int]] = [[]]
     before = None
     for i, chord in enumerate(chords):
         if chord[0][7] == "1":
             continue
-        which = (Fraction(chord[0][6]) - m.start) * 4 // beat
+        which = (Fraction(chord[0][6]) - (m.end if m.pickup else m.start)) * 4 // beat
         if chord[0][0] != "note" or int(chord[0][8]) < 3:
             groups.append([])
             before = None

@@ -1,6 +1,7 @@
 """tools/incipits: which opening belongs to which work, and cutting it from a score."""
 
 import contextlib
+from fractions import Fraction
 import io
 import json
 from pathlib import Path
@@ -311,6 +312,39 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(len(rows), len({r.mbid for r in rows}))
         for row in rows:
             self.assertTrue(row.source and (row.file or row.source == "none") and row.bar > 0 and len(row.mbid) == 36 and row.title, row)
+
+
+class LilyPondTest(unittest.TestCase):
+    def bars(self, notes, fifths=0, beats=4, unit=4, pickup=0):
+        """notes: (name, log of the length, sharps, tied, moment in units)"""
+        def line(kind, at, *more, grace=0):
+            at = Fraction(at, unit)
+            return [kind, "1", "2", "3", "1", str((at - Fraction(pickup, unit)) % Fraction(beats, unit) if at >= Fraction(pickup, unit)
+                                                   else at - Fraction(pickup, unit)), str(at), str(grace), *map(str, more)]
+        events = [line("staff", 0, "Score", 0), line("signs", 0, "clefs.G", -2, 0, fifths, beats, unit)]
+        for name, log, sharps, tied, at in notes:
+            events.append(line("note", at, log, 0, 1, "cdefgab".index(name), Fraction(sharps, 2), 0))
+            if tied:
+                events.append(line("tie", at))
+        return ET.fromstring(lilypond.musicxml(events, 8)).findall(".//measure")
+
+    def test_writes_the_sign_in_front_of_a_note_where_it_is_needed(self):
+        names = [("f", 1), ("f", 0), ("f", 0), ("c", 0), ("c", 1), ("c", 1), ("f", 1), ("b", -1)]
+        bars = self.bars([(name, 2, sharps, False, i) for i, (name, sharps) in enumerate(names)], fifths=1)
+        self.assertEqual([[n.findtext("accidental") for n in bar.iter("note")] for bar in bars],
+                         [[None, "natural", None, None], ["sharp", None, None, "flat"]])
+
+    def test_a_note_held_over_the_bar_line_has_no_second_sign(self):
+        bars = self.bars([("f", 0, 1, True, 0), ("f", 1, 1, False, 4), ("f", 1, 1, False, 6)])
+        self.assertEqual([n.findtext("accidental") for bar in bars for n in bar.iter("note")], ["sharp", None, "sharp"])
+
+    def test_beams_by_the_beat_of_the_meter(self):
+        for beats, unit, pickup, groups in ((6, 8, 0, [3, 3]), (3, 4, 0, [2, 2, 2]), (6, 4, 0, [2] * 6), (3, 8, 0, [3]), (6, 8, 2, [2, 3, 3])):
+            count = (beats * 8 // unit) + pickup
+            bars = self.bars([("c", 3, 0, False, Fraction(i * unit, 8)) for i in range(count)], beats=beats, unit=unit, pickup=pickup)
+            kinds = [n.findtext("beam") for bar in bars for n in bar.iter("note")]
+            self.assertEqual("".join({"begin": "(", "continue": "-", "end": ")"}[k] for k in kinds),
+                             "".join("(" + "-" * (n - 2) + ")" for n in groups), (beats, unit))
 
 
 class ProgramTest(unittest.TestCase):
