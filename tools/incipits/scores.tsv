@@ -2297,9 +2297,49 @@ dcml/corelli	MS3/op04n12a.mscx	1			9950c31a-f4bc-491a-856a-1e1fe58226ef	Sonata d
 dcml/corelli	MS3/op04n12a.mscx	1			6cedf5ce-9fbe-3b7f-bebb-89683578f4cb	Sonate da camera a trè in B minor, op. 4 no. 12: I. Preludio: Largo
 dcml/corelli	MS3/op04n12b.mscx	1			0f251ef0-6a9b-3070-ab07-a5e88477cd1a	Sonate da camera a trè in B minor, op. 4 no. 12: II. Allemanda: Presto
 dcml/corelli	MS3/op04n12c.mscx	1			79f26502-3d50-33f5-a555-2a7713f59856	Sonate da camera a trè in B minor, op. 4 no. 12: III. Giga: Allegro
+dcml/cpe_bach_keyboard	MS3/wq112n02.mscx	1			4df7f68e-2f71-42e7-ab92-d8f76e4aa912	Fantasia in D major, Wq. 112 no. 2, H. 144
+dcml/cpe_bach_keyboard	MS3/wq112n08.mscx	1			715cb245-20aa-452c-af50-5c957ad70fed	Fantasia in B major, Wq. 112 no. 8, H 146
+dcml/cpe_bach_keyboard	MS3/wq112n15.mscx	1			2fa9c40d-556b-4a61-9e0c-5a5cfad1b599	Fantasia in F major, Wq. 112 no. 15, H. 148
 dcml/cpe_bach_keyboard	MS3/wq113n03.mscx	1			a3421fbb-f998-4f44-90c0-31e8f4f6e18d	Kurze und leichte Clavierstücke: Erste Sammlung, Wq. 113: Fantasia in D minor, H. 195
 dcml/cpe_bach_keyboard	MS3/wq114n07.mscx	1			55898da4-495e-4b6f-969b-51017594a886	Kurze und leichte Clavierstücke: Zweyte Sammlung, Wq. 114: Polacca in E-flat major, H. 234
+dcml/cpe_bach_keyboard	MS3/wq117n11.mscx	1			ae197e9e-23ff-474f-812f-5d49f4198a26	Fantasia in G major, Wq 117 no. 11, H 223
+dcml/cpe_bach_keyboard	MS3/wq117n12.mscx	1			6fdf2766-faff-4794-a60a-ba29b09c343c	Fantasia in D minor, Wq 117 no. 12, H 224
+dcml/cpe_bach_keyboard	MS3/wq117n13.mscx	1			ae2ab94b-21d8-4def-b0e5-f326e21d6455	Fantasia in G minor, Wq. 117 no. 13, H 225
+dcml/cpe_bach_keyboard	MS3/wq117n14.mscx	1			090ef217-d79d-43d3-a17d-ba7a7f7f0a40	Fantasia in D major, Wq 117 no. 14, H 160
 dcml/cpe_bach_keyboard	MS3/wq119n07.mscx	1			68a2f679-ab64-4aa5-8132-af24307c80a1	Fantasia and Fugue in C minor, Wq. 119 no. 7, H 75.5
+dcml/cpe_bach_keyboard	MS3/wq50n01a.mscx	1			e689347f-8c8d-47ba-81de-b5d766246f9d	Sonata in F major, Wq. 50 no. 1, H 136
+dcml/cpe_bach_keyboard	MS3/wq50n01a.mscx	1			e8a0df83-ec36-41de-8990-c1251c488f28	Sonata in F major, Wq. 50 no. 1, H 136: I. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq50n01b.mscx	1			434a7ce2-90c7-4cb8-abfe-a623d6c5a63d	Sonata in F major, Wq. 50 no. 1, H 136: II. Largo
+dcml/cpe_bach_keyboard	MS3/wq50n01c.mscx	1			cef7440c-df4b-4a6c-816e-0715794cb59d	Sonata in F major, Wq. 50 no. 1, H 136: III. Vivace
+dcml/cpe_bach_keyboard	MS3/wq50n02a.mscx	1			07be524e-2691-48f8-8963-3487c05fe27b	Sonata in G major, Wq. 50 no. 2, H 137
+dcml/cpe_bach_keyboard	MS3/wq50n02a.mscx	1			9af6be9f-3c53-40d4-b024-72ee4892b044	Sonata in G major, Wq. 50 no. 2, H 137: I. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq50n02b.mscx	1			69c7a257-388c-4e89-8bcf-a7d55bfea024	Sonata in G major, Wq. 50 no. 2, H 137: II. Poco adagio
+dcml/cpe_bach_keyboard	MS3/wq50n02c.mscx	1			ed59a12e-f408-44fd-996a-ee69a463c893	Sonata in G major, Wq. 50 no. 2, H 137: III. Allegro assai
+dcml/cpe_bach_keyboard	MS3/wq50n03a.mscx	1			e3ba6b29-f918-43a3-9f44-70ac8d74dfd1	Sonata in A minor, Wq. 50 no. 3, H 138
+dcml/cpe_bach_keyboard	MS3/wq50n03a.mscx	1			2a56bb39-0e48-4206-82ae-1ad6392bcd50	Sonata in A minor, Wq. 50 no. 3, H 138: I. Presto
+dcml/cpe_bach_keyboard	MS3/wq50n03b.mscx	1			412c7d8b-6f74-4612-b76c-a3d30a33a185	Sonata in A minor, Wq. 50 no. 3, H 138: II. Largo
+dcml/cpe_bach_keyboard	MS3/wq50n03c.mscx	1			49f63436-0c7d-4fc2-9375-0e8b0b8ed289	Sonata in A minor, Wq. 50 no. 3, H 138: III. Allegro moderato mà innocentemente
+dcml/cpe_bach_keyboard	MS3/wq50n04a.mscx	1			5f331480-5072-4f9f-b0e6-352b5c64436a	Sonata in D minor, Wq. 50 no. 4, H 139
+dcml/cpe_bach_keyboard	MS3/wq50n04a.mscx	1			2bc2ec46-3331-491e-9e35-77417a7e332a	Sonata in D minor, Wq. 50 no. 4, H 139: I. Allegretto grazioso
+dcml/cpe_bach_keyboard	MS3/wq50n04b.mscx	1			15896c33-0b41-4924-93ff-455b294b5e6a	Sonata in D minor, Wq. 50 no. 4, H 139: II. Adagio sostenuto
+dcml/cpe_bach_keyboard	MS3/wq50n04c.mscx	1			9a07c32a-75e0-4729-9b9e-47ad9b763f3f	Sonata in D minor, Wq. 50 no. 4, H 139: III. Allegro
+dcml/cpe_bach_keyboard	MS3/wq50n05a.mscx	1			0093fac6-08a5-4536-bf02-27946ff545b9	Sonata in B-flat major, Wq. 50 no. 5, H 126
+dcml/cpe_bach_keyboard	MS3/wq50n05a.mscx	1			bb464191-aaf2-45bc-b35a-088552933244	Sonata in B-flat major, Wq. 50 no. 5, H 126: I. Poco allegro
+dcml/cpe_bach_keyboard	MS3/wq50n05b.mscx	1			2f2c0063-6d5a-4ba8-a8f4-21bba8e2feba	Sonata in B-flat major, Wq. 50 no. 5, H 126: II. Larghetto
+dcml/cpe_bach_keyboard	MS3/wq50n05c.mscx	1			0030ac73-031a-4fca-aac7-b28b3028ee5b	Sonata in B-flat major, Wq. 50 no. 5, H 126: III.Tempo di minuetto
+dcml/cpe_bach_keyboard	MS3/wq50n06.mscx	1			ac1a5d30-fa75-471b-90eb-91477c146300	Sonata in C minor, Wq. 50 no. 6, H 140
+dcml/cpe_bach_keyboard	MS3/wq55n01a.mscx	1			a5e057b2-2756-4f05-bfb6-1f3c5f8be492	Sonata in G minor, Wq. 55 no. 1, H. 244
+dcml/cpe_bach_keyboard	MS3/wq55n01a.mscx	1			a06a3be3-f3ab-45f8-ad8e-25fceaf11106	Sonata in G minor, Wq. 55 no. 1, H. 244: I. Prestissimo
+dcml/cpe_bach_keyboard	MS3/wq55n01b.mscx	1			21bff20f-87f3-4de1-8f5f-a377c8091e11	Sonata in G minor, Wq. 55 no. 1, H. 244: II. Andante
+dcml/cpe_bach_keyboard	MS3/wq55n01c.mscx	1			4e220166-58c7-4d2b-8859-161519511c3a	Sonata in G minor, Wq. 55 no. 1, H. 244: III. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq55n02a.mscx	1			2f7d9add-25fc-4994-bcc5-b36a191a48c1	Sonata in F major, Wq. 55 no. 2, H. 130
+dcml/cpe_bach_keyboard	MS3/wq55n02a.mscx	1			9076f7cf-7d21-440b-b1ae-938c8f70eb58	Sonata in F major, Wq. 55 no. 2, H. 130: I. Andante
+dcml/cpe_bach_keyboard	MS3/wq55n02b.mscx	1			70613278-753f-48d0-b388-83b7f861933a	Sonata in F major, Wq. 55 no. 2, H. 130: II. Larghetto
+dcml/cpe_bach_keyboard	MS3/wq55n02c.mscx	1			4759841b-418c-4c34-b1e1-c42fd8553b9c	Sonata in F major, Wq. 55 no. 2, H. 130: III. Allegro assai
+dcml/cpe_bach_keyboard	MS3/wq55n03a.mscx	1			3a470f4a-f1e7-48a3-84c8-7c408dc7c1dd	Sonata in B minor, Wq. 55 no. 3, H. 245
+dcml/cpe_bach_keyboard	MS3/wq55n03a.mscx	1			fb5d6c26-84ca-42ad-9880-1f75c7402e38	Sonata in B minor, Wq. 55 no. 3, H. 245: I. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq55n03b.mscx	1			44b85fc0-0a40-4ef2-bb1b-39b04ac2cd73	Sonata in B minor, Wq. 55 no. 3, H. 245: II. Andante
+dcml/cpe_bach_keyboard	MS3/wq55n03c.mscx	1			107fdbbe-1ec2-46fa-a6df-753e6fee13af	Sonata in B minor, Wq. 55 no. 3, H. 245: III. Cantabile
 dcml/cpe_bach_keyboard	MS3/wq55n04a.mscx	1			7ba02921-bd9a-4a91-9cc3-f61972be5b55	Sonata in A major, Wq. 55 no. 4, H. 186
 dcml/cpe_bach_keyboard	MS3/wq55n04a.mscx	1			0cb4bec5-0994-45f3-ada8-0042498ef385	Sonata in A major, Wq. 55 no. 4, H. 186: I. Allegro assai
 dcml/cpe_bach_keyboard	MS3/wq55n04b.mscx	1			97fe5bfe-79fd-4765-a9bb-f7e7c475b9a9	Sonata in A major, Wq. 55 no. 4, H. 186: II. Poco Adagio
@@ -2312,12 +2352,23 @@ dcml/cpe_bach_keyboard	MS3/wq55n06a.mscx	1			631391f8-0f34-40a1-a262-51022cc7f67
 dcml/cpe_bach_keyboard	MS3/wq55n06a.mscx	1			0251f962-e633-47a3-8770-199e6adcf2f8	Sonata in G major, Wq. 55 no. 6, H. 187: I. Allegretto moderato
 dcml/cpe_bach_keyboard	MS3/wq55n06b.mscx	1			a053d407-1809-48a2-a6d9-a13ea3f1bf1f	Sonata in G major, Wq. 55 no. 6, H. 187: II. Andante
 dcml/cpe_bach_keyboard	MS3/wq55n06c.mscx	1			ef3fa883-26a2-4e42-88e2-e4091b654853	Sonata in G major, Wq. 55 no. 6, H. 187: III. Allegro di molto
-dcml/cpe_bach_keyboard	MS3/wq56n03.mscx	1			7ca1bbec-99a1-4726-9990-c3293d90f312	Sonata in G major, Wq. 56 no. 2, H. 246: III. Allegro
+dcml/cpe_bach_keyboard	MS3/wq56n01.mscx	1			b232dada-efee-421a-97eb-3d7e89bddb06	Rondo in C major, Wq. 56 no. 1, H. 260: Allegretto
+dcml/cpe_bach_keyboard	MS3/wq56n02a.mscx	1			543ed6d9-14aa-4604-981b-7ac2df4ad58c	Sonata in G major, Wq. 56 no. 2, H. 246
+dcml/cpe_bach_keyboard	MS3/wq56n02a.mscx	1			decc81a2-4684-4588-9970-194c3a55d121	Sonata in G major, Wq. 56 no. 2, H. 246: I. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq56n02b.mscx	1			7af54d91-d7b1-486e-85b9-e269d9018a41	Sonata in G major, Wq. 56 no. 2, H. 246: II. Larghetto
+dcml/cpe_bach_keyboard	MS3/wq56n02c.mscx	1			7ca1bbec-99a1-4726-9990-c3293d90f312	Sonata in G major, Wq. 56 no. 2, H. 246: III. Allegro
+dcml/cpe_bach_keyboard	MS3/wq56n03.mscx	1			c28d0d6d-bb52-40f4-a79d-9bff87fc0f5b	Rondo no. 2 in D major, Wq. 56 no. 3, H. 261: Allegretto
 dcml/cpe_bach_keyboard	MS3/wq56n04a.mscx	1			528d55dd-e03b-4776-8715-66d428fb0a1d	Sonata in F major, Wq. 56 no. 4, H. 269
 dcml/cpe_bach_keyboard	MS3/wq56n04a.mscx	1			b7ec95af-7502-4607-91ac-cd9a7a8385ca	Sonata in F major, Wq. 56 no. 4, H. 269: I. Andantino
 dcml/cpe_bach_keyboard	MS3/wq56n04b.mscx	1			bbc8bf61-bfd2-4805-8906-857bb25bdddf	Sonata in F major, Wq. 56 no. 4, H. 269: II. Presto
 dcml/cpe_bach_keyboard	MS3/wq56n05.mscx	1			5b3f4742-5275-48c8-9ac6-3fb7cf048bb4	Rondo in A minor, Wq. 56 no. 5, H. 262: Poco Andante
-dcml/cpe_bach_keyboard	MS3/wq56n06a.mscx	1			0e070304-59a0-4bfa-9400-50c3ce3142fa	Sonata no. 3 in A major, Wq. 56/6 (H. 270): Ia. Allegretto
+dcml/cpe_bach_keyboard	MS3/wq56n06a.mscx	1			dd6a8605-4018-4ae2-98c9-ad07ca1fcc44	Sonata in A major, Wq. 56 no. 6, H. 270: Allegretto
+dcml/cpe_bach_keyboard	MS3/wq57n01.mscx	1			49764e5b-f7ae-4968-8537-f8cca7296050	Rondo in E major, Wq. 57 no. 1, H. 265
+dcml/cpe_bach_keyboard	MS3/wq57n02a.mscx	1			f6cb7683-2c97-466e-a2f1-b4a5b88894e1	Sonata in A minor, Wq. 57 no. 2, H. 247
+dcml/cpe_bach_keyboard	MS3/wq57n02a.mscx	1			08e9d007-4c47-485e-baf5-00bc93940142	Sonata in A minor, Wq. 57 no. 2: I. Allegro
+dcml/cpe_bach_keyboard	MS3/wq57n02b.mscx	1			4ee15825-3fe3-479e-ae76-7231dcdb6f2e	Sonata in A minor, Wq. 57 no. 2: II. Andante
+dcml/cpe_bach_keyboard	MS3/wq57n02c.mscx	1			d0320f4f-a138-456d-9770-a6e577cb3dbd	Sonata in A minor, Wq. 57 no. 2: III. Allegro di molto
+dcml/cpe_bach_keyboard	MS3/wq57n03.mscx	1			00ec76ff-e101-44a6-8b45-5456b7824c51	Rondo in G major, Wq. 57 no. 3, H. 271
 dcml/cpe_bach_keyboard	MS3/wq57n04a.mscx	1			311440ef-e222-4d0e-93bf-e07a06781839	Sonata in D minor, Wq. 57 no. 4, H. 208
 dcml/cpe_bach_keyboard	MS3/wq57n04a.mscx	1			7d46a7bf-64dd-43bb-80ed-596cc4d91ed3	Sonata in D minor, Wq. 57 no. 4: I. Allegro moderato
 dcml/cpe_bach_keyboard	MS3/wq57n04b.mscx	1			e780a464-23fc-408f-b71f-ec30082d09bd	Sonata in D minor, Wq. 57 no. 4: II. Cantabile e mesto
@@ -2364,6 +2415,74 @@ dcml/jc_bach_sonatas	MS3/wa12op17no6a_Allegro.mscx	1			d1c64a51-a7b4-4215-98e0-d
 dcml/jc_bach_sonatas	MS3/wa12op17no6a_Allegro.mscx	1			8d146bbb-9463-45b9-9d25-d1fa60396dd2	Keyboard Sonata in B-flat major, op. 17 no. 6: I. Allegro
 dcml/jc_bach_sonatas	MS3/wa12op17no6b_Andante.mscx	1			6ce18418-a1fd-48dd-ae95-1af3bd129fda	Keyboard Sonata in B-flat major, op. 17 no. 6: II. Andante
 dcml/jc_bach_sonatas	MS3/wa12op17no6c_Prestissimo.mscx	1			fdfebf17-18f5-4a67-b90a-218d72e31ace	Keyboard Sonata in B-flat major, op. 17 no. 6: III. Prestissimo
+dcml/wf_bach_sonatas	MS3/F001_n08a.mscx	1			8f270b10-d2b6-414b-a678-e2245bc076b3	Sonata no. 8 in C major, F. 1
+dcml/wf_bach_sonatas	MS3/F001_n08a.mscx	1			4cf167ee-4601-4d07-b963-26eccca7eaf8	Sonata no. 8 in C major, F. 1: I. Allegro
+dcml/wf_bach_sonatas	MS3/F001_n08b.mscx	1			fd2561b4-869d-4af2-be4f-54ca4653a5f2	Sonata no. 8 in C major, F. 1: II. Minuetto I + II
+dcml/wf_bach_sonatas	MS3/F001_n08c.mscx	1			32703d10-01ac-4e5d-bd9e-0b322e043f5d	Sonata no. 8 in C major, F. 1: III. Vivace
+dcml/wf_bach_sonatas	MS3/F002_n07a.mscx	1			7a60162d-e46a-4408-8ed6-2c684b0d8a9e	Sonate in C-Dur, F. 2
+dcml/wf_bach_sonatas	MS3/F002_n07a.mscx	1			90fefc58-8ebe-46e1-bae8-a3cd54e3f138	Sonate in C-Dur, F. 2: I. Allegro
+dcml/wf_bach_sonatas	MS3/F002_n07b.mscx	1			3ff1582c-3fea-4296-b4b3-6d339be9eae3	Sonate in C-Dur, F. 2: II. Grave
+dcml/wf_bach_sonatas	MS3/F002_n07c.mscx	1			d4a16857-8e9c-4552-9728-ff11a4f40d1d	Sonate in C-Dur, F. 2: III. Presto
+dcml/wf_bach_sonatas	MS3/F003_n04a.mscx	1			0071d70b-d27a-4463-aefc-ceb3f97e6bf6	Sonate in D-Dur, F. 3
+dcml/wf_bach_sonatas	MS3/F003_n04a.mscx	1			1be761f0-fbb7-4d86-ba8e-d5e98893d7bc	Sonate in D-Dur, F. 3: I. Un poco Allegro
+dcml/wf_bach_sonatas	MS3/F003_n04b.mscx	1			b5ac6def-d156-4a8b-a886-fc011012595f	Sonate in D-Dur, F. 3: II. Adagio
+dcml/wf_bach_sonatas	MS3/F003_n04c.mscx	1			e8ab4cdb-56dc-4b8a-ad31-52925c6fc5cc	Sonate in D-Dur, F. 3: III. Vivace
+dcml/kleine_geistliche_konzerte	MS3/op08n01swv282_Eile_mich,_Gott,_zu_erretten.mscx	1			bc608af2-3f61-30b0-8533-1a16e5281e4d	Eile mich, Gott, zu erretten, SWV 282
+dcml/kleine_geistliche_konzerte	MS3/op08n02swv283_Bringt_her_dem_Herren.mscx	1			5acb9e4a-7be5-4e8d-9215-12ada268083c	Bringt her dem Herren, ihr Gewaltigen, SWV 283
+dcml/kleine_geistliche_konzerte	MS3/op08n03swv284_Ich_danke_dem_Herrn_von_ganzem_Herzen.mscx	1			83620351-1a72-4d01-9d99-1319cf8c64c2	Ich danke dem Herrn, SWV 284
+dcml/kleine_geistliche_konzerte	MS3/op08n04swv285_O_süsser,_o_freundlicher.mscx	1			675bb299-0666-4b66-8295-c992c90009ec	O süßer, o freundlicher Herr Jesu Christ, SWV 285
+dcml/kleine_geistliche_konzerte	MS3/op08n05swv286_Der_Herr_ist_gross.mscx	1			ab7c8d8d-61d8-4532-b4f5-c1a92fc3907e	De Herr ist groß, SWV 286
+dcml/kleine_geistliche_konzerte	MS3/op08n06swv287_O_lieber_Herre_Gott.mscx	1			1964bab5-1009-3e2a-ba03-ced749eb92b2	Motet "O lieber Herre Gott", SWV 287 (Petits concerts spirituels I)
+dcml/kleine_geistliche_konzerte	MS3/op08n07swv288_Ihr_Heiligen,_lobsinget_dem_Herren.mscx	1			edb5469e-ab50-4a2a-994e-e1f1c669d911	Ihr Heiligen, lobsinget dem Herrn, SWV 288
+dcml/kleine_geistliche_konzerte	MS3/op08n08swv289_Erhöre_mich,_wenn_ich_rufe.mscx	1			66da1299-d4b2-48d5-9b12-69ea111f3d6c	Erhöre mich, wenn ich dich rufe, SWV 289
+dcml/kleine_geistliche_konzerte	MS3/op08n09swv290_Wohl_dem,_der_nicht_wandelt_im_Rat_der_Gottlosen.mscx	1			86304e7f-c1e9-4c25-abe4-e11c06d0d267	Wohl dem, der nicht wandelt, SWV 290
+dcml/kleine_geistliche_konzerte	MS3/op08n10swv291_Schaffe_in_mir,_Gott,_ein_reines_Herz.mscx	1			eacfcc7a-f473-4f97-ba06-15ac26b899fe	Schaffe in mir, Gott, ein reines Herz, SWV 291
+dcml/kleine_geistliche_konzerte	MS3/op08n11swv292_Der_Herr_schauet_vom_Himmel_auf_der_Menschen_Kinder.mscx	1			b754b183-606c-4add-bafe-c6cd9b96b9cc	Der Herr schauet vom Himmel, SWV 292
+dcml/kleine_geistliche_konzerte	MS3/op08n12swv293_Lobet_den_Herren,_der_zu_Zion_wohnet.mscx	1			f475757e-8636-4fd2-9407-427a779d0e30	Lobet den Herren, der zu Zion wohnet, SWV 293
+dcml/kleine_geistliche_konzerte	MS3/op08n13swv294_Eins_bitte_ich_vom_Herren.mscx	1			dd105316-8aa4-40e4-aca4-6457e2d6ac96	Eins bitte ich vom Herren, SWV 294
+dcml/kleine_geistliche_konzerte	MS3/op08n14swv295_O_hilf,_Christe_Gottes_Sohn.mscx	1			fac06232-998b-49e8-8696-96eb2af3f78f	O Hilf, Christe, SWV 295
+dcml/kleine_geistliche_konzerte	MS3/op08n15swv296_Fürchte_dich_nicht.mscx	1			9ffbba1a-e920-49e9-bbca-84b188746bf9	Fürchte dich nicht, SWV 296
+dcml/kleine_geistliche_konzerte	MS3/op08n16swv297_O_Herr_hilf.mscx	1			ed6d9f37-ff4e-4bc3-8826-5064e870a745	O Herr, hilf, SWV 297
+dcml/kleine_geistliche_konzerte	MS3/op08n17swv298_Das_Blut_Jesu_Christi.mscx	1			8fd49192-91e6-424b-9a8f-e8f570456111	Das Blut Jesu Christi, SWV 298
+dcml/kleine_geistliche_konzerte	MS3/op08n18swv299_Die_Gottseligkeit_ist_zu_allen_Dingen_nütz.mscx	1			7cf65700-b2ce-4dd9-a762-777804ca90e3	Die Gottseligkeit ist zu allen Dingen nütz, SWV 299
+dcml/kleine_geistliche_konzerte	MS3/op08n19swv300_Himmel_und_Erde_vergehen.mscx	1			17bce605-be8f-4ed3-8e2c-ecf58a4f507c	Himmel und Erde vergehen, SWV 300
+dcml/kleine_geistliche_konzerte	MS3/op08n20swv301_Nun_komm_der_Heiden_Heiland.mscx	1			aef11c62-5747-4a1a-a7b1-146985dc4909	Kleine geistliche Konzerte, Teil 1 no. 20, SWV 301 "Nun komm, der Heiden Heiland"
+dcml/kleine_geistliche_konzerte	MS3/op08n21swv302_Ein_Kind_ist_uns_geboren.mscx	1			5f6fe4b8-5c9f-4374-a022-48af6613ce89	Ein Kind ist uns geboren, SWV 302
+dcml/kleine_geistliche_konzerte	MS3/op08n22swv303_Wir_glauben_all_an_einen_Gott.mscx	1			c2378015-2d1a-4d28-813d-0e9504e8d7cd	Wir glauben all an einen Gott, SWV 303
+dcml/kleine_geistliche_konzerte	MS3/op08n23swv304_Siehe,_mein_Fürsprecher_im_Himmel.mscx	1			dab2c57c-8e0d-4cef-816c-22fb32235f96	Siehe, mein Fürsprecher, SWV 304
+dcml/kleine_geistliche_konzerte	MS3/op08n24swv305_Ich_hab_mein_Sach_Gott_heimgestellt.mscx	1			c49c6e00-e705-4298-a3b5-7bf0960041c0	Ich hab mein Sach Gott heimgestellt, SWV 305
+dcml/kleine_geistliche_konzerte	MS3/op09n01swv306_Ich_will_den_Herren_loben_allezeit.mscx	1			aae52bd8-6098-42c8-aad8-a2c1e889214f	Ich will den Herren loben allezeit SWV 306
+dcml/kleine_geistliche_konzerte	MS3/op09n02swv307_Was_hast_du_verwirket.mscx	1			e8de3aff-e6ec-408a-a849-91c2ddfb0f7b	Was hast du verwirket, SWV 307
+dcml/kleine_geistliche_konzerte	MS3/op09n03swv308_O_Jesu,_nomen_dulce.mscx	1			0fc3bb54-618f-4b42-bf87-2d93af9f57f4	O Jesu, nomen dulce, SWV 308
+dcml/kleine_geistliche_konzerte	MS3/op09n04swv309_O_misericordissime_Jesu.mscx	1			852c50b6-5644-4d00-aa81-93c5d4e8ea4c	O misericordissime Jesu SWV 309
+dcml/kleine_geistliche_konzerte	MS3/op09n05swv310_Ich_liege_und_schlafe.mscx	1			d9fe80a8-ff55-4b5b-9148-1be9d0917c2c	Ich liege und schlafe, SWV 310
+dcml/kleine_geistliche_konzerte	MS3/op09n06swv311_Habe_deine_Lust_an_dem_Herren.mscx	1			338a5fc7-6195-4700-b50a-80b4ec9578ac	Habe deine Lust an dem herren, SWV 311
+dcml/kleine_geistliche_konzerte	MS3/op09n07swv312_Herr,_ich_hoffe_darauf.mscx	1			ee2eb60c-1321-4704-b6ce-d70579ab472c	Herr, ich hoffe darauf SWV 312
+dcml/kleine_geistliche_konzerte	MS3/op09n08swv313_Bone_Jesu,_verbum_Patris.mscx	1			bad9323e-c05f-4f7c-b504-4ac922c52c92	Bone Jesu, verbum Patris SWV 313
+dcml/kleine_geistliche_konzerte	MS3/op09n09swv314_Verbum_caro_factum.mscx	1			22ad748d-eb4f-4c12-b74a-ba893bc132b2	Verbum caro factum est SWV 314
+dcml/kleine_geistliche_konzerte	MS3/op09n10swv315_Hodie_Christus_natus_est.mscx	1			4dbf91e7-716f-4c96-96d1-342177a58787	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Hodie Christus natus est, SWV 315
+dcml/kleine_geistliche_konzerte	MS3/op09n11swv316_Wann_unsre_Augen_schlafen_ein.mscx	1			f84338ec-e557-4330-b2b1-4bd64bfd7527	Kleine geistliche Konzerte, SWV 316 "Wann unsre Augen schlafen ein"
+dcml/kleine_geistliche_konzerte	MS3/op09n12swv317_Meister,_wir_haben_die_ganze_Nacht_gearbeitet.mscx	1			5dde58d1-1eeb-4163-b74e-1910395959b4	Meister, wir haben die ganze Nacht gearbeitet SWV 317
+dcml/kleine_geistliche_konzerte	MS3/op09n13swv318_Die_Furcht_des_Herren.mscx	1			0be47423-6e47-40d8-8f83-80177b22d330	Die Furcht des Herren SWV 318
+dcml/kleine_geistliche_konzerte	MS3/op09n14swv319_Ich_beuge_meine_Knie_gegen_dem_Vater.mscx	1			63cb44eb-bc63-487f-a819-df2f1054c4ee	Ich beuge meine Knie SWV 319
+dcml/kleine_geistliche_konzerte	MS3/op09n15swv320_Ich_bin_jung_gewesen_und_bin_alt_worden.mscx	1			80f6b70e-adb1-44e8-a97d-b83205bf7426	Ich bin jung gewesen SWV 320
+dcml/kleine_geistliche_konzerte	MS3/op09n16swv321_Herr,_wenn_ich_nur_dich.mscx	1			e7d11898-3bbb-4cad-ab91-8f7a7b0ab181	Herr, wann ich nur dich habe SWV 321
+dcml/kleine_geistliche_konzerte	MS3/op09n17swv322_Rorate,_rorate_coeli.mscx	1			c4b94d75-2720-48e4-9fd8-1e32fc9d6f3b	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Rorate coeli desuper, SWV 322
+dcml/kleine_geistliche_konzerte	MS3/op09n18swv323_Joseph,_du_Sohn_David.mscx	1			cb6481af-a258-4621-843c-92f32cbf29ba	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Joseph, du Sohn David, SWV 323
+dcml/kleine_geistliche_konzerte	MS3/op09n19swv324_Ich_bin_die_Auferstehung.mscx	1			91bfcb6c-ab4f-34c9-b80e-b54b4cbdb0fc	Motet "Ich bin die Auferstehung", SWV 324 (Petits concerts spirituels II)
+dcml/kleine_geistliche_konzerte	MS3/op09n20swv325_Die_Seele_Christi_heilige_mich.mscx	1			9547cb1b-8d4a-4c4d-8042-a99e107f4743	Die Seele Christi heilige mich, SWV 325
+dcml/kleine_geistliche_konzerte	MS3/op09n21swv326_Ich_ruf_zu_dir,_Herr_Jesu_Christ.mscx	1			2729065b-d973-47a4-9cc8-8a335539a763	Ich ruf zu Dir Herr Jesu Christ, SWV 326
+dcml/kleine_geistliche_konzerte	MS3/op09n22swv327_Allein_Gott_in_der_Höh.mscx	1			e170c111-fa59-4b0f-b6e3-8dc71e20c340	Allein Gott in der Höh sei Ehr, SWV 327
+dcml/kleine_geistliche_konzerte	MS3/op09n23swv328_Veni,_Sancte_Spiritus.mscx	1			e4ee4787-b4b1-4262-9986-86a7f70f0621	Veni, Sancte Spiritus, SWV 328
+dcml/kleine_geistliche_konzerte	MS3/op09n24swv329_Ist_Gott_für_uns.mscx	1			735ba2f4-96f1-43df-a591-cc56c1fd681a	Ist Gott für uns, wer mag wider uns sein, SWV 329
+dcml/kleine_geistliche_konzerte	MS3/op09n25swv330_Wer_will_uns_scheiden_von_der_Liebe_Gottes.mscx	1			214f887a-227e-4848-92ce-d1345c1018ff	Wer will uns scheiden von der Liebe Gottes, SWV 330
+dcml/kleine_geistliche_konzerte	MS3/op09n26swv331_Die_Stimm_des_Herren_gehet_auf_den_Wassern.mscx	1			fda320b6-d171-43f3-a2ae-982077cfa8b7	Die Stimm des Herren gehet auf den Wassern, SWV 331
+dcml/kleine_geistliche_konzerte	MS3/op09n27swv332_Jubilate_Deo_omnis_terra.mscx	1			f24f41a5-beb4-4dd3-af47-565aeea53e2d	Jubilate Deo omnis terra, SWV 332
+dcml/kleine_geistliche_konzerte	MS3/op09n28swv333_Sei_gegrüßet,_Maria.mscx	1			30a98720-da75-49b8-ac38-b9b96b7b2449	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Sei Gegrusset, Maria, SWV 333
+dcml/kleine_geistliche_konzerte	MS3/op09n29swv334_Ave_Maria,_qualis_est.mscx	1			bd888868-a253-4131-adcd-cd249eba8237	Ave Maria, gratia plena, SWV 334
+dcml/kleine_geistliche_konzerte	MS3/op09n30swv335_Was_betrübst_du_dich,_meine_Seele.mscx	1			c3a1cd3b-7bbc-475a-917f-cdb15ec6b1da	Was Betrübst Du Dich, Meine Seele Swv 335
+dcml/kleine_geistliche_konzerte	MS3/op09n31swv336_Quemadmodum_desiderat_cervus.mscx	1			9e427bb9-1a8e-4d8a-90ff-865da9e169ee	Quemadmodum desiderat, SWV 336
+dcml/kleine_geistliche_konzerte	MS3/op09n32swv337_Aufer_immensam.mscx	1			0f0c9b44-f383-42b9-a179-362bba3c1c82	Aufer immensam, Deus, aufer iram, SWV 337
 dcml/handel_keyboard	MS3/hwv430d_Grobschmied_Aria.mscx	1			cec89ad4-e6e3-4596-ab82-4dd21496f6d9	Suite de pièce in E major, Vol. 1 no. 5, HWV 430: IV. Air con Variazioni
 dcml/pergolesi_stabat_mater	MS3/01. Stabat Mater dolorosa.mscx	1			ff1fa880-c322-4ba2-8a96-7d462fb657db	Stabat Mater for soprano, alto, strings and basso continuo
 dcml/pergolesi_stabat_mater	MS3/01. Stabat Mater dolorosa.mscx	1			7608613a-b64e-364e-bfc8-e0fff0cc1a9e	Stabat mater for soprano, alto, strings and basso continuo: I. Duo: Stabat mater dolorosa
@@ -2476,36 +2595,25 @@ pdmx	QmTYN4oA4ao4nLeZwBkmMNgKzosX5hN8NbeTFWgT8BroBb 4708642 pd	1			9206f310-849b
 pdmx	Qmcoy66kBYb1u3xpnPyzD4xidHGTXQcXFk6aTvzXMQX6xS 103943 pd	1			e51e9cf1-d15f-4cc7-9583-44c71b742a7d	Impertinence (Bourée) in G minor, HWV 494
 pdmx	QmeFe141bz3q769xSR2M7uBnWqLdMXWgje81eFkbaVoX1A 5873251	1			e3b3c4dc-0e34-3f71-8f2a-e43908506e19	Suite de pièce in D minor, Vol. 2 no. 4, HWV 437: III. Courante
 pdmx	QmTk276RYoaVoxE1QFDoqpBoy2vR1QoUgeMx5Q9eH6cdiw 5764968 pd	1			fc8e1771-4f9a-4ae6-ba3d-e15b2951cbc0	Ad dominum cum tribularer SWV 71
-pdmx	QmbUkEBkgQhiWx4TUK4MeAomwdjXhnsSaPVhXYwnZaZJBj 5748359 pd	1			e170c111-fa59-4b0f-b6e3-8dc71e20c340	Allein Gott in der Höh sei Ehr, SWV 327
 pdmx	QmY21BugoyRBSHPayhza3MppPPsrxWjQGMdXcU9Ya56jhM 5748374 pd	1			d44ca54d-c93a-4ed9-bb1f-78a7ed5ea9d2	Alma afflitta, SWV 4
 pdmx	QmT4whAjv24uV4sTBJTvAv7AwPcb8p9F5zyu72MEw9fG5r 5763806 pd	1			160e13d9-3362-4f90-a358-ef5007d850b3	An den Wassern zu Babel (Psalm 137), SWV 37
-pdmx	QmNusBqFhsXbUFfU3SYdRhbJ8ATv7CJBvSEkrPXtS2Remd 5773760 pd	1			4dbf91e7-716f-4c96-96d1-342177a58787	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Hodie Christus natus est, SWV 315
-pdmx	QmSfze9B2V8DktF6P5ajY7g4R849cAsDHNdyjBt9ajNatK 5747809 pd	1			cb6481af-a258-4621-843c-92f32cbf29ba	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Joseph, du Sohn David, SWV 323
-pdmx	QmV4BvJ3sen9ggnfnGnQ1m9NVVrQmwUWyi6PDwfFXwCjCs 5750011 pd	1			c4b94d75-2720-48e4-9fd8-1e32fc9d6f3b	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Rorate coeli desuper, SWV 322
-pdmx	QmXMnirdk4uVLMxBoz1HT5NsA1YL5y6znHc4WksTiDGaue 5758171 pd	1			30a98720-da75-49b8-ac38-b9b96b7b2449	Anderer Theil Kleiner Geistlicher Concerten op. 9 (1639) Sei Gegrusset, Maria, SWV 333
 pdmx	QmPweHugBiY4EbK6p3Cz5Rh7daWCeYFBwUZqCdyqKazpai 5757795 pd	1			34ca740e-0e38-46f0-ad53-57ebbc2614d6	Aspice, pater, piissimum filium SWV 73
 pdmx	QmZehq2frxpUPL2t8LsSmfiTPNhwyRFq8e4SAWFmNpXktG 5752557 pd	1			c89502f1-a65a-4f38-9baf-9e3cff38eed0	Auf dem Gebirge hat man ein Geschrei gehöret, SWV 396
 pdmx	QmXUQZB2smsQSPwPGbuqiQgEECTxdEbGHvxfqGQFqRS9wV 5750696 pd	1			dc6c5014-23bf-4663-b382-2303775f76d4	Aus der Tiefe ruf ich, Herr, zu dir (Psalm 130), SWV 25
 pdmx	QmVtqziNfwWFbD3JSFpBgqGbGxQww2u7ABgr1oeJRhXzHw 5761823 pd	1			6b70d4e2-9e5c-4d84-a4d7-b286d3a9094a	Becker Psalter, Op. 5, Ps. 13: Ach Herr, wie lang willst du denn noch, SWV 109
 pdmx	QmNg2deeqJCaKxkhshqx875U88yEMeAKDjKKfKVA6g5pvJ 5751157 pd	1			c8efb1c8-e568-425a-a2fd-8d02cc0186f4	Becker Psalter, Op. 5, Ps. 40: Ich harrete des Herren, SWV 137
-pdmx	QmRfrr3CwVAaz4Nsxbzvaod1NXu4kskWhNWHstZp4P5JvZ 750021	1			bad9323e-c05f-4f7c-b504-4ac922c52c92	Bone Jesu, verbum Patris SWV 313
-pdmx	QmT7aeQgqJGX1GKmw7xjLKm59eQUAhqRiKYfZVStdbE7wg 5763876 pd	1			5acb9e4a-7be5-4e8d-9215-12ada268083c	Bringt her dem Herren, ihr Gewaltigen, SWV 283
 pdmx	QmVy1bquofZQJ8sHhzdveuGZ3VqvMgUGR1nojgLqTeMHv4 5764399 pd	1			38a9033a-74e9-407c-ae94-17dce6198560	Calicem salutaris accipiam, SWV 60
 pdmx	QmWUmamhdm8RKZ9yBcUaqZwDfHhT4UGqZs77BNn1Cv837j 5766913 pd	1			ac4d96cf-e97c-46f8-ba1d-50b0f81f91ed	Christ ist erstanden, SWV 470
 pdmx	Qme2Kqh2WP1b9X1FbokRrTGwdUQLZqTPqj9NCwXP5ZF9bV 5757820 pd	1			d63464d7-0c42-43c4-99d2-7f380560705c	Confitemini domino SWV 91
 pdmx	QmU38GfS6rYZn8R1FZ1AAQzCo2AjYmHfvddrXRASvv24fe 5758711 pd	1			d62a90c7-8022-4099-bbcd-8dc9b02f7557	Da pacem, Domine, SWV 465
 pdmx	QmXqAFNNNcmW2eX6o7nWQFArmTfgtpiU7koUxvU7aeBY7Z 5761066 pd	1			6e138ba3-81ab-4569-afc0-6a073ead7893	Danket dem Herren, denn er ist freundlich (Psalm 136), SWV 45
 pdmx	QmYGPcBYuDpT9jzz8Vyh3Jo4oohATk5THGZGhTTCiPmidP 5758111 pd	1			e4be221e-5c7b-4129-b3b3-9d3d204eeb02	Danket dem Herrn, denn er ist freundlich (Psalm 136), SWV 32
-pdmx	QmX8MSdxt86SKWwEniKLStwtN8cBGJnFfM3gUz6edk89Uc 5752601 pd	1			8fd49192-91e6-424b-9a8f-e8f570456111	Das Blut Jesu Christi, SWV 298
 pdmx	QmZWXuiLrfkEDfU6X2Hyu8mQ3ABkjSAPTCKCxRWk8SHYRY 5771809 pd	1			3ed51fe4-7d07-4ea8-aad5-eb8e2ebcc731	Das ist je gewisslich wahr, SWV 388
 pdmx	QmfTvn7cgdTKsdvgdv1uLV4pzUw5mSA9RaD9jXxSaBmYkc 5774527 pd	1			a121c0bc-70de-423a-b84e-a17e5fcda09b	Das ist je gewißlich wahr, SWV 277
-pdmx	QmVeRHqqDxDmuyrpr7XcoWrK1LyfshjUC4mz7pDUhtXuB5 5748097 pd	1			ab7c8d8d-61d8-4532-b4f5-c1a92fc3907e	De Herr ist groß, SWV 286
 pdmx	QmYbLbdtp4KJqV1u2wVrPS31w2pk3NZFsLzfhDTgB4gAz9 5748437 pd	1			fd0168b2-f2e2-42cb-8ed6-b5d94393bd43	Der Engel sprach zu den Hirten, SWV 395
 pdmx	QmNLqdSPLUfqyCTK6XjD7G34A44fQBFbJAB6kM7kvrpA7L 5753158 pd	1			ca2fe51d-6acb-4f85-8af1-990d1e590ea9	Der Herr ist mein Hirt (Psalm 23), SWV 33
 pdmx	QmdX5MqPtb8zndgxj7Zpew8fWA2Sj4bNnXjnF5eS5ZCSF4 5757865 pd	1			b1f96df2-fd96-40a2-83a9-a42aeeadc8cf	Der Herr sprach zu meinem Herren (Psalm 110), SWV 22
 pdmx	QmcawPuQBmRYxjpNacfgjC5veaokNkPcQh5U6iY1KJunxg 5745762 pd	1			eda801b1-4c7e-4c31-8734-9f8167d66420	Di marmo siete voi, SWV 17
-pdmx	QmWB5qymSjcLB96NLGrGuw35q5aWDdDAUtxufV8rt1Qa6Q 5760114 pd	1			9547cb1b-8d4a-4c4d-8042-a99e107f4743	Die Seele Christi heilige mich, SWV 325
-pdmx	QmbEYsjJJe53yudadaBtLEqMGSjMhjSC61PG87FqKcDNqX 5763257 pd	1			fda320b6-d171-43f3-a2ae-982077cfa8b7	Die Stimm des Herren gehet auf den Wassern, SWV 331
 pdmx	QmRDehcdAd2azdpZ6GGPHBoNdPGjgojrWfDYRsqDpWqohn 5748134 pd	1			3301dddc-d02a-4ddc-94dc-676e66cd2013	Die mit Thränen säen, SWV 378
 pdmx	QmSbQCYZkagbNzxcgWjAxWrtwjiDPpw8okxYvRYhFkE75p 5746395 pd	1			e3151cfe-f8dc-4c91-81a8-04a8c0e4c67b	Die mit Tränen säen (Motet, Psalm 126), SWV 42
 pdmx	QmbyzpPSeBwRkCFvTVuiTbeUzMBomCU4m9pwrPwraWVXsN 5746228 pd	1			c0401247-5edc-4c03-a03e-420d61abdd64	Discedite a me omnes qui operamini, SWV 87
@@ -2524,30 +2632,19 @@ pdmx	QmZXeD9RSGRyzNqRfRtw7Nrcdf3s7YZRTwUCeTXCBW7scd 5752825 pd	1			b8ddd477-5cd1
 pdmx	Qmdytw12B536UsRzBYTq47QhCNmPQ8HwUzGoWppeAPPwtk 5757856 pd	1			0f6faed6-4892-4b43-855f-e3fe8f49bffa	Freue dich des Weibes deiner Jugend, SWV 453
 pdmx	QmSRoR5SgzAXNVFzHuYmgRkqZnMyxZdui82TaDQFmvLkfA 5745696 pd	1			5077dbfc-68ee-4b71-873d-3f7ccb1891d8	Gieb unsern Fürsten, SWV 373
 pdmx	QmdkUYqP3vcDqLC6BJAAyDe6Eg5sCrN9ABr77TuHQqfE5y 5761108 pd	1			83f7f51f-4c38-4edd-89fc-c00ac3fefe2c	Gratias agimus tibi, Domine Deus Pater, SWV 93
-pdmx	QmWZtLoGuQWbVPq84TftMoo4MMHrvbzesHb3fwQ8VWvDpK 5763868 pd	1			338a5fc7-6195-4700-b50a-80b4ec9578ac	Habe deine Lust an dem herren, SWV 311
 pdmx	QmZhMNr4xYNvNNdWMXbjSYcgUtTruSxSG3FH5pg9VdfR8b 5767558 pd	1			040cf618-1ea2-4124-8cb9-6b0783f5cd6f	Haus und Güter erbet man von Eltern, SWV 21
 pdmx	QmZBkgpHFxc2F8uCqwpivp8Prx5sJnsKweTDFpRMPsT8Bx 5750082 pd	1			baef7ded-2527-4312-94d7-218368022262	Herr, auf dich traue ich, SWV 377
-pdmx	QmdVqZGUaRXmUUjoTQQPRsoCgRtgPuAqU6McHU7ckDcK6q 5763795 pd	1			ee2eb60c-1321-4704-b6ce-d70579ab472c	Herr, ich hoffe darauf SWV 312
-pdmx	QmQGV31ciiz9ooGenXKfoyVWjHH1F6E3rtRXaDXPyQW74w 5752588 pd	1			e7d11898-3bbb-4cad-ab91-8f7a7b0ab181	Herr, wann ich nur dich habe SWV 321
 pdmx	QmQV6GscBCR3FuKBF3XpFvgr1FuXjLCTPtZ2HAt1jG8SRc 5758803 pd	1			020429bb-59cc-4029-99fa-0c1e619d0e05	Herr, wer wird wohnen in deiner Hütten, SWV 466
 pdmx	QmUZLY8A6dz2xfiTreJQCQwGkmN8j5Nsw3cQ2ocpPWzcUA 5760055 pd	1			c3a5cc5f-9412-47dc-b79b-5f60712f4e8c	Heu mihi, Domine, SWV 65
-pdmx	QmSHP95ADqbtxowrc4u5aYHivQvxHDreTSCxY3knFXNRRb 5761246 pd	1			17bce605-be8f-4ed3-8e2c-ecf58a4f507c	Himmel und Erde vergehen, SWV 300
 pdmx	Qmdh2rc73PjLabxrmBUUEscJLfAraGFAsmZUmJGz8VzL3r 5761742 pd	1			5d560b52-d661-449a-864c-e0b3707b4e14	Hodie Christus natus est SWV 456
-pdmx	QmReTvwobp3GrkqMyw4fKMkQwkNsabu1DTGyASyKLT7UUT 5747928 pd	1			63cb44eb-bc63-487f-a819-df2f1054c4ee	Ich beuge meine Knie SWV 319
 pdmx	QmVMJek9vx7Nq4WpzQEV1wThg4vTFPz3ao6UpWymDe5biY 5748572 pd	1			8183521f-7f99-41d0-9674-bfbf52dc664c	Ich bin die Auferstehung und das Leben, SWV 464
 pdmx	QmdiYMqKqVkkBA96Rm46QHpZe6yqMFdzTMn55x9GmXGGw2 5758606 pd	1			6682dccd-be0f-4c7a-8240-d7777b436e20	Ich bin ein rechter Weinstock, SWV 389
 pdmx	QmP8Co1zjBpcFRmGU6PRXmmF1aDK32nZh9j7XGV6fZHuiy 5760100 pd	1			3ffbbb0c-1329-43ac-8f7a-a6357f319a0c	Ich bin eine rufende Stimme, SWV 383
-pdmx	QmQ1pDbtk3QF6ePVvz9RXjCU8q1uxbXpS8hUNQ34vpc4zQ 5744023 pd	1			80f6b70e-adb1-44e8-a97d-b83205bf7426	Ich bin jung gewesen SWV 320
-pdmx	QmZUwAZu6BfSx7tMXyeoVTenuaQ67w1KgczZn3FQPekLGu 5746150 pd	1			83620351-1a72-4d01-9d99-1319cf8c64c2	Ich danke dem Herrn, SWV 284
 pdmx	QmdRigetziARtJ1gFgCtDW34EAEniu7pbxNoo3v4UjCZvV 5752325 pd	1			785fd046-ec01-4922-8c66-4a79f811384e	Ich hebe meine Augen auf zu den Bergen (Psalm 121), SWV 31
-pdmx	QmTiYUWzCrUTdppfKQFCPqS4gY7gsi6yLf2B5aoBn3y11V 5752924 pd	1			d9fe80a8-ff55-4b5b-9148-1be9d0917c2c	Ich liege und schlafe, SWV 310
-pdmx	QmNYuyXJnVZLKmWWY8jGEPW3hFqrH2mpMnaVTETkx4RbGh 5743889 pd	1			2729065b-d973-47a4-9cc8-8a335539a763	Ich ruf zu Dir Herr Jesu Christ, SWV 326
 pdmx	QmQgMcwgGPATF2fnTaVfUiNCpQ2QzsMp1bw346ty8DhokD 5755326 pd	1			4623adfa-ef3d-42a4-8cc8-35b8f7b3ad4e	Ich weiss, dass mein Erlösser lebt, SWV 393
-pdmx	QmbKEFVr8aaWYAhNZMdjB9huQHHi4VkukvfMaYVAwmSWuu 5750796 pd	1			aae52bd8-6098-42c8-aad8-a2c1e889214f	Ich will den Herren loben allezeit SWV 306
 pdmx	QmYfSGGBmgSzBR3vrtoFQ88K7poQoAhRXuqvb1XPhopg3E 5764872 pd	1			9729c334-f823-4649-8aa2-17da3dc2bcae	In te, domie, speravi SWV 66
 pdmx	QmT7X597NiV8dsTGpKMpWSCLccc3AdM8WnVYmbM7D8wZGE 5757494 pd	1			0794354f-4eed-4315-a965-5b4fa73ea02c	Inter brachia salvatoris mei SWV 82
 pdmx	QmZe4UcbzXvirhE4kbgGB9UE8TqpxVcXYfR9VgVrZn9EUM 5761614 pd	1			78d29435-1246-4f35-bdc2-3ae2cc2a62b3	Jauchzet dem Herren, alle Welt (Psalm 100), SWV 36
-pdmx	QmY6dGVXL1HqADpwUWG4M9RyykPCNsZ6A8Q42ELyvJLhgb 5758191 pd	1			f84338ec-e557-4330-b2b1-4bd64bfd7527	Kleine geistliche Konzerte, SWV 316 "Wann unsre Augen schlafen ein"
 pdmx	QmTQP4r1UAWgAJRZQsatavtekKBr9AMXzUxvLzDVZ7Rz6q 5753192 pd	1			cda0ad8d-e2bf-43b2-ab65-a7f2a1bae23f	Litania, SWV 458 "Kyrie eleison, Christe eleison"
 pdmx	QmPMPSZrUeDk493nZo3gzTw5jUh5JkeWjrjhUXvaRUnrAj 5789779 pd	1			4ce7934f-92a9-4abe-bb1c-e5d12b4e412b	Lobe den Herren, meine Seele (Concerto, Psalm 103), SWV 39
 pdmx	QmNqGWHHjARLnKCbRPwCgrZFvs9JKjKYiyDUa2RvnWXDyi 5766888 pd	1			ed0eb318-f377-49c6-987d-00e7aeef0501	Mi saluta costei, SWV 12
@@ -2556,18 +2653,15 @@ pdmx	QmWcho1Ccsq6tC88VszLfgSwCVufTYFSDcEK1PHhvbpHtu 5760889 pd	1			0931c94b-af26
 pdmx	QmSKpZ22PMBwwbo3QEAaYpgT2o8evwYi5UaAXhVPfpVezf 5760497 pd	1			1df1d114-3916-4e34-b20a-8ce5adcc0c9d	Nachdem ich lag in meinem öden Bette, SWV 451
 pdmx	QmPBMyYS2bqdTWUG2D6oga91S89gyrR7WjYhXnTBFtwj2E 5755112 pd	1			de4b8ee2-97a0-409c-b370-93a4af1e4749	Nonne hic est, mi Domine, innocens ille, SWV 74
 pdmx	QmZWzXZb5ZhjJUK5Eu5zeWCEotfYahies8B9wddG7nsupd 5755758 pd	1			43aa2576-932f-44bd-a597-bc38dae5b7f9	Nun lob, mein Seel, den Herren (Canzona, Psalm 103), SWV 41
-pdmx	Qmdsr7mYXQ9UP3WaicQLV7vHP2yKJJsDk8hZRZydiLioHc 5767330 pd	1			0fc3bb54-618f-4b42-bf87-2d93af9f57f4	O Jesu, nomen dulce, SWV 308
 pdmx	QmafXEo9GPJz7GJktGMvaVMaw84w3QV35ptt3C899jW64L 5767545 pd	1			2ffdeeb5-ae6c-4f72-87a6-cee007e612aa	O bone Jesu, fili Mariae, SWV 471
 pdmx	Qmeunfnmj2zeAczrUJ64UPNawAiZEVFNpyjJCzAs4gM4zp 5757866 pd	1			e75a6cad-41b2-4146-8290-174943722336	O bone, o dulcis, o benigne Jesu SWV 53
 pdmx	QmconCUQ3uEHsNM1AK9PEMMrzt4D7rEyUo53JxyEqHDQGK 5763832 pd	1			b8408d64-8881-42e1-ac1b-490d5c66b272	O lieber Herre Gott, SWV 381
-pdmx	QmW6cCStMQrMCAyVWeR99b7de4hsctRgQ4Ug854kSDveXj 5774613 pd	1			852c50b6-5644-4d00-aa81-93c5d4e8ea4c	O misericordissime Jesu SWV 309
 pdmx	QmTCVR2srdyt2v2sF7LpsE1MSXavpa9DtPFR8PFj6tzcsu 5755066 pd	1			d8eaaf4d-15a4-47c6-a3f8-4258629bb0e9	Pater noster, qui es in cœlis, SWV 89
 pdmx	QmQrRQ5ihxRmRY6s4rcpgVTpcdSSZAfRCSRn4h1xJ6Zf7N 5754992 pd	1			0813585e-d2bd-4890-9c16-2b6dd81f0a9d	Pro hoc magno mysterio pietatis, SWV 77
 pdmx	QmNVWHAvpGqcJU1Npi8FAWRAteG7aD2hBk62LP6hZqYCKt 5749948 pd	1			1179f8b8-2fff-437e-a39c-7347f99070e5	Psalm 143, SWV 248 "Herr mein Gebet"
 pdmx	QmYK34Tz9WMEABsoyXhCnaam9rSZn64GWn1CQPS62xcRzm 5747929 pd	1			7b3d0ef2-387b-4f9c-87dd-5461521c3851	Psalm 51, SWV 148 "Erbarme dich mein"
 pdmx	QmTHzUBFNbKVBEA1aLzCT7qwW8Fkir5d5tR4UQCcuWY3yA 5755142 pd	1			3a288a3c-85a4-486c-948e-dca334fb7a9f	Psalm 58 "Wie nun ihr Herren, seid ihr stumm", SWV 155
 pdmx	QmPbXa4CvHZCq1XWJg5WvR8Fp8c7Nexq4Kofhp5Kzn51Gf 5743856 pd	1			c0d12d64-b575-4d1b-98a7-e5d7e3dc4193	Quella damma son io, SWV 11
-pdmx	QmSFJhGapG8yzVdv1hAHcoELKswpUhHb13nLQCzZuL1mYL 5758135 pd	1			9e427bb9-1a8e-4d8a-90ff-865da9e169ee	Quemadmodum desiderat, SWV 336
 pdmx	QmRXZdCU5CzgYagUoKNodfqt5ZVxtoBMZtLrxnoFdZ3886 5745766 pd	1			1b22afb7-d82f-444a-ac69-0b4666e59127	Quid commisisti, o dulcissime puer SWV 56
 pdmx	Qmf8gj9FKy6rjUL7VxyNBop8wFTzR2hunxkAbkAGD5sxYu 5753555 pd	1			c19662fd-d983-4184-9db2-37a4b88f46f4	Quo, nate Dei, quo tua descendit humilitas, SWV 59
 pdmx	Qme5BzT4fVx7AFJDQpEY5s6B4cwhGtk6VgYaX3N8fMfsSF 5752267 pd	1			4eea73cf-9596-41dc-8ac5-193cfc062a06	Quoniam ad te clamabo, Domine, SWV 62
@@ -2630,17 +2724,12 @@ pdmx	QmUsi9ztvWqgDxFUskgEyWRpw4uGU4pe4srFy2WDm9oU6T 5751228 pd	1			1deb78da-d768
 pdmx	QmRmMeqoWuz8UkYPdopEY5Gw9W5QsjdB7vb4UQiQGht2xC 5758055 pd	1			8a28a3e5-e757-4216-8a70-e3002ed323e5	Unser Wandel ist im Himmel, SWV 390
 pdmx	Qmee49gQ1qEf6RBCBKvsGgtmS5Qcew7eowGwbjFqw7giKy 5752423 pd	1			d496235b-8be7-48f4-b065-2fbb58fb0f49	Unser keiner lebet ihm selber, SWV 374
 pdmx	QmTbQiECZwRfkUMjckn3855VXNVU1gawyetZ8jxSwRUfSE 5766794 pd	1			7804741a-1eb0-4150-92c1-384e1af09567	Vasto mar, SWV 19
-pdmx	QmfPjXCmLNjDRv5DnRQTRsyw7EBiZjdrE9fXRHkdnzKmYY 5745364 pd	1			e4ee4787-b4b1-4262-9986-86a7f70f0621	Veni, Sancte Spiritus, SWV 328
 pdmx	QmdsoCp3peHcqAMFjaHQ47igcQCFrifVhXst2CH1qJ6w3H 5746465 pd	1			d59a2575-6f05-4fed-980b-5ed73d3c5cc4	Verba mea auribus percipe SWV 61
-pdmx	QmQ6LRxSaAeTY5zgq2KQZPnx9EpKa7FsZX4rht27bp5H7c 5773655 pd	1			22ad748d-eb4f-4c12-b74a-ba893bc132b2	Verbum caro factum est SWV 314
 pdmx	QmQCwuH1DwcgX1Be3bNYi6CcNECTjGVtjAyr8F7Y47QAu5 5773662 pd	1			312984fa-af73-4b52-a5ea-4287e3e1b69f	Verleih uns Frieden gnädiglich, SWV 372
 pdmx	QmW6WvWkD9kf3dwGkuid9WybhE2BzTYtuXE2KzPnjzvs8n 5760344 pd	1			69982829-32b3-4600-a91a-bdba4d4b9688	Viel werden kommen von Morgen und von Abend, SWV 375
 pdmx	QmTRAuCLKW38cz8qwv41SCLBHRD9nvCMe5bYHhftq8eGNG 5748811 pd	1			971a5034-bb28-4cdb-99a6-808723017d5f	Vulnerasti cor meum, filia charissima, SWV 64
-pdmx	QmXfS8pUdhte4dPV43M8w9LUCgvwFVBNhmCHh6PM9eioaH 5745986 pd	1			c3a1cd3b-7bbc-475a-917f-cdb15ec6b1da	Was Betrübst Du Dich, Meine Seele Swv 335
-pdmx	QmP6wunTGaWqaJC9CvmF4uDV1giMEJbhEz95Phof2UrbCS 5745326 pd	1			e8de3aff-e6ec-408a-a849-91c2ddfb0f7b	Was hast du verwirket, SWV 307
 pdmx	QmZxWPzCuN3MTzExpTSgxidDpJhZZ5mkPP5p2JiKjwxfry 5750654 pd	1			76d944e3-bd12-4982-874b-fef319b9c909	Was mein Gott will, das g'scheh allzeit, SWV 392
 pdmx	QmRDtPXvW4qf73Prm8Dfs8eBdd3cB27hR38hBMMijZBxDH 5760045 pd	1			e8edd2d0-f53c-4fce-aad5-58ebf0bea884	Weib, was weinest du, SWV 443
-pdmx	QmTc1uaNvaLznPzi7YzdcXhvwdWrrih5UVeYyV9EgifuZ2 5755077 pd	1			214f887a-227e-4848-92ce-d1345c1018ff	Wer will uns scheiden von der Liebe Gottes, SWV 330
 pdmx	QmUWhLhhqWWhdFw46yaF3PyJmSgE4WPuDm9MTPxS1BmBst 5743680 pd	1			83fcaa55-9e8f-4b6f-b309-654fd13ce904	Wo Gott der Herr nicht bei uns hält, SWV 467
 pdmx	QmZvp3b6MvT5CuUd1aMsaaf8QvTuutHGsFopaU68HtWXBf 5768952 pd	1			beaeb803-d910-455e-9e75-23477d48a96b	Wohl dem, der den Herren fürchtet (Psalm 128), SWV 30
 pdmx	QmU3ttuRDPwkQhFkJTYFhV5NXFrkMDStWx349S3A439kga 5764341 pd	1			bab03cb6-efca-4065-acb3-ac804a72e107	Wohl dem, der den Herren fürchtet (Psalm 128), SWV 44

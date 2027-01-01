@@ -152,8 +152,6 @@ def _likeness(field: dict[str, str], work: dict[str, Any], same_place: bool, sam
     if theirs and ours and theirs != ours:
         return None
     title, tempo, text = _SINGERS.sub("", work.get("part") or work["name"]), field.get("d", ""), field.get("t", "")
-    if without_introduction(tempo, title):
-        return None
     written = f"{tempo} {text}"
     shared = len((tempos(written) | words(written)) & (tempos(title) | words(title)))
     numbers = len(set(re.findall(r"\d+", written)) & set(re.findall(r"\d+", title)))
@@ -213,7 +211,10 @@ class Rism:
             pairs = _pairs(likeness)
             for place, mbid in pairs.items():
                 shared, _, same_place = likeness[place, mbid]
-                movement_key = next(m.get("key") for m in movements if m["mbid"] == mbid)
+                movement = next(m for m in movements if m["mbid"] == mbid)
+                if without_introduction(about(places[place])["d"], movement.get("part") or movement["name"]):
+                    continue
+                movement_key = movement.get("key")
                 fit = 1 + 3 * bool(shared) + 2 * bool(movement_key and key(about(places[place])["r"])) + (same_place and same_count)
                 yield from self._voices(mbid, source, places[place], fit)
             if not source.excerpt and 1 in places:
@@ -221,6 +222,8 @@ class Rism:
                 if movements:  # the piece opens with its first movement, whatever a copy of the slow one or of an aria says
                     clash = title["t"] or tempos(title["d"]) and tempos(movements[0].get("part") or "")
                     if pairs.get(1, "" if clash else movements[0]["mbid"]) != movements[0]["mbid"]:
+                        continue
+                    if without_introduction(title["d"], movements[0].get("part") or movements[0]["name"]):
                         continue
                 theirs, ours = key(title["r"]), movements and movements[0].get("key") or piece.get("key")
                 if theirs and ours and theirs != ours:
@@ -241,7 +244,8 @@ class Rism:
                     if n and count[n] == 1:  # an opera's scenes, arias and recitatives are all counted from 1
                         for source in self._sources(people, {(kind, number, str(n))}):
                             voices = dict(source.places()).get(1)
-                            if voices and (like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
+                            if voices and not without_introduction(about(voices)["d"], movement.get("part") or movement["name"]) and (
+                                    like := _likeness(about(voices), movement, True, not _QUOTED.search(movement["name"]))):
                                 theirs, ours = key(about(voices)["r"]), movement.get("key") or piece.get("key")
                                 fit = 2 + 3 * bool(like[0]) + 2 * bool(movement.get("key") and theirs)
                                 yield from self._voices(movement["mbid"], source, voices, fit)

@@ -29,6 +29,10 @@ _MORE = ("Hob", "HWV", "TWV", "Wq", "H", "Z", "ZT", "ZD", "ZN", "LWV", "RCT", "J
 _IN_MORE = re.compile(r"((?:Anh\.?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?)(?:/(\d+))?")
 _CODE = re.compile(rf"({'|'.join(sorted(_MORE, key=len, reverse=True))}|BWV|MWV|RV|WN|TH|BB|[KDBSML])(?![A-Za-z])\.?\s*(.+)")
 
+# In a title, where the shim may have read only "Wq. 65" of "Wq. 65 no. 7". Not one letter, which can be a key, and not "HWV 312–317".
+_NAMED = re.compile(rf"(?<![\w-])({'|'.join(sorted((c for c in _MORE if len(c) > 1), key=len, reverse=True))})\.? ?"
+                    r"((?:Anh\. ?)?(?:[IVXL]+[a-z]?:|\d+:)?[A-Za-z]{0,2}\d+(?:bis|[A-Za-z])?(?:[/.]\d+|,? no\. ?\d+)?)(?!\w|\s?[-–]\s?\d)")
+
 
 def opus(text: str) -> Number | None:
     """"op. 27 no. 2", "27/2", "[op.27,2]", "WoO 59"."""
@@ -66,7 +70,9 @@ def work_numbers(work: dict[str, Any]) -> set[Number]:
             m = _CODE.fullmatch(one.strip())
             if number := catalogue(m[1], m[2]) if m else opus(one):
                 out.add(number)
-    return out
+    out |= {number for code, text in _NAMED.findall(work.get("name") or "") if (number := catalogue(code, text))}
+    # "Wq 65" and "TWV 55" are whole groups if there is a "Wq 65 no. 7" or "TWV 55:G10" too
+    return {(c, n, p) for c, n, p in out if p or not any(c == d and (n == m and q or m.startswith(f"{n}:")) for d, m, q in out)}
 
 
 _MAJOR_MINOR = {True: " major", False: " minor"}
@@ -87,7 +93,7 @@ _FAST = ("alleg", "prest", "vivac", "schne", "lebha")
 
 def without_introduction(written: str, title: str) -> bool:
     """Whether a source has only the fast part of "Adagio - Allegro"."""
-    ours, theirs = ([m.lower() for m in _TEMPO.findall(text)] for text in (title, written))
+    ours, theirs = ([t for m in _TEMPO.findall(text) if (t := m.lower()) in _SLOW + _FAST] for text in (title, written))
     return bool(ours and theirs) and ours[0] in _SLOW and theirs[0] in _FAST and any(t in _FAST for t in ours)
 
 

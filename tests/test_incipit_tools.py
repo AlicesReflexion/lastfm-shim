@@ -19,6 +19,7 @@ import lilypond  # noqa: E402
 import rism  # noqa: E402
 import scores  # noqa: E402
 
+from lfmshim import worktitles  # noqa: E402
 from lfmshim.incipits import Incipits  # noqa: E402
 
 BACH = "people/1"
@@ -72,7 +73,16 @@ class NumberTest(unittest.TestCase):
                 ("Wq. 62 no. 1", "Wq", "62/1", ("Wq", "62", "1")), ("Wq 118,2", "Wq", "118.2", ("Wq", "118", "2")),
                 ("H. 542.5", "H", "542.5", ("H", "542.5", "")), ("ZT 681", "Z", "T681", ("Z", "T681", "")), ("HWV 430", "HWV", "430", ("HWV", "430", ""))):
             self.assertEqual((work_numbers({"catalogue": written}), catalogue(code, listed)), ({number}, number), written)
-        self.assertEqual(work_numbers({"catalogue": "MH 64"}), set())  # not no. 64 of a catalogue M or H
+        self.assertEqual(work_numbers({"catalogue": "DD 75"}), set())  # not no. 75 of a catalogue D
+
+    def test_reads_the_whole_number_from_the_title_where_the_shim_has_only_a_part(self):
+        for title, number in (("Sonata in A major, Wq. 55 no. 4, H. 186", ("Wq", "55", "4")), ("Ouverture, TWV 55:g10", ("TWV", "55:g10", "")),
+                              ("Ouverture, TWV 55:Es2", ("TWV", "55:Es2", "")), ("Hornpipe, ZT 681", ("Z", "T681", "")), ("Trio, CFF 124", ("CFF", "124", "")),
+                              ("Suite, RCT 2", ("RCT", "2", "")), ("Symphony in D major, Wq 165.2", ("Wq", "165", "2"))):
+            codes = [{"number": f"{c.prefix} {c.number}"} for c in worktitles.parse(title).codes]
+            work = {"name": title, "numbers": codes}
+            self.assertEqual({n for n in work_numbers(work) if n[0] == number[0]}, {number}, title)
+        self.assertEqual(work_numbers({"name": "Concerti grossi, HWV 312–317"}), set())
 
 
 class ChooseTest(unittest.TestCase):
@@ -188,6 +198,12 @@ class RismTest(unittest.TestCase):
         slow, fast = (source("7", ("1", "1", tempo, "g", notes), ("1", "2", "Largo", "d", "'B")) for tempo, notes in (("Adagio", "'A"), ("Allegro", "'C")))
         self.assertEqual(set(self.found(movements, slow)), {("1", "'A"), ("p", "'A"), ("2", "'B")})
         self.assertEqual(self.found(movements, fast), [("2", "'B")])
+        later = [*movements, {"mbid": "3", "name": "III. Allegro", "part": "Allegro", "number": 3}]
+        for incipits in ([("1", "1", "Allegro", "g", "'C")], [("1", "1", "Allegro", "g", "'C"), ("1", "2", "Largo", "d", "'B")]):
+            found = self.found(later, source("7", *incipits, **{"240": [{"a": "Partitas", "k": "Excerpts"}]}))
+            self.assertNotIn("'C", [notes for _, notes in found])  # nor is it the opening of the other Allegro
+        finale = [{"mbid": "1", "name": "I. Finale: Lento - Presto", "part": "Finale: Lento - Presto", "number": 1}]
+        self.assertEqual(self.found(finale, source("7", ("1", "1", "Finale. Presto", "g", "'C"))), [])
 
     def test_a_line_by_hand_may_have_any_signature(self):  # Bach has canons with the flats at each note
         with tempfile.TemporaryDirectory() as folder:
