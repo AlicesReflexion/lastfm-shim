@@ -6,6 +6,7 @@ import json
 import re
 from typing import Any
 
+from .. import worktitles
 from ..errors import UpstreamError
 from ..performers import performances
 
@@ -128,6 +129,24 @@ def _about(work: dict[str, Any]) -> dict[str, Any]:
 def _composition_page(body: bytes) -> dict[str, Any]:
     data = json.loads(body)
     return {"total": data.get("work-count") or 0, "works": [composition(w) for w in data.get("works") or []]}
+
+
+_CLASSICAL_TYPES = frozenset({"Ballet", "Cantata", "Concerto", "Étude", "Incidental music", "Madrigal", "Mass", "Motet",
+                              "Opera", "Operetta", "Oratorio", "Overture", "Partita", "Quartet", "Sonata", "Song-cycle",
+                              "Suite", "Symphonic poem", "Symphony", "Zarzuela"})
+
+
+def _work_traits(data: dict[str, Any], artist_mbid: str) -> dict[str, int]:
+    """How many works are by the artist, have a classical type, key, opus or catalogue number, or are songs."""
+    own = [w for w in map(composition, data.get("works") or [])
+           if any(c["id"] == artist_mbid for c in w.get("composers") or [])]
+    classical = 0
+    for work in own:
+        title = worktitles.parse(worktitles.tidy(work["title"]))
+        classical += bool(work.get("type") in _CLASSICAL_TYPES or work.get("catalogues") or work.get("keys")
+                          or title.key or title.opus or title.codes)
+    return {"total": data.get("work-count") or 0, "checked": len(own), "classical": classical,
+            "songs": sum(w.get("type") == "Song" for w in own)}
 
 
 def _original_recording(body: bytes) -> dict[str, str]:
@@ -258,6 +277,14 @@ class MusicBrainz:
         if page is None:  # no works is a list without works, not an empty answer
             raise UpstreamError("musicbrainz", "empty answer")
         return page
+
+    def work_traits(self, artist_mbid: str) -> dict[str, int]:
+        """{"total", "checked", "classical", "songs"}: how the first works by an artist look (one request)."""
+        traits = self._get("work", {"artist": artist_mbid, "limit": self.WORKS_PER_PAGE, "inc": self._WORK_RELS},
+                           parse=lambda body: _work_traits(json.loads(body), artist_mbid), retries=1)
+        if traits is None:
+            raise UpstreamError("musicbrainz", "empty answer")
+        return traits
 
     def release_performers(self, mbid: str) -> dict[str, Any] | None:
         """{"id", "recordings"}: who plays on every recording of a release, by recording MBID (one request)."""

@@ -67,6 +67,7 @@ numbers (`listeners`, `playcount`) are ListenBrainz figures, not Last.fm figures
 | `chart.getTopTags` | stub | No global tag ranking upstream; lists tags used locally. |
 | `chart.getTopTracks` | approximate | ListenBrainz sitewide recordings. `listeners` is 0. |
 | `album.getPerformers` | extension | Who plays on each recording of a release, with instrument or voice, and when it was recorded, from MusicBrainz. See [Classical music](#classical-music). |
+| `composer.getInfo` | extension | Whether an artist is a classical composer, and what speaks for it, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `composer.getWorks` | extension | Everything a classical composer wrote, as collections, pieces and movements, from MusicBrainz and Wikidata. See [Classical music](#classical-music). |
 | `geo.getTopArtists` | approximate | No per-country data upstream: returns the global chart. `country` is still required. |
 | `geo.getTopTracks` | approximate | Same as above. |
@@ -231,6 +232,38 @@ requests. They are cached for `upstream.cache_ttl`.
 
 Last.fm knows songs and albums. These extensions describe compositions: what a piece is, what it
 belongs to, and what its parts are. Values that are not known are left out, in JSON and in XML.
+
+### `composer.getInfo`
+
+Whether an artist is a classical composer, by artist `mbid`: whether `composer.getWorks` makes sense
+for them. It costs two requests to MusicBrainz and two to Wikidata, so a few seconds.
+
+```json
+"composer": {
+  "mbid": "e1d521ea-…", "name": "Erik Satie", "sortname": "Satie, Erik", "type": "Person",
+  "born": "1866-05-17", "died": "1925-07-01",
+  "classical": "yes", "sign": ["tags", "wikidata"],
+  "works": {"total": "705", "checked": "98", "classical": "2", "songs": "7"},
+  "tag": [{"name": "classical", "count": "4"}, {"name": "composer", "count": "4"}, …],
+  "wikidata": {"id": "Q187192", "movement": ["avant-garde"], "genre": ["Romantic music", "Impressionism"],
+               "occupation": ["composer", "pianist"]},
+  "@attr": {"mbid": "e1d521ea-…", "status": "ok"}
+}
+```
+
+`sign` has what speaks for it:
+
+| `sign` | Meaning |
+| --- | --- |
+| `works` | At least 5 works and a fifth of them have an opus or catalogue number, a key, or a classical type such as "Sonata" or "Motet" (`works.classical`). Only the first 100 works are looked at, and of these only the artist's own compositions count (`works.checked`). |
+| `tags` | At least 15 % of the votes for tags and genres in MusicBrainz are for classical ones. |
+| `wikidata` | A classical genre, movement or occupation in Wikidata. |
+
+`classical` is `yes` with two of them, or if half of the works are like that. It is `no` without any, or with
+only `tags` or `wikidata` if at least half of the works are songs. Otherwise it is `unsure`, mostly for
+composers between classical and other music. Traditions like Hindustani classical music don't count.
+`status` and `retryafter` are as in `work.getInfo`. If Wikidata does not answer, `@attr` has
+`"incomplete": "wikidata"`, and `classical` is `unsure` instead of `no`.
 
 ### `composer.getWorks`
 

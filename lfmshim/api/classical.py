@@ -28,6 +28,22 @@ def _look_up(req: Request, lookup: Callable[[str], Any]) -> tuple[Any, dict[str,
     return found, {"mbid": mbid, "status": UNKNOWN if found is None else OK}
 
 
+@method("composer.getInfo", support="extension",
+        notes="not a Last.fm method: whether an artist is a classical composer, and what speaks for it, from MusicBrainz and Wikidata")
+def composer_get_info(req: Request):
+    found, attr = _look_up(req, req.app.composers.info)
+    if not found:
+        return {"composer": {"@attr": attr}}
+    about = found["wikidata"]
+    return {"composer": {
+        "mbid": found["id"], "name": found["name"], "sortname": found["sort"], "type": found["type"],
+        "born": found["born"], "died": found["died"], "classical": found["classical"], "sign": found["signs"],
+        "works": found["works"], "tag": [{"name": name, "count": n} for name, n in found["tags"]],
+        "wikidata": {k: v for k, v in about.items() if v},
+        "@attr": {**attr, "mbid": found["id"], **({"incomplete": found["incomplete"]} if found["incomplete"] else {})},
+    }}
+
+
 @method("composer.getWorks", support="extension",
         notes="not a Last.fm method: a composer's works as collections, pieces and movements, from MusicBrainz and Wikidata")
 def composer_get_works(req: Request):

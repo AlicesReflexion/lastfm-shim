@@ -84,17 +84,17 @@ def _labels(body: bytes) -> dict[str, str]:
 class Wikidata:
     _BATCH = 50  # items per request, the API's limit
     _MAX_WORKS = 2000
-    # Without `upstream.contact` Wikidata takes only about 10 requests a minute.
-    _TRIES = 6
     _TTL = 7 * 86400  # for a job that is done again, not for the next catalogue
 
-    def __init__(self, http, base_url: str):
+    def __init__(self, http, base_url: str, tries: int = 6):
         self.http = http
+        # Without `upstream.contact` Wikidata takes only about 10 requests a minute.
+        self.tries = tries
         self.api = base_url.rstrip("/") + "/w/api.php"
         self.closed = False
 
     def _get(self, params: dict[str, Any], **kw) -> Any:
-        for left in reversed(range(self._TRIES)):
+        for left in reversed(range(self.tries)):
             if self.closed:
                 break
             try:
