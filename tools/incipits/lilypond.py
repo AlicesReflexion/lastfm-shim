@@ -38,6 +38,7 @@ def _convert(program: Path, folder: Path) -> None:
 
 def read(program: Path, source: Path) -> list[list[str]]:
     """What is in the file, as lines of events.ily."""
+    program = Path(shutil.which(program) or program).absolute()  # it runs in another folder, and convert-ly is next to it
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         for file in [*source.parent.glob("*.ly"), *source.parent.glob("*.ily")]:

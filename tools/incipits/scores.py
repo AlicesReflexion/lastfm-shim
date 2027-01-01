@@ -75,10 +75,11 @@ class Scores:
         if len(name) > 120:  # Windows allows 260 characters for the whole path
             name = f"{name[:80]}_{hashlib.sha256(url.encode()).hexdigest()[:16]}"
         path = self.tools.cache / name
-        with self._one_at_a_time:
-            if not path.exists():
-                _save(path, download(url))
-            return path.read_bytes()
+        if not path.exists():
+            with self._one_at_a_time:
+                if not path.exists():
+                    _save(path, download(url))
+        return path.read_bytes()
 
     def _github(self, source: str, file: str) -> tuple[bytes, str, str]:
         repository, branch, license_ = _GITHUB[source] if source in _GITHUB else (f"DCMLab/{source.removeprefix('dcml/')}", "main", _DCML)
@@ -123,9 +124,10 @@ class Scores:
                 continue
             seen.add(one)
             part = self._get(f"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/{quote(one)}")
-            with self._one_at_a_time:
-                if not (folder / Path(one).name).exists():
-                    _save(folder / Path(one).name, part)
+            if not (folder / Path(one).name).exists():
+                with self._one_at_a_time:
+                    if not (folder / Path(one).name).exists():
+                        _save(folder / Path(one).name, part)
             text += part.decode("utf8", "replace")
             todo += [str(Path(one).parent / name).replace("\\", "/") for name in
                      re.findall(r'^\s*\\include\s+"([^"]+\.i?ly)"', part.decode("utf8", "replace"), re.MULTILINE)

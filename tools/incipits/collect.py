@@ -44,14 +44,14 @@ def catalogue(shim: str, composer: str, folder: Path) -> dict[str, Any]:
     while page <= pages:
         found = _json(f"{shim}/2.0/", method="composer.getWorks", mbid=composer, page=page, api_key="incipits", format="json")["works"]
         about = found["@attr"]
-        failed = failed + 1 if about["status"] == "failed" else 0
-        if about["status"] == "working" or 0 < failed < 10:
+        failed += about["status"] == "failed"  # the shim begins anew a minute after it
+        if about["status"] == "working" or about["status"] == "failed" and failed < 10:
             print(f"{composer}: {about['status']}", flush=True)
             time.sleep(min(30, int(about.get("retryafter") or 10)))
             continue
         if about["status"] != "ok":
             raise SystemExit(f"{composer}: {about['status']}")
-        pages = int(about["totalPages"])
+        pages, failed = int(about["totalPages"]), 0
         out = {"composer": found["composer"], "work": out["work"] + found["work"]}
         page += 1
     folder.mkdir(parents=True, exist_ok=True)

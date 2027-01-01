@@ -216,7 +216,8 @@ class ProgramTest(unittest.TestCase):
 
         def fake(command, **how):
             (Path(how["cwd"]) / "events.txt").write_text("note\tc", "utf8")
-            return run([sys.executable, "-c", f"raise SystemExit({int(fails in command[0])})"], **how)
+            self.assertTrue(Path(command[0]).is_absolute())  # as it runs in another folder
+            return run([sys.executable, "-c", f"raise SystemExit({int(any(Path(c).stem == fails for c in command))})"], **how)
         with tempfile.TemporaryDirectory() as folder, mock.patch("lilypond.subprocess.run", fake):
             file = Path(folder) / "a.ly"
             file.write_text("\\version \"2.18.0\" { c'", "utf8")
@@ -233,6 +234,13 @@ class ProgramTest(unittest.TestCase):
 
 
 class CollectTest(unittest.TestCase):
+    def test_gives_up_on_a_catalogue_that_keeps_failing(self):
+        answers = [{"works": {"@attr": {"status": status}}} for status in ("working", "failed", "failed")] * 20
+        with tempfile.TemporaryDirectory() as folder, mock.patch("collect._json", side_effect=answers) as asked, \
+                mock.patch("collect.time.sleep"), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+            collect.catalogue("http://shim", "c", Path(folder))
+        self.assertEqual(asked.call_count, 15)
+
     def test_an_opening_of_two_different_pieces_is_of_neither(self):
         one, two = opening("cdefga", "a"), Opening("b", "url", "", "pae", "x")
         works = {"p": {"name": "Sonata no. 1"}, "m": {"name": "Sonata no. 1: I. Largo", "parent": "p"}, "q": {"name": "Sonata no. 2"},

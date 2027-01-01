@@ -152,7 +152,9 @@ def download(url: str) -> bytes:
             if exc.code not in (429, 503) or not tries_left:
                 raise
             wait = exc.headers.get("Retry-After") or ""
-            time.sleep(min(120, int(wait) if wait.isdigit() else 30))
+            seconds = min(120, int(wait) if wait.isdigit() else 0) or 30
+            print(f"{url[:80]}: {exc.code}, waiting {seconds} s", flush=True)
+            time.sleep(seconds)
     raise AssertionError
 
 
