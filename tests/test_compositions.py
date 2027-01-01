@@ -98,15 +98,22 @@ class InfoTests(Case):
     def test_composer_is_not_taken_from_a_collection(self):
         self.work(1, "Songs", has_part(3, "Spring", 1))
         self.work(3, "Spring", part_of(1, "Songs", 1, "part of collection"), by=None)
-        self.assertEqual(self.ask("work.getInfo", 3)["composer"]["mbid"], "")
-
-    def test_part_of_a_work_by_others(self):
-        liszt = {"id": mbid(902), "name": "Franz Liszt"}
-        self.work(1, "Hexaméron", has_part(3, "Hexaméron: VI. Largo", 6), by=liszt)
-        self.work(3, "Hexaméron: VI. Largo", part_of(1, "Hexaméron", 6))
         found = self.ask("work.getInfo", 3)
-        self.assertEqual((found["composer"]["name"], [w["mbid"] for w in found["work"]]), ("Fryderyk Chopin", [mbid(1), mbid(3)]))
-        self.assertEqual([c["name"] for c in found["work"][0]["cocomposers"]], ["Franz Liszt"])
+        self.assertEqual((found["composer"]["mbid"], [w.get("variant") for w in found["work"]]), ("", [None, None]))
+
+    def test_composer_of_the_piece(self):
+        self.work(1, "Sonata, op. 35", has_part(3, "Sonata, op. 35: III. Lento", 3))
+        self.work(3, "Sonata, op. 35: III. Lento", part_of(1, "Sonata, op. 35", 3), by=None)
+        self.assertEqual(self.ask("work.getInfo", 3)["composer"]["name"], "Fryderyk Chopin")
+
+    def test_collection_by_somebody_else(self):
+        self.sonata()
+        liszt = {"id": mbid(902), "name": "Franz Liszt"}
+        self.work(3, "Piano Sonata no. 2 in B-flat minor, op. 35: III. Lento", part_of(1, "Piano Sonata no. 2 in B-flat minor, op. 35", 3),
+                  part_of(4, "Marches, op. 99", 1, "part of collection"))
+        self.work(4, "Marches, op. 99", has_part(3, "Lento", 1), by=liszt)
+        found = self.ask("work.getInfo", 3)["work"]
+        self.assertEqual([(w["mbid"], w["kind"], w.get("variant")) for w in found], [(mbid(1), "piece", None), (mbid(3), "movement", None)])
 
     def test_merged_work(self):
         self.t.add_json(f"{MB}/work/{mbid(1)}", {"id": mbid(2), "title": "Étude", "relations": [rel("artist", "composer", artist=CHOPIN)]})

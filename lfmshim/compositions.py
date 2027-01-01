@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .classical import Works
+from .classical import MOVEMENT, Works
 
 _SENTENCES = re.compile(r".*(?:\w{4}|[)\]”\"’])[.!?…](?=\s+[^\W\d_a-z])", re.DOTALL)  # not after "No." or "Op."
 
@@ -41,36 +41,28 @@ class Compositions:
                     seen.add(link["id"])
                     (collections if link["as"] == "part of collection" else direct).append(link["id"])
 
-    @staticmethod
-    def _composer(found: list[dict[str, Any]]) -> dict[str, Any]:
-        """The work's own, or that of what it is a part of. A collection can have works by others."""
-        by_id, work = {w["id"]: w for w in found}, found[0]
-        for _ in found:
-            if work.get("composers"):
-                return work["composers"][0]
-            above = [by_id[p["id"]] for p in work.get("parents") or [] if p["as"] != "part of collection" and p["id"] in by_id]
-            if not above:
-                break
-            work = above[0]
-        return {"id": "", "name": ""}
-
     def info(self, mbid: str) -> dict[str, Any] | None:
         """{"id", "composer", "works"}: the work as the last one, after everything it is part of."""
         found = list(self._with_parents(mbid))
         if not found:
             return None
-        composer = self._composer(found)
+        composer = next((c for w in found for c in w.get("composers") or []), {"id": "", "name": ""})
         by = [{"id": composer["id"], "name": composer["name"]}]
-        # The tree only takes the composer's works, but a work also belongs to what others wrote most of.
-        works = {w["id"]: w if any(c["id"] == composer["id"] for c in w.get("composers") or [])
-                 else {**w, "composers": by + (w.get("composers") or [])} for w in found}
+        works = {w["id"]: w if w.get("composers") else {**w, "composers": by} for w in found}
         for work in found:
             for origin in work.get("origins") or []:  # enough to say what a version is one of
                 works.setdefault(origin["id"], {"id": origin["id"], "title": origin["title"], "composers": by})
         tree = Works(composer["id"], works.values())
         asked = found[0]["id"]
-        return {"id": asked, "composer": by[0],
-                "works": [tree.entry(w) for w in reversed([asked] + tree.ancestors(asked)) if w in tree.works]}
+        line = [asked] + tree.ancestors(asked)
+        credited = {w["id"] for w in found if w.get("composers")}
+        for work_id in line:
+            if work_id in credited:
+                break
+            if tree.kind[work_id] != MOVEMENT:  # a piece in a collection can be by someone else
+                by = [{"id": "", "name": ""}]
+                break
+        return {"id": asked, "composer": by[0], "works": [tree.entry(w) for w in reversed(line)]}
 
     def description(self, mbid: str) -> dict[str, Any] | None:
         """{"id", "of", "name", "title", "extract", "url", "timestamp"}, for the work or the nearest it is part of.

@@ -329,7 +329,7 @@ the work itself:
 This and the following methods take up to a few seconds the first time. `status` is `ok`, `unknown`
 (MusicBrainz has nothing with this MBID) or `failed`, with the seconds to wait in `retryafter`.
 `@attr.mbid` is the one MusicBrainz has now, which is another one if it merged two entries. `composer` is that
-of the work asked for. If something above it is by others, they are in its `cocomposers`.
+of the work, or of its piece if only that has one. What is by somebody else is left out.
 
 ### `work.getDescription`
 
